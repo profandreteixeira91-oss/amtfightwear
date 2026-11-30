@@ -48,7 +48,10 @@ async function prompt(question, hidden = false) {
   const { value } = await lines.next();
   muted = false;
   if (hidden) process.stdout.write("\n");
-  return String(value ?? "");
+  // O pipe do PowerShell pode trazer BOM/CR junto do texto.
+  return String(value ?? "")
+    .replace(/^﻿/, "")
+    .replace(/\r$/, "");
 }
 const askHidden = (q) => prompt(q, true);
 const ask = async (q) => (await prompt(q)).trim();
@@ -56,13 +59,33 @@ const ask = async (q) => (await prompt(q)).trim();
 const dir = mkdtempSync(join(tmpdir(), "nfe-cert-"));
 const env = { ...process.env, NFE_PFX_PW: "" };
 
+// No Windows o openssl costuma vir só com o Git (fora do PATH do PowerShell).
+const OPENSSL =
+  process.env.OPENSSL ||
+  (process.platform === "win32"
+    ? [
+        "C:\\Program Files\\Git\\ucrt64\\bin\\openssl.exe",
+        "C:\\Program Files\\Git\\mingw64\\bin\\openssl.exe",
+        "C:\\Program Files\\Git\\usr\\bin\\openssl.exe",
+      ].find((p) => existsSync(p))
+    : undefined) ||
+  "openssl";
+
 function openssl(args) {
   try {
-    return execFileSync("openssl", args, { env, stdio: ["ignore", "pipe", "pipe"] }).toString();
+    return execFileSync(OPENSSL, args, { env, stdio: ["ignore", "pipe", "pipe"] }).toString();
   } catch (e) {
     // .pfx antigos (RC2/3DES) precisam de -legacy no OpenSSL 3.
-    if (args[0] === "pkcs12" && !args.includes("-legacy")) return openssl([...args, "-legacy"]);
-    throw new Error(String(e.stderr || e.message));
+    const message = String(e.stderr || e.message);
+    if (args[0] === "pkcs12" && !args.includes("-legacy")) {
+      try {
+        return openssl([...args, "-legacy"]);
+      } catch {
+        if (/mac verify|invalid password/i.test(message)) throw new Error("Senha incorreta.");
+        throw new Error(message);
+      }
+    }
+    throw new Error(message);
   }
 }
 
@@ -131,8 +154,19 @@ try {
   );
   console.log("\nCertificado instalado na função nfe-sefaz.");
   if (secret) {
+    // Guarda no .env.local (fora do Git) para a loja local e os testes.
+    const local = join(process.cwd(), ".env.local");
+    const before = existsSync(local) ? readFileSync(local, "utf8") : "";
+    const rest = before
+      .split(/\r?\n/)
+      .filter((l) => l && !/^NFE_RELAY_SECRET=/.test(l))
+      .join("\n");
+    writeFileSync(local, (rest ? rest + "\n" : "") + `NFE_RELAY_SECRET=${secret}\n`, {
+      mode: 0o600,
+    });
+    console.log(`\nNFE_RELAY_SECRET gerado e gravado em ${local}.`);
     console.log(
-      "\nNFE_RELAY_SECRET gerado. Cadastre o MESMO valor como Secret na Cloudflare (worker da loja) e no .env.local:",
+      "Cadastre o MESMO valor como Secret na Cloudflare (worker da loja › Settings › Variables and Secrets):",
     );
     console.log(secret);
   }
