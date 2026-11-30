@@ -116,7 +116,12 @@ export const Route = createFileRoute("/api/desktop/quotes/$id")({
         if (!auth.ok) return auth.response;
         if (!UUID_RE.test(params.id)) return errorResponse("ID inválido.", 400, "invalid_id");
 
-        const { syncQuoteEverywhere } = await import("@/lib/store/quote-sync.server");
+        const { assertQuoteDeletable, syncQuoteEverywhere } = await import("@/lib/store/quote-sync.server");
+        try {
+          await assertQuoteDeletable(auth.supabase, params.id);
+        } catch (e) {
+          return errorResponse((e as Error).message, 409, "quote_invoiced");
+        }
         await syncQuoteEverywhere(auth.supabase, { id: params.id, status: "rejected", total: 0 } as never);
 
         const { data, error } = await auth.supabase

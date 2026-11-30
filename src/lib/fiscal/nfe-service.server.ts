@@ -42,7 +42,8 @@ import { sefaz, SefazRelayError } from "./sefaz-relay.server";
 const admin = async () =>
   (await import("@/integrations/supabase/client.server")).supabaseAdmin as any;
 
-const PAID_QUOTE_STATUSES = ["paid_100", "paid_50", "accepted"];
+/** Orçamento faturável: aprovado ou pago (`accepted` é o nome antigo de aprovado). */
+const PAID_QUOTE_STATUSES = ["paid_100", "paid_50", "approved", "accepted"];
 const AUTHORIZED = ["100", "150"];
 const DENIED = ["110", "301", "302", "303"];
 
@@ -104,10 +105,61 @@ type LoadedDoc = {
   items: any[];
 };
 
+/** Dados da venda de um orçamento (itens, frete e desconto do orçamento, valor cheio). */
+function quoteDoc(q: any, label: string): LoadedDoc {
+  if (!PAID_QUOTE_STATUSES.includes(q.status))
+    throw new Error("Só é possível emitir NF-e de orçamento aprovado ou pago.");
+  const items = Array.isArray(q.items) ? q.items : [];
+  return {
+    label,
+    channel: "quote",
+    total: Number(q.total),
+    shipping: Number(q.shipping_cost || 0),
+    discount: Number(q.discount || 0),
+    paymentMethod: clean(q.payment_terms) || null,
+    customer: {
+      name: clean(q.customer_company) || clean(q.customer_name),
+      document: clean(q.customer_document),
+      email: clean(q.customer_email) || null,
+      phone: clean(q.customer_phone) || null,
+      address: addressFrom(q.customer_address),
+    },
+    items: (items as any[]).map((it) => ({
+      ...it,
+      product_name: clean(it.name) || clean(it.product_name),
+      line_name: clean(it.name) || clean(it.product_name),
+      unit_price: Number(it.unit_price),
+      quantity: Number(it.quantity),
+    })),
+  };
+}
+
+/** Orçamento de origem de um pedido (pedido gerado de orçamento aprovado/pago). */
+const quoteIdOf = (order: any): string | null =>
+  (order?.metadata && typeof order.metadata === "object" && order.metadata.quote_id) || null;
+
 async function loadDoc(db: any, type: DocType, id: string): Promise<LoadedDoc> {
   if (type === "order") {
     const { data: o, error } = await db.from("store_orders").select("*").eq("id", id).maybeSingle();
     if (error || !o) throw new Error("Pedido não encontrado.");
+    // Pedido de orçamento: a nota sai com os dados do orçamento (valor cheio da venda,
+    // mesmo com pagamento de 50% ou ainda pendente no aprovado).
+    const fromQuote = quoteIdOf(o);
+    if (fromQuote) {
+      const { data: q } = await db
+        .from("store_quotes")
+        .select("*")
+        .eq("id", fromQuote)
+        .maybeSingle();
+      if (!q) throw new Error("Orçamento de origem do pedido não encontrado.");
+      return quoteDoc(
+        q,
+        `Pedido ${o.order_number ?? id.slice(0, 8)} (orçamento ${q.quote_number ?? ""})`.replace(
+          " ()",
+          "",
+        ),
+      );
+    }
     if (o.payment_status !== "paid") throw new Error("Só é possível emitir NF-e de pedido pago.");
     const { data: items, error: itErr } = await db
       .from("store_order_items")
@@ -142,38 +194,31 @@ async function loadDoc(db: any, type: DocType, id: string): Promise<LoadedDoc> {
   }
   const { data: q, error } = await db.from("store_quotes").select("*").eq("id", id).maybeSingle();
   if (error || !q) throw new Error("Orçamento não encontrado.");
-  if (!PAID_QUOTE_STATUSES.includes(q.status))
-    throw new Error("Só é possível emitir NF-e de orçamento aprovado/pago.");
-  const items = Array.isArray(q.items) ? q.items : [];
-  return {
-    label: `Orçamento ${q.quote_number ?? id.slice(0, 8)}`,
-    channel: "quote",
-    total: Number(q.total),
-    shipping: Number(q.shipping_cost || 0),
-    discount: Number(q.discount || 0),
-    paymentMethod: clean(q.payment_terms) || null,
-    customer: {
-      name: clean(q.customer_company) || clean(q.customer_name),
-      document: clean(q.customer_document),
-      email: clean(q.customer_email) || null,
-      phone: clean(q.customer_phone) || null,
-      address: addressFrom(q.customer_address),
-    },
-    items: (items as any[]).map((it) => ({
-      ...it,
-      product_name: clean(it.name) || clean(it.product_name),
-      line_name: clean(it.name) || clean(it.product_name),
-      unit_price: Number(it.unit_price),
-      quantity: Number(it.quantity),
-    })),
-  };
+  // Orçamento aprovado/pago vira pedido: a nota é emitida pelo pedido, uma vez só.
+  const { data: ord } = await db
+    .from("store_orders")
+    .select("order_number")
+    .eq("metadata->>quote_id", id)
+    .limit(1);
+  if (ord?.length)
+    throw new Error(
+      `Este orçamento virou o pedido ${ord[0].order_number}: emita a NF-e pelo pedido.`,
+    );
+  return quoteDoc(q, `Orçamento ${q.quote_number ?? id.slice(0, 8)}`);
 }
 
+/** Notas da venda: as do pedido e as emitidas antes pelo orçamento de origem. */
 async function invoicesOf(db: any, type: DocType, id: string) {
+  let filter = type === "order" ? `order_id.eq.${id}` : `quote_id.eq.${id}`;
+  if (type === "order") {
+    const { data: o } = await db.from("store_orders").select("metadata").eq("id", id).maybeSingle();
+    const q = quoteIdOf(o);
+    if (q) filter += `,quote_id.eq.${q}`;
+  }
   const { data } = await db
     .from("fiscal_invoices")
     .select("*")
-    .eq(type === "order" ? "order_id" : "quote_id", id)
+    .or(filter)
     .order("created_at", { ascending: false });
   return (data as any[]) || [];
 }

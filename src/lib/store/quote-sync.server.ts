@@ -41,7 +41,11 @@ export async function syncQuoteProductionJobs(supabase: AnyClient, quote: QuoteR
   const active = ACTIVE_STATUSES.includes(quote.status);
 
   if (!active) {
-    await supabase.from("store_production_jobs").delete().eq("source", "quote").eq("source_id", quote.id);
+    await supabase
+      .from("store_production_jobs")
+      .delete()
+      .eq("source", "quote")
+      .eq("source_id", quote.id);
     return { inserted: 0, removed: true };
   }
 
@@ -52,7 +56,11 @@ export async function syncQuoteProductionJobs(supabase: AnyClient, quote: QuoteR
     .eq("source", "quote")
     .eq("source_id", quote.id);
 
-  const seen = new Set((existing ?? []).map((r: { source_item_key: string | null }) => String(r.source_item_key ?? "")));
+  const seen = new Set(
+    (existing ?? []).map((r: { source_item_key: string | null }) =>
+      String(r.source_item_key ?? ""),
+    ),
+  );
   const validKeys = new Set(items.map((_, idx) => String(idx)));
 
   // remove jobs de itens que não existem mais no orçamento (só quando há itens)
@@ -64,12 +72,17 @@ export async function syncQuoteProductionJobs(supabase: AnyClient, quote: QuoteR
       await supabase
         .from("store_production_jobs")
         .delete()
-        .in("id", stale.map((r: { id: string }) => r.id));
+        .in(
+          "id",
+          stale.map((r: { id: string }) => r.id),
+        );
     }
   }
 
   const queuedAt = quote.created_at ?? new Date().toISOString();
-  const deadline = new Date(new Date(queuedAt).getTime() + 15 * 86400000).toISOString().slice(0, 10);
+  const deadline = new Date(new Date(queuedAt).getTime() + 15 * 86400000)
+    .toISOString()
+    .slice(0, 10);
   const paymentStatus =
     quote.status === "paid_100" ? "paid" : quote.status === "paid_50" ? "partial" : quote.status;
 
@@ -123,30 +136,97 @@ export async function syncQuoteProductionJobs(supabase: AnyClient, quote: QuoteR
   return { inserted, removed: false };
 }
 
+/** Orçamento aprovado ou pago vira pedido da loja (`accepted` é o nome antigo de aprovado). */
+export const ORDER_QUOTE_STATUS = ["approved", "accepted", "paid_50", "paid_100"];
+
+const money = (n: number) => Math.round(n * 100) / 100;
+
+/** NF-e autorizada/em processamento trava o pedido: não pode sumir nem mudar de itens/valores. */
+export async function hasActiveInvoice(orderId: string | undefined, quoteId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const filter = orderId
+    ? `order_id.eq.${orderId},quote_id.eq.${quoteId}`
+    : `quote_id.eq.${quoteId}`;
+  const { data } = await (supabaseAdmin as AnyClient)
+    .from("fiscal_invoices")
+    .select("status, access_key")
+    .or(filter);
+  return ((data ?? []) as { status: string; access_key: string | null }[]).some(
+    (i) =>
+      i.status === "authorized" ||
+      i.status === "pending" ||
+      (i.status === "error" && !!i.access_key),
+  );
+}
+
+/** Venda com NF-e emitida não pode ser excluída: a nota precisa ser cancelada antes. */
+export async function assertQuoteDeletable(supabase: AnyClient, quoteId: string) {
+  const { data: order } = await supabase
+    .from("store_orders")
+    .select("id")
+    .eq("metadata->>quote_id", quoteId)
+    .limit(1);
+  if (await hasActiveInvoice((order ?? [])[0]?.id as string | undefined, quoteId)) {
+    throw new Error("Este orçamento tem NF-e emitida: cancele a nota antes de excluir.");
+  }
+}
 
 /**
- * Orçamento pago (50% ou 100%) é registrado como pedido da loja com o valor pago.
- * Ao mudar de 50% para 100% o pedido é sobrescrito (nunca acumulado).
+ * Orçamento aprovado ou pago vira pedido da loja (um pedido por orçamento).
+ *  - Aprovado: pedido "Aguardando pagamento", pagamento pendente (não entra no faturamento).
+ *  - Pago 50%/100%: pagamento "pago"; o total do pedido é o valor efetivamente pago
+ *    (faturamento da loja). Itens, frete e desconto são os do orçamento, e o valor
+ *    cheio da venda fica em `metadata.quote_total` — é ele que vai na NF-e.
+ * Ao mudar o status o pedido é sobrescrito (nunca acumulado). O status de produção
+ * (preparando, enviado, finalizado…) não é desfeito pela sincronização.
  */
 export async function syncQuoteOrder(supabase: AnyClient, quote: QuoteRow) {
   const ratio = PAID_RATIO[quote.status] ?? 0;
+  const becomesOrder = ORDER_QUOTE_STATUS.includes(quote.status);
 
   const { data: found } = await supabase
     .from("store_orders")
-    .select("id")
+    .select("id, status")
     .eq("metadata->>quote_id", quote.id)
     .limit(1);
-  const existingId = (found ?? [])[0]?.id as string | undefined;
+  const existing = (found ?? [])[0] as { id: string; status: string | null } | undefined;
+  const existingId = existing?.id;
 
-  if (!ratio) {
+  // Com NF-e emitida o pedido é o documento da venda: fica como está.
+  if (await hasActiveInvoice(existingId, quote.id)) {
+    console.warn(
+      `[quote-sync] orçamento ${quote.quote_number ?? quote.id} tem NF-e ativa; pedido mantido.`,
+    );
+    return { orderId: existingId ?? null, amount: 0, locked: true };
+  }
+
+  if (!becomesOrder) {
     if (existingId) await supabase.from("store_orders").delete().eq("id", existingId);
     return { orderId: null, amount: 0 };
   }
 
-  const quoteTotal = Number(quote.total || 0);
-  const amount = Math.round(quoteTotal * ratio * 100) / 100;
+  const items = quoteItems(quote);
+  const itemsSum = money(
+    items.reduce((a, it) => a + Number(it["unit_price"] ?? 0) * Number(it["quantity"] ?? 1), 0),
+  );
+  const quoteTotal = money(Number(quote.total || 0));
+  const amount = money(quoteTotal * ratio);
   const address = (quote.customer_address ?? {}) as Record<string, unknown>;
-  const label = ratio === 1 ? "pagamento integral" : "pagamento 50%";
+  const label =
+    ratio === 1 ? "pagamento integral" : ratio ? "pagamento 50%" : "aprovado, aguardando pagamento";
+
+  // Status do pedido só acompanha o pagamento enquanto não entrou na produção/envio.
+  const paymentStage = ratio ? (ratio === 1 ? "paid" : "processing") : "pending_payment";
+  const current = String(existing?.status ?? "");
+  const status = !existing
+    ? paymentStage
+    : ratio
+      ? ["pending_payment", "pending", ""].includes(current)
+        ? paymentStage
+        : current
+      : ["paid", "processing", "pending", ""].includes(current)
+        ? "pending_payment"
+        : current;
 
   const payload = {
     customer_email: quote.customer_email || "orcamentos@amtfightwear.com.br",
@@ -154,14 +234,14 @@ export async function syncQuoteOrder(supabase: AnyClient, quote: QuoteRow) {
     customer_phone: quote.customer_phone || null,
     customer_document: quote.customer_document || null,
     shipping_address: address,
-    subtotal: amount,
-    shipping_cost: 0,
-    discount: 0,
-    total: amount,
-    status: ratio === 1 ? "paid" : "processing",
-    // o total do pedido já é o valor efetivamente pago (50% ou 100%),
-    // então ele entra integralmente no faturamento da loja
-    payment_status: "paid",
+    subtotal: Number(quote.subtotal ?? 0) > 0 ? money(Number(quote.subtotal)) : itemsSum,
+    shipping_cost: money(Number(quote.shipping_cost || 0)),
+    discount: money(Number(quote.discount || 0)),
+    // pago: total = valor efetivamente pago (entra no faturamento);
+    // aprovado: total = valor da venda, com pagamento pendente (fora do faturamento)
+    total: ratio ? amount : quoteTotal,
+    status,
+    payment_status: ratio ? "paid" : "pending",
     payment_method: "quote",
     payment_provider: "manual",
     payment_reference: quote.quote_number ?? null,
@@ -171,13 +251,17 @@ export async function syncQuoteOrder(supabase: AnyClient, quote: QuoteRow) {
       quote_number: quote.quote_number ?? null,
       quote_total: quoteTotal,
       paid_ratio: ratio,
+      paid_amount: amount,
       channel: "quote",
     },
   };
 
   let orderId = existingId;
   if (orderId) {
-    const { error } = await supabase.from("store_orders").update(payload as never).eq("id", orderId);
+    const { error } = await supabase
+      .from("store_orders")
+      .update(payload as never)
+      .eq("id", orderId);
     if (error) throw new Error(error.message);
     await supabase.from("store_order_items").delete().eq("order_id", orderId);
   } else {
@@ -191,7 +275,7 @@ export async function syncQuoteOrder(supabase: AnyClient, quote: QuoteRow) {
   }
   if (!orderId) return { orderId: null, amount };
 
-  const items = quoteItems(quote).map((it) => ({
+  const orderItems = items.map((it) => ({
     order_id: orderId,
     product_id: (it["product_id"] as string) ?? null,
     product_name: String(it["name"] ?? "Item do orçamento"),
@@ -202,13 +286,17 @@ export async function syncQuoteOrder(supabase: AnyClient, quote: QuoteRow) {
     unit_price: Number(it["unit_price"] ?? 0),
     total_price: Number(it["unit_price"] ?? 0) * Number(it["quantity"] ?? 1),
   }));
-  if (items.length) {
-    const { error } = await supabase.from("store_order_items").insert(items as never);
+  if (orderItems.length) {
+    const { error } = await supabase.from("store_order_items").insert(orderItems as never);
     if (error) throw new Error(error.message);
   }
 
   // A fila de produção já acompanha o orçamento — evita item duplicado via pedido.
-  await supabase.from("store_production_jobs").delete().eq("source", "order").eq("source_id", orderId);
+  await supabase
+    .from("store_production_jobs")
+    .delete()
+    .eq("source", "order")
+    .eq("source_id", orderId);
 
   return { orderId, amount };
 }
@@ -230,4 +318,3 @@ export async function syncQuoteEverywhere(supabase: AnyClient, quote: QuoteRow) 
   const { syncQuoteFinanceEntry } = await import("./quote-finance.server");
   await syncQuoteFinanceEntry(supabase, full as never);
 }
-

@@ -142,7 +142,9 @@ export const adminDeleteQuote = createServerFn({ method: "POST" })
   .middleware([requireStoreOwner])
   .validator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
-    await (await import("./quote-sync.server")).syncQuoteEverywhere(context.supabase, { id: data.id, status: "rejected", total: 0 });
+    const sync = await import("./quote-sync.server");
+    await sync.assertQuoteDeletable(context.supabase, data.id);
+    await sync.syncQuoteEverywhere(context.supabase, { id: data.id, status: "rejected", total: 0 });
     const { error } = await context.supabase
       .from("store_quotes")
       .delete()

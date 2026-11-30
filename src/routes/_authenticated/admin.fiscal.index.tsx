@@ -1110,7 +1110,7 @@ function FiscalDashboard() {
                         <div className="flex items-center gap-2">
                           <p className="font-bold text-foreground">{order.number}</p>
                           <Badge variant="outline" className="text-[10px] h-4 px-1.5 uppercase font-medium">
-                            {order.type === 'quote' ? 'Orçamento' : 'Pedido'}
+                            {(order.origin ?? order.type) === 'quote' ? 'Orçamento' : 'Pedido'}
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground">{order.customer} • {new Date(order.date).toLocaleDateString('pt-BR')}</p>

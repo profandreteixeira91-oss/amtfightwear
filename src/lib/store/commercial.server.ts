@@ -256,7 +256,9 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
     const href = `/admin/pedidos/${o.id}`;
     const base = { customer: o.customer_name, phone: o.customer_phone, reference: o.order_number, href, created_at: o.created_at, amount: Number(o.total ?? 0) };
     const age = Date.now() - new Date(o.created_at).getTime();
-    if (o.status === "pending_payment" && age > 2 * 3600000 && age < 7 * DAY) {
+    // Pedido de orçamento aprovado: a cobrança já é a tarefa "orçamento aprovado".
+    const fromQuote = !!(o.metadata as { quote_id?: string } | null)?.quote_id;
+    if (o.status === "pending_payment" && !fromQuote && age > 2 * 3600000 && age < 7 * DAY) {
       tasks.push({
         ...base,
         id: `pedido_pagamento:${o.id}`,

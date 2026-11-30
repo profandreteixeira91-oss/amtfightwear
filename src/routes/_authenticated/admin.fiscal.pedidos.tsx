@@ -187,7 +187,7 @@ function FiscalOrdersPage() {
                         </td>
                         <td className="px-6 py-5 text-right">
                           <Button variant="ghost" size="sm" className="h-9 w-9 p-0 hover:bg-muted text-muted-foreground/80 hover:text-primary rounded-full transition-colors" asChild>
-                            <Link to="/admin/fiscal" search={{ orderId: o.id, type: o.type === "store_order" ? "order" : "quote" }}>
+                            <Link to="/admin/fiscal" search={{ orderId: o.id, type: o.doc_type }}>
                               <ChevronRight className="h-5 w-5" />
                             </Link>
                           </Button>
