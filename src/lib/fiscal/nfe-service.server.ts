@@ -1,37 +1,56 @@
 /**
- * Fluxo real de NF-e (modelo 55) pela Nuvem Fiscal.
+ * NF-e (modelo 55) emitida direto na SEFAZ (SVRS, autorizador de AL).
+ *
+ * A loja monta e valida a nota (`nfe-payload.ts` + `nfe-xml.ts`); a Edge
+ * Function `nfe-sefaz` (Supabase) guarda o certificado A1, assina e transmite.
  *
  * As tabelas fiscais são da loja inteira (uma só empresa emitente): as funções
- * usam o cliente admin depois de `requireStoreOwner`, como os custos de produto,
- * em vez do RLS por `owner_id`.
+ * usam o cliente admin depois de `requireStoreOwner`.
  *
  * Regras:
- *  - Tudo é validado antes de reservar o número da nota (`buildNfePayload`).
+ *  - Tudo é validado antes de reservar o número da nota.
  *  - Número rejeitado pela SEFAZ não é usado: a nova tentativa do mesmo pedido
- *    reaproveita o número. Nota em "erro" que chegou ao provedor precisa ser
- *    sincronizada antes (pode ter sido autorizada apesar da falha).
- *  - O status do pedido/orçamento não muda: a situação fiscal fica em
- *    `fiscal_invoices` (o pedido segue no fluxo de produção e envio).
+ *    reaproveita o número. Nota em "erro" (falha de comunicação) pode ter sido
+ *    autorizada: precisa ser consultada pela chave antes de emitir de novo.
+ *  - `xml_content` guarda a NF-e assinada enquanto processa e o `nfeProc`
+ *    (nota + protocolo, o arquivo legal) depois de autorizada.
+ *  - O status do pedido/orçamento não muda: a situação fiscal fica em `fiscal_invoices`.
  */
 import { resolveItemsFiscal } from "./fiscal-resolve.server";
-import { buildNfePayload, type NfeAddress, type NfeEnvironment } from "./nfe-payload";
+import { ibgeCityCode } from "./ibge";
 import {
-  mapDfeStatus,
-  nuvemFiscal,
-  nuvemFiscalConfigured,
-  NuvemFiscalError,
-  type NuvemDfe,
-} from "./nuvem-fiscal.server";
+  brasiliaDateTime,
+  buildNfePayload,
+  UF_CODE,
+  type NfeAddress,
+  type NfeEnvironment,
+} from "./nfe-payload";
+import {
+  buildNFeXml,
+  consSitNFeXml,
+  consStatServXml,
+  eventoXml,
+  inutNFeXml,
+  NFE_NS,
+  nfeProcXml,
+  procEventoXml,
+  xmlElement,
+  xmlTag,
+} from "./nfe-xml";
+import { sefaz, SefazRelayError } from "./sefaz-relay.server";
 
 const admin = async () =>
   (await import("@/integrations/supabase/client.server")).supabaseAdmin as any;
 
 const PAID_QUOTE_STATUSES = ["paid_100", "paid_50", "accepted"];
+const AUTHORIZED = ["100", "150"];
+const DENIED = ["110", "301", "302", "303"];
 
 export type DocType = "order" | "quote";
 
 const clean = (v: unknown) =>
   typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim();
+const tpAmbOf = (env: NfeEnvironment): 1 | 2 => (env === "producao" ? 1 : 2);
 
 async function loadIssuer(db: any) {
   const { data: config, error } = await db
@@ -45,32 +64,13 @@ async function loadIssuer(db: any) {
   return config;
 }
 
-async function activeCertificate(db: any, cnpj: string) {
-  const { data } = await db
-    .from("fiscal_certificates")
-    .select("*")
-    .eq("status", "active")
-    .order("valid_to", { ascending: false });
-  const digits = cnpj.replace(/\D/g, "");
-  return ((data as any[]) || []).find((c) => clean(c.cnpj).replace(/\D/g, "") === digits) ?? null;
-}
+const envOf = (config: any): NfeEnvironment =>
+  config.environment === "producao" ? "producao" : "homologacao";
 
-/** Código IBGE do município: usa o que veio no endereço ou consulta o CEP. */
-async function withCityCode(a: NfeAddress): Promise<NfeAddress> {
+/** Código IBGE do município: usa o do endereço ou a tabela oficial do IBGE (nome + UF). */
+function withCityCode(a: NfeAddress): NfeAddress {
   if ((a.cityCode ?? "").replace(/\D/g, "").length === 7) return a;
-  const cep = (a.zip ?? "").replace(/\D/g, "");
-  if (cep.length !== 8) return a;
-  try {
-    const r = await nuvemFiscal.cep(cep);
-    return {
-      ...a,
-      cityCode: r.codigo_ibge ?? null,
-      cityName: a.cityName || r.municipio || null,
-      uf: a.uf || r.uf || null,
-    };
-  } catch {
-    return a;
-  }
+  return { ...a, cityCode: ibgeCityCode(a.cityName, a.uf) };
 }
 
 function addressFrom(raw: any): NfeAddress {
@@ -142,9 +142,8 @@ async function loadDoc(db: any, type: DocType, id: string): Promise<LoadedDoc> {
   }
   const { data: q, error } = await db.from("store_quotes").select("*").eq("id", id).maybeSingle();
   if (error || !q) throw new Error("Orçamento não encontrado.");
-  if (!PAID_QUOTE_STATUSES.includes(q.status)) {
+  if (!PAID_QUOTE_STATUSES.includes(q.status))
     throw new Error("Só é possível emitir NF-e de orçamento aprovado/pago.");
-  }
   const items = Array.isArray(q.items) ? q.items : [];
   return {
     label: `Orçamento ${q.quote_number ?? id.slice(0, 8)}`,
@@ -200,15 +199,26 @@ async function allocateNumber(db: any, config: any): Promise<number> {
   throw new Error("Não foi possível reservar o número da nota. Tente de novo.");
 }
 
+/** Responsável técnico (NT 2018.005), quando configurado nos segredos do servidor. */
+function respTec() {
+  const cnpj = (process.env.NFE_RESP_TEC_CNPJ ?? "").replace(/\D/g, "");
+  if (cnpj.length !== 14) return undefined;
+  return {
+    CNPJ: cnpj,
+    xContato: (process.env.NFE_RESP_TEC_CONTATO || "AMT Sistemas").slice(0, 60),
+    email: (process.env.NFE_RESP_TEC_EMAIL || "contato@amtsistemas.com.br").slice(0, 60),
+    fone: (process.env.NFE_RESP_TEC_FONE || "").replace(/\D/g, "") || "82999999999",
+  };
+}
+
 /** Monta e valida a NF-e de um pedido/orçamento sem transmitir nada. */
 export async function prepareNfe(db: any, type: DocType, id: string, number = 1) {
   const config = await loadIssuer(db);
-  const environment: NfeEnvironment =
-    config.environment === "producao" ? "producao" : "homologacao";
+  const environment = envOf(config);
   const doc = await loadDoc(db, type, id);
 
-  const recipientAddress = await withCityCode(doc.customer.address);
-  const issuerAddress = await withCityCode({
+  const recipientAddress = withCityCode(doc.customer.address);
+  const issuerAddress = withCityCode({
     street: config.address_street,
     number: config.address_number,
     complement: config.address_complement,
@@ -262,55 +272,96 @@ export async function prepareNfe(db: any, type: DocType, id: string, number = 1)
     payment: { method: doc.paymentMethod },
   });
 
-  const problems = [...built.problems];
+  let problems = [...built.problems];
+  // Cidade preenchida mas fora da tabela do IBGE: diz qual é (erro de digitação ou distrito).
+  for (const [who, addr] of [
+    ["Endereço do cliente", recipientAddress],
+    ["Emitente", issuerAddress],
+  ] as const) {
+    if (addr.cityName && addr.uf && !(addr.cityCode ?? "").match(/^\d{7}$/)) {
+      problems = problems.filter(
+        (p) => p !== `${who}: código IBGE do município ausente ou inválido.`,
+      );
+      problems.push(
+        `${who}: a cidade "${addr.cityName}/${addr.uf}" não existe na tabela de municípios do IBGE. Confira o nome (pode ser um distrito).`,
+      );
+    }
+  }
   if (Math.abs(built.totals.vNF - doc.total) > 0.01 && built.problems.length === 0) {
     problems.push(
       `Total calculado da nota (R$ ${built.totals.vNF.toFixed(2)}) difere do total do ${type === "order" ? "pedido" : "orçamento"} (R$ ${doc.total.toFixed(2)}). Confira itens, frete e desconto.`,
     );
   }
+  if (built.body) {
+    const rt = respTec();
+    if (rt) built.body.infNFe.infRespTec = rt;
+  }
   return { config, environment, doc, built, problems };
 }
 
-async function applyDfe(db: any, invoiceId: string, dfe: NuvemDfe) {
-  const status = mapDfeStatus(dfe.status);
-  const motivo = dfe.autorizacao?.motivo_status
-    ? `${dfe.autorizacao.codigo_status ?? ""} ${dfe.autorizacao.motivo_status}`.trim()
-    : null;
-  const patch: any = {
-    status,
-    provider_id: dfe.id,
-    access_key: dfe.chave ?? null,
-    protocol: dfe.autorizacao?.numero_protocolo ?? null,
-    error_message:
-      status === "authorized" || status === "pending"
-        ? null
-        : motivo || `Status na Nuvem Fiscal: ${dfe.status}`,
-    updated_at: new Date().toISOString(),
-  };
-  if (dfe.numero) patch.invoice_number = dfe.numero;
-  if (status === "authorized") {
-    try {
-      patch.xml_content = await nuvemFiscal.xml(dfe.id);
-    } catch {
-      // O XML pode ser baixado depois; a autorização já está registrada.
-    }
-  }
+/** Lê o protocolo (`protNFe`) e decide a situação da nota. */
+function fromProtNFe(protNFe: string | null) {
+  const infProt = protNFe ? (xmlElement(protNFe, "infProt") ?? protNFe) : null;
+  const cStat = infProt ? xmlTag(infProt, "cStat") : null;
+  const xMotivo = infProt ? xmlTag(infProt, "xMotivo") : null;
+  const nProt = infProt ? xmlTag(infProt, "nProt") : null;
+  const status = !cStat
+    ? null
+    : AUTHORIZED.includes(cStat)
+      ? "authorized"
+      : DENIED.includes(cStat)
+        ? "denied"
+        : "rejected";
+  return { cStat, xMotivo, nProt, status };
+}
+
+async function saveInvoice(db: any, id: string, patch: Record<string, unknown>) {
   const { data, error } = await db
     .from("fiscal_invoices")
-    .update(patch)
-    .eq("id", invoiceId)
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq("id", id)
     .select()
     .single();
   if (error) throw new Error(`Nota processada, mas houve erro ao salvar: ${error.message}`);
   return data;
 }
 
-export async function emitNfe(type: DocType, id: string, userId: string) {
-  if (!nuvemFiscalConfigured()) {
-    throw new Error(
-      "Emissão indisponível: a Nuvem Fiscal ainda não foi configurada nos segredos do servidor.",
-    );
+/** Aplica o retorno da autorização (síncrona) ou da consulta do recibo. */
+async function applyAuthorization(db: any, invoice: any, signedNFe: string, retXml: string) {
+  const loteStat = xmlTag(retXml, "cStat");
+  const loteMotivo = xmlTag(retXml, "xMotivo");
+  const protNFe = xmlElement(retXml, "protNFe");
+  if (protNFe) {
+    const p = fromProtNFe(protNFe);
+    return saveInvoice(db, invoice.id, {
+      status: p.status,
+      protocol: p.nProt,
+      error_message: p.status === "authorized" ? null : `${p.cStat} - ${p.xMotivo}`,
+      xml_content:
+        p.status === "authorized" || p.status === "denied"
+          ? nfeProcXml(signedNFe, protNFe)
+          : signedNFe,
+    });
   }
+  if (loteStat === "103" || loteStat === "105") {
+    // Lote recebido para processamento assíncrono: consultar o recibo depois.
+    const nRec = xmlTag(retXml, "nRec");
+    return saveInvoice(db, invoice.id, {
+      status: "pending",
+      protocol: nRec ? `REC:${nRec}` : null,
+      error_message: null,
+      xml_content: signedNFe,
+    });
+  }
+  // Lote recusado inteiro (schema, certificado, etc.): a nota não foi registrada.
+  return saveInvoice(db, invoice.id, {
+    status: "rejected",
+    error_message: `${loteStat ?? "?"} - ${loteMotivo ?? "retorno sem motivo"}`,
+    xml_content: signedNFe,
+  });
+}
+
+export async function emitNfe(type: DocType, id: string, userId: string) {
   const db = await admin();
 
   const previous = await invoicesOf(db, type, id);
@@ -322,10 +373,10 @@ export async function emitNfe(type: DocType, id: string, userId: string) {
         : `A NF-e nº ${blocking.invoice_number} deste ${type === "order" ? "pedido" : "orçamento"} ainda está em processamento. Use "Atualizar" no histórico.`,
     );
   }
-  const unsynced = previous.find((i) => i.status === "error" && i.provider_id);
+  const unsynced = previous.find((i) => i.status === "error" && i.access_key);
   if (unsynced) {
     throw new Error(
-      `A NF-e nº ${unsynced.invoice_number} teve erro de transmissão e pode ter sido autorizada. Use "Atualizar" no histórico antes de emitir de novo.`,
+      `A NF-e nº ${unsynced.invoice_number} teve falha de comunicação e pode ter sido autorizada. Use "Atualizar" no histórico antes de emitir de novo.`,
     );
   }
 
@@ -334,20 +385,15 @@ export async function emitNfe(type: DocType, id: string, userId: string) {
   if (pre.problems.length)
     throw new Error(`Corrija antes de emitir:\n• ${pre.problems.join("\n• ")}`);
 
-  const cert = await activeCertificate(db, pre.config.cnpj);
-  if (!cert)
-    throw new Error("Envie o certificado digital A1 da empresa em Fiscal > Certificado A1.");
-  if (new Date(cert.valid_to) < new Date())
-    throw new Error("O certificado digital A1 está vencido.");
-
   // 2) Número: reaproveita o de uma tentativa rejeitada/não transmitida deste pedido.
   const reusable = previous.find(
-    (i) => i.status === "rejected" || (i.status === "error" && !i.provider_id),
+    (i) => i.status === "rejected" || (i.status === "error" && !i.access_key),
   );
   const number = reusable ? Number(reusable.invoice_number) : await allocateNumber(db, pre.config);
 
   const { built } = await prepareNfe(db, type, id, number);
   if (!built.body) throw new Error("Falha ao montar a NF-e.");
+  const { xml, chave } = buildNFeXml(built.body.infNFe);
 
   const { data: invoice, error: insErr } = await db
     .from("fiscal_invoices")
@@ -362,30 +408,31 @@ export async function emitNfe(type: DocType, id: string, userId: string) {
       total_amount: built.totals.vNF,
       status: "pending",
       issue_date: new Date().toISOString(),
-      provider: "nuvem_fiscal",
+      access_key: chave,
+      provider: "sefaz",
+      provider_id: chave,
       environment: pre.environment,
+      xml_content: xml,
     })
     .select()
     .single();
   if (insErr) throw new Error(`Erro ao registrar a nota: ${insErr.message}`);
 
-  built.body.referencia = invoice.id;
   try {
-    const dfe = await nuvemFiscal.emitir(built.body);
-    const saved = await applyDfe(db, invoice.id, dfe);
+    const r = await sefaz.autorizar(pre.environment, xml, String(Date.now()));
+    const saved = await applyAuthorization(db, invoice, r.signed ?? xml, r.result!);
     return { invoice: saved, status: saved.status as string };
   } catch (e: any) {
-    const msg = e instanceof NuvemFiscalError ? e.message : String(e?.message ?? e);
-    // 4xx = recusado pela validação da API: não chegou à SEFAZ, o número pode ser reaproveitado.
-    const notTransmitted = e instanceof NuvemFiscalError && e.status >= 400 && e.status < 500;
-    await db
-      .from("fiscal_invoices")
-      .update({
-        status: notTransmitted ? "rejected" : "error",
-        error_message: msg,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", invoice.id);
+    const relayErr = e instanceof SefazRelayError ? e : null;
+    const msg = String(e?.message ?? e);
+    await saveInvoice(db, invoice.id, {
+      // Pode ter chegado: fica em "erro" com a chave, para consultar antes de repetir.
+      // Não chegou (configuração/validação): "rejeitada", número reaproveitável.
+      status: relayErr?.maybeDelivered ? "error" : "rejected",
+      error_message: msg,
+      access_key: relayErr?.maybeDelivered ? chave : null,
+      xml_content: relayErr?.signed ?? xml,
+    });
     throw new Error(`NF-e não emitida: ${msg}`);
   }
 }
@@ -397,40 +444,236 @@ async function loadInvoice(db: any, invoiceId: string) {
     .eq("id", invoiceId)
     .maybeSingle();
   if (error || !data) throw new Error("Nota não encontrada.");
-  if (!data.provider_id) throw new Error("Esta nota não foi transmitida à Nuvem Fiscal.");
+  if (data.provider !== "sefaz" || !data.access_key)
+    throw new Error("Esta nota não foi transmitida à SEFAZ.");
   return data;
 }
 
+const signedNFeOf = (inv: any): string => xmlElement(inv.xml_content ?? "", "NFe") ?? "";
+
+/** Consulta a situação da nota na SEFAZ (pela chave, ou pelo recibo do lote). */
 export async function refreshNfe(invoiceId: string) {
   const db = await admin();
   const inv = await loadInvoice(db, invoiceId);
-  if (inv.status === "error") {
-    try {
-      await nuvemFiscal.sincronizar(inv.provider_id);
-    } catch {
-      // Segue com a consulta normal.
+  const env: NfeEnvironment = inv.environment === "producao" ? "producao" : "homologacao";
+  const signed = signedNFeOf(inv);
+
+  if (typeof inv.protocol === "string" && inv.protocol.startsWith("REC:")) {
+    const nRec = inv.protocol.slice(4);
+    const r = await sefaz.retAutorizacao(
+      env,
+      `<consReciNFe xmlns="${NFE_NS}" versao="4.00"><tpAmb>${tpAmbOf(env)}</tpAmb><nRec>${nRec}</nRec></consReciNFe>`,
+    );
+    if (xmlElement(r.result!, "protNFe") || xmlTag(r.result!, "cStat") !== "105") {
+      return applyAuthorization(db, inv, signed, r.result!);
     }
+    return inv; // 105: lote ainda em processamento
   }
-  const dfe = await nuvemFiscal.consultar(inv.provider_id);
-  return applyDfe(db, invoiceId, dfe);
+
+  const r = await sefaz.consulta(env, consSitNFeXml(tpAmbOf(env), inv.access_key));
+  const cStat = xmlTag(r.result!, "cStat");
+  const xMotivo = xmlTag(r.result!, "xMotivo");
+  const protNFe = xmlElement(r.result!, "protNFe");
+
+  if (cStat === "100" || cStat === "150") {
+    const p = fromProtNFe(protNFe);
+    return saveInvoice(db, inv.id, {
+      status: "authorized",
+      protocol: p.nProt,
+      error_message: null,
+      xml_content: protNFe && signed ? nfeProcXml(signed, protNFe) : inv.xml_content,
+    });
+  }
+  if (cStat === "101" || cStat === "151" || cStat === "135" || cStat === "155") {
+    return saveInvoice(db, inv.id, { status: "cancelled", error_message: `${cStat} - ${xMotivo}` });
+  }
+  if (cStat && DENIED.includes(cStat)) {
+    return saveInvoice(db, inv.id, { status: "denied", error_message: `${cStat} - ${xMotivo}` });
+  }
+  if (cStat === "217" && (inv.status === "pending" || inv.status === "error")) {
+    // Não consta na SEFAZ: não foi registrada, o número pode ser usado de novo.
+    return saveInvoice(db, inv.id, {
+      status: "rejected",
+      access_key: null,
+      error_message: `${cStat} - ${xMotivo} (não chegou à SEFAZ; pode emitir de novo)`,
+    });
+  }
+  return saveInvoice(db, inv.id, { error_message: `Consulta: ${cStat} - ${xMotivo}` });
 }
 
-export async function nfeFile(invoiceId: string, kind: "pdf" | "xml") {
+export async function nfeXmlFile(invoiceId: string) {
   const db = await admin();
   const inv = await loadInvoice(db, invoiceId);
   if (inv.status !== "authorized" && inv.status !== "cancelled")
-    throw new Error("Só há DANFE/XML de nota autorizada.");
-  const base = `nfe-${inv.invoice_number}-${inv.access_key ?? inv.id}`;
-  if (kind === "xml") {
-    const xml = inv.xml_content || (await nuvemFiscal.xml(inv.provider_id));
-    return {
-      filename: `${base}.xml`,
-      mime: "application/xml",
-      base64: toBase64(new TextEncoder().encode(xml)),
-    };
+    throw new Error("Só há XML de nota autorizada.");
+  if (!inv.xml_content?.includes("<protNFe"))
+    throw new Error("XML com protocolo indisponível: use Atualizar.");
+  return {
+    filename: `NFe${inv.access_key}.xml`,
+    xml: inv.xml_content as string,
+    environment: inv.environment as string,
+    events: await eventsOf(db, inv.id),
+  };
+}
+
+async function eventsOf(db: any, invoiceId: string) {
+  const { data } = await db
+    .from("fiscal_invoice_events")
+    .select("id, kind, sequence, status, cstat, motivo, protocol, text, created_at")
+    .eq("invoice_id", invoiceId)
+    .order("created_at", { ascending: true });
+  return (data as any[]) || [];
+}
+
+/** Envia um evento (cancelamento ou carta de correção) e registra o retorno. */
+async function sendEvent(
+  invoiceId: string,
+  kind: "cancelamento" | "cce",
+  texto: string,
+  userId: string,
+) {
+  const db = await admin();
+  const inv = await loadInvoice(db, invoiceId);
+  if (inv.status !== "authorized")
+    throw new Error("Só é possível enviar evento de nota autorizada.");
+  const config = await loadIssuer(db);
+  const env: NfeEnvironment = inv.environment === "producao" ? "producao" : "homologacao";
+
+  const previous = (await eventsOf(db, inv.id)).filter(
+    (e) => e.kind === kind && e.status === "registered",
+  );
+  if (kind === "cce" && previous.length >= 20)
+    throw new Error("Limite de 20 cartas de correção atingido.");
+  const sequence = kind === "cce" ? previous.length + 1 : 1;
+
+  const ev = eventoXml({
+    tpAmb: tpAmbOf(env),
+    cOrgao: UF_CODE[String(config.address_state).toUpperCase()],
+    cnpj: config.cnpj,
+    chave: inv.access_key,
+    dhEvento: brasiliaDateTime(new Date()),
+    nSeqEvento: sequence,
+    tipo: kind,
+    nProt: inv.protocol,
+    texto,
+  });
+  const r = await sefaz.evento(env, ev.xml, String(Date.now()));
+  const retEvento = xmlElement(r.result!, "retEvento");
+  const infEvento = retEvento ? (xmlElement(retEvento, "infEvento") ?? retEvento) : r.result!;
+  const cStat = xmlTag(infEvento, "cStat") ?? xmlTag(r.result!, "cStat");
+  const xMotivo = xmlTag(infEvento, "xMotivo") ?? xmlTag(r.result!, "xMotivo");
+  const ok = cStat === "135" || cStat === "136" || cStat === "155";
+
+  await db.from("fiscal_invoice_events").insert({
+    invoice_id: inv.id,
+    kind,
+    sequence,
+    environment: env,
+    status: ok ? "registered" : "rejected",
+    cstat: cStat,
+    motivo: xMotivo,
+    protocol: xmlTag(infEvento, "nProt"),
+    text: texto,
+    xml_content:
+      ok && r.signed && retEvento ? procEventoXml(r.signed, retEvento) : (r.signed ?? ev.xml),
+    created_by: userId,
+  });
+  if (!ok) throw new Error(`SEFAZ recusou o evento: ${cStat} - ${xMotivo}`);
+  if (kind === "cancelamento") {
+    return saveInvoice(db, inv.id, { status: "cancelled", error_message: `Cancelada: ${texto}` });
   }
-  const bytes = await nuvemFiscal.pdf(inv.provider_id);
-  return { filename: `${base}.pdf`, mime: "application/pdf", base64: toBase64(bytes) };
+  return inv;
+}
+
+export const cancelNfe = (invoiceId: string, justificativa: string, userId: string) =>
+  sendEvent(invoiceId, "cancelamento", justificativa, userId);
+
+export const correctNfe = (invoiceId: string, correcao: string, userId: string) =>
+  sendEvent(invoiceId, "cce", correcao, userId);
+
+/** Inutiliza uma faixa de números não usados (obrigatório para números pulados). */
+export async function inutilizeNumbers(nIni: number, nFin: number, xJust: string, userId: string) {
+  const db = await admin();
+  const config = await loadIssuer(db);
+  const env = envOf(config);
+  if (nIni < 1 || nFin < nIni) throw new Error("Faixa de números inválida.");
+  if (nFin > Number(config.last_nfe_number || 0))
+    throw new Error("Só é possível inutilizar números já reservados.");
+  const { data: used } = await db
+    .from("fiscal_invoices")
+    .select("invoice_number, status")
+    .gte("invoice_number", nIni)
+    .lte("invoice_number", nFin)
+    .in("status", ["authorized", "cancelled", "denied", "pending", "error"]);
+  if (used && used.length) {
+    throw new Error(
+      `Números já usados na faixa: ${used.map((u: any) => u.invoice_number).join(", ")}.`,
+    );
+  }
+  const xml = inutNFeXml({
+    tpAmb: tpAmbOf(env),
+    cUF: UF_CODE[String(config.address_state).toUpperCase()],
+    ano: new Date().getFullYear(),
+    cnpj: config.cnpj,
+    serie: Number(config.last_nfe_series || 1),
+    nIni,
+    nFin,
+    xJust,
+  });
+  const r = await sefaz.inutilizar(env, xml);
+  const cStat = xmlTag(r.result!, "cStat");
+  const xMotivo = xmlTag(r.result!, "xMotivo");
+  const ok = cStat === "102";
+  await db.from("fiscal_invoice_events").insert({
+    invoice_id: null,
+    kind: "inutilizacao",
+    environment: env,
+    status: ok ? "registered" : "rejected",
+    cstat: cStat,
+    motivo: xMotivo,
+    protocol: xmlTag(r.result!, "nProt"),
+    text: xJust,
+    number_start: nIni,
+    number_end: nFin,
+    xml_content: ok
+      ? `<?xml version="1.0" encoding="UTF-8"?><procInutNFe xmlns="${NFE_NS}" versao="4.00">${r.signed}${r.result}</procInutNFe>`
+      : r.signed,
+    created_by: userId,
+  });
+  if (!ok) throw new Error(`SEFAZ recusou a inutilização: ${cStat} - ${xMotivo}`);
+  return { cStat, xMotivo };
+}
+
+export async function emailNfe(invoiceId: string) {
+  const db = await admin();
+  const inv = await loadInvoice(db, invoiceId);
+  if (inv.status !== "authorized") throw new Error("Só é possível enviar nota autorizada.");
+  const doc = inv.order_id
+    ? await loadDoc(db, "order", inv.order_id)
+    : inv.quote_id
+      ? await loadDoc(db, "quote", inv.quote_id)
+      : null;
+  const to = doc?.customer.email;
+  if (!to) throw new Error("O cliente não tem e-mail cadastrado.");
+  const { sendEmail } = await import("@/lib/email/provider.server");
+  const key = inv.access_key as string;
+  const homolog = inv.environment === "homologacao";
+  await sendEmail({
+    to,
+    subject: `${homolog ? "[TESTE] " : ""}NF-e nº ${inv.invoice_number} — AMT Fight Wear`,
+    html:
+      `<p>Olá${doc?.customer.name ? `, ${doc.customer.name}` : ""}!</p>` +
+      `<p>Segue em anexo o XML da sua nota fiscal eletrônica nº ${inv.invoice_number} (${doc?.label ?? ""}).</p>` +
+      `<p>Chave de acesso: <b>${key.replace(/(\d{4})/g, "$1 ").trim()}</b></p>` +
+      `<p>Consulte a autenticidade em <a href="https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx">nfe.fazenda.gov.br</a>.</p>` +
+      (homolog ? `<p><b>Nota de teste (homologação), sem valor fiscal.</b></p>` : ""),
+    attachments: [
+      { filename: `NFe${key}.xml`, content: toBase64(new TextEncoder().encode(inv.xml_content)) },
+    ],
+    idempotencyKey: `nfe-email-${inv.id}`,
+    tag: "nfe",
+  });
+  return { ok: true, to };
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -440,22 +683,21 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-export async function cancelNfe(invoiceId: string, justificativa: string) {
+/** Status do serviço da SEFAZ (cStat 107 = em operação) e certificado do relay. */
+export async function sefazHealth() {
   const db = await admin();
-  const inv = await loadInvoice(db, invoiceId);
-  if (inv.status !== "authorized") throw new Error("Só é possível cancelar nota autorizada.");
-  const r = await nuvemFiscal.cancelar(inv.provider_id, justificativa);
-  if (r?.status && r.status !== "registrado") {
-    throw new Error(`Cancelamento não registrado pela SEFAZ: ${r.motivo_status ?? r.status}`);
-  }
-  const dfe = await nuvemFiscal.consultar(inv.provider_id);
-  return applyDfe(db, invoiceId, dfe);
-}
-
-export async function emailNfe(invoiceId: string) {
-  const db = await admin();
-  const inv = await loadInvoice(db, invoiceId);
-  if (inv.status !== "authorized") throw new Error("Só é possível enviar nota autorizada.");
-  await nuvemFiscal.enviarEmail(inv.provider_id);
-  return { ok: true };
+  const config = await loadIssuer(db);
+  const env = envOf(config);
+  const cert = await sefaz.certificado();
+  const r = await sefaz.status(
+    env,
+    consStatServXml(tpAmbOf(env), UF_CODE[String(config.address_state).toUpperCase()]),
+  );
+  return {
+    environment: env,
+    certificate: cert,
+    cStat: xmlTag(r.result!, "cStat"),
+    xMotivo: xmlTag(r.result!, "xMotivo"),
+    tMed: xmlTag(r.result!, "tMed"),
+  };
 }

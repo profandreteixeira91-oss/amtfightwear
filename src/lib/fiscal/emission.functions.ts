@@ -4,8 +4,8 @@ import { z } from "zod";
 import { requireStoreOwner } from "@/lib/auth/owner-middleware";
 
 /**
- * NF-e real pela Nuvem Fiscal. A lógica fica em `nfe-service.server.ts`;
- * aqui só a entrada das funções de servidor usadas pelo /admin/fiscal.
+ * NF-e direto na SEFAZ. A lógica fica em `nfe-service.server.ts`; aqui só a
+ * entrada das funções de servidor usadas pelo /admin/fiscal.
  */
 
 const docInput = z.object({
@@ -44,30 +44,56 @@ export const refreshNFe = createServerFn({ method: "POST" })
     return refreshNfe(data.invoiceId);
   });
 
+/** XML legal (nfeProc) da nota; o DANFE é gerado a partir dele no navegador. */
 export const downloadNFe = createServerFn({ method: "POST" })
   .middleware([requireStoreOwner])
-  .validator((d: unknown) => invoiceInput.extend({ kind: z.enum(["pdf", "xml"]) }).parse(d))
+  .validator((d: unknown) => invoiceInput.parse(d))
   .handler(async ({ data }) => {
-    const { nfeFile } = await service();
-    return nfeFile(data.invoiceId, data.kind);
+    const { nfeXmlFile } = await service();
+    return nfeXmlFile(data.invoiceId);
   });
+
+const text = (min: number, max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .min(min, `${label} precisa ter pelo menos ${min} caracteres.`)
+    .max(max, `${label} pode ter no máximo ${max} caracteres.`);
 
 export const cancelNFe = createServerFn({ method: "POST" })
   .middleware([requireStoreOwner])
   .validator((d: unknown) =>
-    invoiceInput
-      .extend({
-        justificativa: z
-          .string()
-          .trim()
-          .min(15, "A justificativa precisa ter pelo menos 15 caracteres.")
-          .max(255, "A justificativa pode ter no máximo 255 caracteres."),
+    invoiceInput.extend({ justificativa: text(15, 255, "A justificativa") }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { cancelNfe } = await service();
+    return cancelNfe(data.invoiceId, data.justificativa, context.userId);
+  });
+
+export const correctNFe = createServerFn({ method: "POST" })
+  .middleware([requireStoreOwner])
+  .validator((d: unknown) =>
+    invoiceInput.extend({ correcao: text(15, 1000, "A correção") }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { correctNfe } = await service();
+    return correctNfe(data.invoiceId, data.correcao, context.userId);
+  });
+
+export const inutilizeNFe = createServerFn({ method: "POST" })
+  .middleware([requireStoreOwner])
+  .validator((d: unknown) =>
+    z
+      .object({
+        nIni: z.coerce.number().int().min(1),
+        nFin: z.coerce.number().int().min(1),
+        justificativa: text(15, 255, "A justificativa"),
       })
       .parse(d),
   )
-  .handler(async ({ data }) => {
-    const { cancelNfe } = await service();
-    return cancelNfe(data.invoiceId, data.justificativa);
+  .handler(async ({ data, context }) => {
+    const { inutilizeNumbers } = await service();
+    return inutilizeNumbers(data.nIni, data.nFin, data.justificativa, context.userId);
   });
 
 export const emailNFe = createServerFn({ method: "POST" })

@@ -4,31 +4,19 @@ import { z } from "zod";
 import { requireStoreOwner } from "@/lib/auth/owner-middleware";
 
 /**
- * Emitente, certificado e situação do módulo fiscal.
+ * Emitente, certificado e situação do módulo fiscal (NF-e direto na SEFAZ).
  *
  * A loja tem um só emitente: as tabelas fiscais são lidas/escritas com o
- * cliente admin depois de `requireStoreOwner` (o RLS delas é por `owner_id`,
- * o que escondia o emitente de outro dono logado).
+ * cliente admin depois de `requireStoreOwner` (o RLS delas é por `owner_id`).
+ * O certificado A1 fica só na Edge Function `nfe-sefaz` (segredos do Supabase);
+ * aqui só se leem os dados públicos dele.
  */
 
 const admin = async () =>
   (await import("@/integrations/supabase/client.server")).supabaseAdmin as any;
-const nf = () => import("./nuvem-fiscal.server");
+const relay = () => import("./sefaz-relay.server");
 
-/**
- * Interface para os dados do certificado digital
- */
-export interface CertificateInfo {
-  id: string;
-  subject_name: string;
-  issuer_name: string;
-  serial_number: string;
-  valid_from: string;
-  valid_to: string;
-  cnpj: string;
-  status: "active" | "expired" | "revoked";
-  days_remaining: number;
-}
+const onlyDigits = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
 
 async function loadConfig(db: any) {
   const { data } = await db
@@ -40,25 +28,22 @@ async function loadConfig(db: any) {
   return data ?? null;
 }
 
-const onlyDigits = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
-
-async function activeCertificate(db: any, cnpj: string | null) {
-  const { data } = await db
-    .from("fiscal_certificates")
-    .select("*")
-    .eq("status", "active")
-    .order("valid_to", { ascending: false });
-  const list = (data as any[]) || [];
-  return list.find((c) => onlyDigits(c.cnpj) === onlyDigits(cnpj)) ?? null;
+async function relayCertificate() {
+  const { relayConfigured, sefaz } = await relay();
+  if (!relayConfigured()) return { configured: false as const, certificate: null, error: null };
+  try {
+    return { configured: true as const, certificate: await sefaz.certificado(), error: null };
+  } catch (e: any) {
+    return { configured: true as const, certificate: null, error: String(e?.message ?? e) };
+  }
 }
 
 export const getFiscalStatus = createServerFn({ method: "GET" })
   .middleware([requireStoreOwner])
   .handler(async () => {
     const db = await admin();
-    const { nuvemFiscalConfigured } = await nf();
     const config = await loadConfig(db);
-    const certificate = config ? await activeCertificate(db, config.cnpj) : null;
+    const cert = await relayCertificate();
 
     const { count: pendingCount } = await db
       .from("fiscal_invoices")
@@ -74,21 +59,23 @@ export const getFiscalStatus = createServerFn({ method: "GET" })
       .gte("issue_date", monthStart.toISOString())
       .eq("status", "authorized");
 
-    const daysRemaining = certificate
-      ? Math.ceil((new Date(certificate.valid_to).getTime() - Date.now()) / 86_400_000)
+    const validTo = cert.certificate?.validTo ?? null;
+    const daysRemaining = validTo
+      ? Math.ceil((new Date(validTo).getTime() - Date.now()) / 86_400_000)
       : 0;
+    const cnpjMatches =
+      !!cert.certificate?.cnpj && cert.certificate.cnpj === onlyDigits(config?.cnpj);
 
     return {
-      provider_configured: nuvemFiscalConfigured(),
-      certificate_valid: !!certificate && daysRemaining > 0,
-      certificate: certificate
-        ? {
-            subject_name: certificate.subject_name,
-            issuer_name: certificate.issuer_name,
-            valid_to: certificate.valid_to,
-          }
-        : null,
-      expires_at: certificate?.valid_to || null,
+      provider_configured: cert.configured,
+      certificate_valid: !!cert.certificate && daysRemaining > 0 && cnpjMatches,
+      certificate: cert.certificate,
+      certificate_error:
+        cert.error ??
+        (cert.certificate && !cnpjMatches
+          ? `O certificado é do CNPJ ${cert.certificate.cnpj ?? "?"}, diferente do emitente.`
+          : null),
+      expires_at: validTo,
       environment: (config?.environment as string) || "homologacao",
       pending_notes: pendingCount || 0,
       total_issued_month: totalMonth || 0,
@@ -111,102 +98,6 @@ export const getFiscalInvoices = createServerFn({ method: "GET" })
       .limit(100);
     return (data || []) as any[];
   });
-
-/**
- * Envia o certificado A1 (.pfx/.p12) para a Nuvem Fiscal, que o guarda e assina
- * as notas. Aqui ficam só os metadados devolvidos (titular, emissor, validade);
- * o arquivo e a senha não são gravados no banco.
- */
-export const uploadCertificate = createServerFn({ method: "POST" })
-  .middleware([requireStoreOwner])
-  .validator((data: unknown) =>
-    z
-      .object({
-        file_base64: z.string().min(100, "Arquivo do certificado inválido."),
-        password: z.string().min(1, "Informe a senha do certificado."),
-      })
-      .parse(data),
-  )
-  .handler(async ({ data, context }) => {
-    const db = await admin();
-    const { nuvemFiscal, nuvemFiscalConfigured } = await nf();
-    if (!nuvemFiscalConfigured()) {
-      throw new Error(
-        "Configure a Nuvem Fiscal nos segredos do servidor antes de enviar o certificado.",
-      );
-    }
-    const config = await loadConfig(db);
-    if (!config) throw new Error("Salve os dados do emitente antes de enviar o certificado.");
-    const cnpj = onlyDigits(config.cnpj);
-
-    await syncEmpresa(config, context);
-    const cert = await nuvemFiscal.uploadCertificado(cnpj, data.file_base64, data.password);
-    if (cert.cpf_cnpj && onlyDigits(cert.cpf_cnpj) !== cnpj) {
-      throw new Error(
-        `O certificado é do CNPJ ${cert.cpf_cnpj}, diferente do emitente (${config.cnpj}).`,
-      );
-    }
-
-    await db.from("fiscal_certificates").update({ status: "revoked" }).eq("status", "active");
-    const { error } = await db.from("fiscal_certificates").insert({
-      owner_id: context.userId,
-      subject_name: cert.subject_name ?? config.razao_social,
-      issuer_name: cert.issuer_name ?? "",
-      serial_number: cert.serial_number ?? cert.thumbprint ?? "",
-      valid_from: cert.not_valid_before ?? new Date().toISOString(),
-      valid_to: cert.not_valid_after,
-      cnpj,
-      status: "active",
-    });
-    if (error) throw new Error(error.message);
-
-    return {
-      success: true,
-      message: `Certificado de ${cert.subject_name ?? config.razao_social} válido até ${
-        cert.not_valid_after ? new Date(cert.not_valid_after).toLocaleDateString("pt-BR") : "—"
-      }.`,
-    };
-  });
-
-/** Cadastra/atualiza a empresa e a configuração de NF-e na Nuvem Fiscal. */
-async function syncEmpresa(config: any, context: { userId: string; claims?: any }) {
-  const { nuvemFiscal, NuvemFiscalError } = await nf();
-  const cnpj = onlyDigits(config.cnpj);
-  const empresa = {
-    cpf_cnpj: cnpj,
-    nome_razao_social: config.razao_social,
-    ...(config.nome_fantasia ? { nome_fantasia: config.nome_fantasia } : {}),
-    inscricao_estadual: onlyDigits(config.inscricao_estadual),
-    email:
-      (context.claims?.email as string) ||
-      process.env.FISCAL_CONTACT_EMAIL ||
-      "contato@amtfightwear.com.br",
-    endereco: {
-      logradouro: config.address_street,
-      numero: config.address_number || "S/N",
-      ...(config.address_complement ? { complemento: config.address_complement } : {}),
-      bairro: config.address_neighborhood,
-      codigo_municipio: onlyDigits(config.address_city_code),
-      cidade: config.address_city_name,
-      uf: config.address_state,
-      cep: onlyDigits(config.address_zip),
-    },
-  };
-  try {
-    await nuvemFiscal.getEmpresa(cnpj);
-    await nuvemFiscal.updateEmpresa(cnpj, empresa);
-  } catch (e: any) {
-    if (e instanceof NuvemFiscalError && e.status === 404) await nuvemFiscal.createEmpresa(empresa);
-    else throw e;
-  }
-  const crt = Number(config.regime_tributario);
-  if ([1, 2, 3, 4].includes(crt)) {
-    await nuvemFiscal.setNfeConfig(cnpj, {
-      CRT: crt,
-      ambiente: config.environment === "producao" ? "producao" : "homologacao",
-    });
-  }
-}
 
 export const saveFiscalConfig = createServerFn({ method: "POST" })
   .middleware([requireStoreOwner])
@@ -258,87 +149,70 @@ export const saveFiscalConfig = createServerFn({ method: "POST" })
       address_city_code: data.address.city_code.replace(/\D/g, ""),
       updated_at: new Date().toISOString(),
     };
-    const { data: saved, error } = current
-      ? await db.from("fiscal_issuer_config").update(row).eq("id", current.id).select().single()
-      : await db.from("fiscal_issuer_config").insert(row).select().single();
+    const { error } = current
+      ? await db.from("fiscal_issuer_config").update(row).eq("id", current.id)
+      : await db.from("fiscal_issuer_config").insert(row);
     if (error) throw new Error(error.message);
-
-    const { nuvemFiscalConfigured } = await nf();
-    let provider: string | null = null;
-    if (nuvemFiscalConfigured()) {
-      try {
-        await syncEmpresa(saved, context as any);
-        provider = "Empresa sincronizada com a Nuvem Fiscal.";
-      } catch (e: any) {
-        provider = `Dados salvos, mas a Nuvem Fiscal recusou a empresa: ${e.message}`;
-      }
-    }
-    return { success: true, provider };
+    return { success: true, provider: null as string | null };
   });
 
 /**
- * Diagnóstico do fluxo: credenciais, empresa, certificado e SEFAZ. Não emite nada.
+ * Diagnóstico do fluxo: emitente, relay, certificado e SEFAZ (status do serviço).
+ * Não emite nada.
  */
 export const checkFiscalSetup = createServerFn({ method: "POST" })
   .middleware([requireStoreOwner])
   .handler(async () => {
     const db = await admin();
-    const { nuvemFiscal, nuvemFiscalConfigured } = await nf();
+    const { relayConfigured } = await relay();
     const steps: { label: string; ok: boolean; detail: string }[] = [];
     const config = await loadConfig(db);
+    const crtOk = !!config && [1, 2, 3, 4].includes(Number(config.regime_tributario));
 
     steps.push({
       label: "Emitente cadastrado",
-      ok: !!config && [1, 2, 3, 4].includes(Number(config.regime_tributario)),
+      ok: crtOk,
       detail: !config
         ? "Cadastre o emitente."
-        : [1, 2, 3, 4].includes(Number(config.regime_tributario))
+        : crtOk
           ? `${config.razao_social} · ${config.address_city_name}/${config.address_state}`
           : "Escolha o regime tributário (CRT) do emitente.",
     });
     steps.push({
-      label: "Credenciais da Nuvem Fiscal",
-      ok: nuvemFiscalConfigured(),
-      detail: nuvemFiscalConfigured()
-        ? "Configuradas no servidor."
-        : "Defina NUVEM_FISCAL_CLIENT_ID e NUVEM_FISCAL_CLIENT_SECRET nos segredos do servidor.",
+      label: "Serviço fiscal (relay)",
+      ok: relayConfigured(),
+      detail: relayConfigured()
+        ? "Configurado no servidor."
+        : "Defina NFE_RELAY_SECRET nos segredos do servidor (e na função nfe-sefaz).",
     });
 
-    if (config && nuvemFiscalConfigured()) {
-      const cnpj = onlyDigits(config.cnpj);
-      try {
-        await nuvemFiscal.getEmpresa(cnpj);
-        steps.push({ label: "Empresa na Nuvem Fiscal", ok: true, detail: "Cadastrada." });
-      } catch (e: any) {
-        steps.push({
-          label: "Empresa na Nuvem Fiscal",
-          ok: false,
-          detail: `${e.message} — salve o emitente para cadastrar.`,
-        });
-      }
-      try {
-        const c: any = await nuvemFiscal.getCertificado(cnpj);
-        const until = c?.not_valid_after ? new Date(c.not_valid_after) : null;
-        steps.push({
-          label: "Certificado A1",
-          ok: !!until && until > new Date(),
-          detail: until
-            ? `${c.subject_name ?? ""} · válido até ${until.toLocaleDateString("pt-BR")}`
-            : "Não enviado.",
-        });
-      } catch (e: any) {
-        steps.push({ label: "Certificado A1", ok: false, detail: `Não enviado (${e.message}).` });
-      }
-      try {
-        const s = await nuvemFiscal.statusSefaz(cnpj);
-        steps.push({
-          label: "SEFAZ",
-          ok: s.codigo_status === 107,
-          detail:
-            `${s.codigo_status ?? ""} ${s.motivo_status ?? ""} (${config.environment === "producao" ? "produção" : "homologação"})`.trim(),
-        });
-      } catch (e: any) {
-        steps.push({ label: "SEFAZ", ok: false, detail: e.message });
+    if (config && relayConfigured()) {
+      const cert = await relayCertificate();
+      const c = cert.certificate;
+      const valid = !!c && new Date(c.validTo) > new Date();
+      const sameCnpj = !!c && c.cnpj === onlyDigits(config.cnpj);
+      steps.push({
+        label: "Certificado A1",
+        ok: valid && sameCnpj,
+        detail: !c
+          ? `Não configurado na função nfe-sefaz${cert.error ? ` (${cert.error})` : ""}.`
+          : !sameCnpj
+            ? `É do CNPJ ${c.cnpj ?? "?"}, diferente do emitente.`
+            : `${c.subject} · válido até ${new Date(c.validTo).toLocaleDateString("pt-BR")}`,
+      });
+      if (c) {
+        try {
+          const { sefazHealth } = await import("./nfe-service.server");
+          const h = await sefazHealth();
+          steps.push({
+            label: "SEFAZ (SVRS)",
+            ok: h.cStat === "107",
+            detail:
+              `${h.cStat ?? ""} ${h.xMotivo ?? ""} (${h.environment === "producao" ? "produção" : "homologação"})`.trim(),
+          });
+        } catch (e: any) {
+          steps.push({ label: "SEFAZ (SVRS)", ok: false, detail: e.message });
+        }
       }
     }
     return { ok: steps.every((s) => s.ok), steps };

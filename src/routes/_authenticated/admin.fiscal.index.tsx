@@ -28,10 +28,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { getFiscalStatus, getFiscalInvoices, uploadCertificate, saveFiscalConfig, fetchCompanyByCnpj, checkFiscalSetup } from "@/lib/fiscal/fiscal.functions";
+import { getFiscalStatus, getFiscalInvoices, saveFiscalConfig, fetchCompanyByCnpj, checkFiscalSetup } from "@/lib/fiscal/fiscal.functions";
 import { getProductsWithFiscal, updateProductFiscal } from "@/lib/fiscal/products.functions";
 import { getFiscalCategorySettings, saveFiscalCategorySetting } from "@/lib/fiscal/automation.functions";
-import { emitNFe, previewNFe, refreshNFe, downloadNFe, cancelNFe, emailNFe } from "@/lib/fiscal/emission.functions";
+import { emitNFe, previewNFe, refreshNFe, downloadNFe, cancelNFe, correctNFe, inutilizeNFe, emailNFe } from "@/lib/fiscal/emission.functions";
 import { CRT_LABEL } from "@/lib/fiscal/nfe-payload";
 import { reconcileFakeInvoices } from "@/lib/fiscal/reconciliation.functions";
 import { getOrdersForFiscal } from "@/lib/fiscal/orders.functions";
@@ -73,7 +73,7 @@ function FiscalDashboard() {
   const [confirm, confirmDialog] = useConfirm();
   const fetchStatus = useServerFn(getFiscalStatus);
   const fetchInvoices = useServerFn(getFiscalInvoices);
-  const uploadCertFn = useServerFn(uploadCertificate);
+  const inutilizeFn = useServerFn(inutilizeNFe);
   const fetchProducts = useServerFn(getProductsWithFiscal);
   const updateProdFiscal = useServerFn(updateProductFiscal);
   const saveConfigFn = useServerFn(saveFiscalConfig);
@@ -96,7 +96,6 @@ function FiscalDashboard() {
   const [lastInvoice, setLastInvoice] = useState<any>(null);
   const [showOrderSelection, setShowOrderSelection] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [productSearch, setProductSearch] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -182,33 +181,6 @@ function FiscalDashboard() {
     updateProductMutation.mutate({ id, field, value });
   };
 
-  const uploadMutation = useMutation({
-    mutationFn: async ({ file, password }: { file: File, password: string }) => {
-      const reader = new FileReader();
-      const base64 = await new Promise<string>((resolve) => {
-        reader.onload = () => resolve((reader.result as string).split(',')[1]);
-        reader.readAsDataURL(file);
-      });
-      return uploadCertFn({ data: { file_base64: base64, password } });
-    },
-    onSuccess: (res: any) => {
-      toast.success(res?.message || "Certificado enviado com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ['fiscal-status'] });
-    },
-    onError: (err) => {
-      toast.error("Erro ao enviar certificado: " + err.message);
-    }
-  });
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const password = window.prompt("Digite a senha do certificado:");
-    if (password === null) return;
-    
-    uploadMutation.mutate({ file, password });
-  };
 
 
   const handleEmitNFe = async (orderId: string, type: 'order' | 'quote' = 'order') => {
@@ -520,6 +492,31 @@ function FiscalDashboard() {
                       {isEmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                       {isEmitting ? "Emitindo..." : "Nova NF-e"}
                     </Button>
+                    <Button
+                      variant="outline"
+                      className="gap-2"
+                      onClick={async () => {
+                        const faixa = window.prompt("Números a inutilizar (ex.: 5 ou 5-7). Use só para números pulados que nunca serão emitidos:", "");
+                        if (!faixa) return;
+                        const [a, b] = faixa.split("-").map((s) => Number(s.trim()));
+                        if (!a) return toast.error("Faixa inválida.");
+                        const justificativa = window.prompt("Justificativa (mínimo 15 caracteres):", "Numeracao nao utilizada por falha no sistema");
+                        if (!justificativa) return;
+                        const ok = await confirm({
+                          title: `Inutilizar ${b && b !== a ? `os números ${a} a ${b}` : `o número ${a}`}?`,
+                          description: "A inutilização é registrada na SEFAZ e não pode ser desfeita.",
+                          confirmLabel: "Inutilizar",
+                        });
+                        if (!ok) return;
+                        toast.promise(inutilizeFn({ data: { nIni: a, nFin: b || a, justificativa } }), {
+                          loading: "Enviando à SEFAZ...",
+                          success: (r: any) => `Inutilização registrada: ${r.cStat} - ${r.xMotivo}`,
+                          error: (e: any) => e.message,
+                        });
+                      }}
+                    >
+                      <Ban className="h-4 w-4" /> Inutilizar números
+                    </Button>
                  </div>
                </CardHeader>
                <CardContent>
@@ -588,53 +585,44 @@ function FiscalDashboard() {
           <TabsContent value="certificate">
              <Card className="admin-card">
                <CardHeader>
-                 <CardTitle>Gerenciamento de Certificado A1</CardTitle>
-                 <CardDescription>Faça o upload e gerencie seu certificado digital para emissão.</CardDescription>
+                 <CardTitle>Certificado A1</CardTitle>
+                 <CardDescription>
+                   O certificado fica guardado só no serviço fiscal (função nfe-sefaz, no Supabase), que assina e envia as notas à SEFAZ. Ele não passa pelo navegador nem fica no banco.
+                 </CardDescription>
                </CardHeader>
                <CardContent className="space-y-4">
-                 <input 
-                    type="file" 
-                    accept=".pfx,.p12" 
-                    className="hidden" 
-                    ref={fileInputRef}
-                    onChange={handleFileUpload}
-                  />
-                 <div 
-                  className="rounded-xl border-2 border-dashed p-6 text-center transition-colors hover:border-primary/50 sm:p-12 cursor-pointer"
-                  onClick={() => fileInputRef.current?.click()}
-                 >
-                     {uploadMutation.isPending ? (
-                       <div className="flex flex-col items-center gap-4">
-                         <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                         <p className="text-sm font-medium">Enviando e validando certificado...</p>
-                       </div>
-                     ) : status?.certificate_valid ? (
-                       <div className="flex flex-col items-center gap-2">
-                         <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
-                         <h3 className="text-sm font-semibold text-emerald-700">Certificado A1 Configurado</h3>
-                         <p className="text-xs text-muted-foreground">
-                           Válido até {status.expires_at ? format(new Date(status.expires_at), "dd/MM/yyyy") : '---'}
+                 {statusLoading ? (
+                   <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+                 ) : status?.certificate ? (
+                   <div className={cn("rounded-xl border p-5", status.certificate_valid ? "border-emerald-200 bg-emerald-50/40" : "border-amber-200 bg-amber-50/40")}>
+                     <div className="flex items-start gap-3">
+                       {status.certificate_valid ? <CheckCircle2 className="mt-0.5 h-6 w-6 text-emerald-600" /> : <AlertCircle className="mt-0.5 h-6 w-6 text-amber-600" />}
+                       <div className="space-y-1 text-sm">
+                         <p className="font-semibold">{status.certificate.subject}</p>
+                         <p className="text-muted-foreground">Emissor: {status.certificate.issuer}</p>
+                         <p className="text-muted-foreground">
+                           Válido até {format(new Date(status.certificate.validTo), "dd/MM/yyyy")} ({status.days_remaining} dias)
                          </p>
-                         <Button 
-                           variant="ghost" 
-                           size="sm" 
-                           className="mt-2 text-xs text-muted-foreground hover:text-primary"
-                           onClick={(e) => {
-                             e.stopPropagation();
-                             fileInputRef.current?.click();
-                           }}
-                         >
-                           Substituir Certificado
-                         </Button>
+                         {status.certificate_error && <p className="font-medium text-amber-700">{status.certificate_error}</p>}
                        </div>
-                     ) : (
-                       <>
-                         <ShieldCheck className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
-                         <h3 className="mt-4 text-sm font-semibold">Upload de Certificado (.pfx / .p12)</h3>
-                         <p className="mt-1 text-xs text-muted-foreground">O arquivo será criptografado e armazenado com segurança.</p>
-                         <Button variant="outline" className="mt-4">Selecionar Arquivo</Button>
-                       </>
+                     </div>
+                   </div>
+                 ) : (
+                   <div className="rounded-xl border border-dashed p-5 text-sm">
+                     <p className="font-semibold">Certificado não instalado.</p>
+                     {status?.certificate_error && <p className="mt-1 text-primary">{status.certificate_error}</p>}
+                     {!status?.provider_configured && (
+                       <p className="mt-1 text-muted-foreground">O servidor da loja ainda não tem o segredo NFE_RELAY_SECRET.</p>
                      )}
+                   </div>
+                 )}
+                 <div className="rounded-xl bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">
+                   <p className="font-semibold text-foreground">Instalar ou renovar (todo ano, antes do vencimento)</p>
+                   <ol className="mt-1 list-decimal space-y-1 pl-4">
+                     <li>No computador, com o arquivo .pfx: <code className="rounded bg-background px-1">node scripts/nfe-certificado.mjs caminho/certificado.pfx</code></li>
+                     <li>O script pede a senha, confere o CNPJ e a validade e grava o certificado nos segredos da função nfe-sefaz.</li>
+                     <li>Volte aqui e use <b>Emitente › Testar configuração</b>.</li>
+                   </ol>
                  </div>
                </CardContent>
              </Card>
@@ -1152,27 +1140,25 @@ const INVOICE_STATUS_LABEL: Record<string, string> = {
   error: "Erro",
 };
 
-function saveBase64(file: { filename: string; mime: string; base64: string }) {
-  const bin = atob(file.base64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: file.mime }));
+function saveText(filename: string, content: string, mime: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = file.filename;
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
 }
 
-/** Ações reais de uma nota: consultar SEFAZ, DANFE, XML, e-mail e cancelamento. */
+/** Ações reais de uma nota: consultar SEFAZ, DANFE, XML, e-mail, carta de correção e cancelamento. */
 function InvoiceActions({ inv, confirm }: { inv: any; confirm: (o: any) => Promise<boolean> }) {
   const queryClient = useQueryClient();
   const refreshFn = useServerFn(refreshNFe);
   const downloadFn = useServerFn(downloadNFe);
   const cancelFn = useServerFn(cancelNFe);
+  const correctFn = useServerFn(correctNFe);
   const emailFn = useServerFn(emailNFe);
   const [busy, setBusy] = useState<string | null>(null);
-  const transmitted = !!inv.provider_id;
+  const transmitted = inv.provider === "sefaz" && !!inv.access_key;
   const done = () => {
     queryClient.invalidateQueries({ queryKey: ["fiscal-invoices"] });
     queryClient.invalidateQueries({ queryKey: ["fiscal-status"] });
@@ -1203,10 +1189,17 @@ function InvoiceActions({ inv, confirm }: { inv: any; confirm: (o: any) => Promi
       )}
       {(inv.status === "authorized" || inv.status === "cancelled") && (
         <>
-          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("pdf", async () => saveBase64(await downloadFn({ data: { invoiceId: inv.id, kind: "pdf" } })))}>
+          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("pdf", async () => {
+            const file = await downloadFn({ data: { invoiceId: inv.id } });
+            const { generateDanfe } = await import("@/lib/fiscal/danfe");
+            generateDanfe(file.xml, { cancelled: inv.status === "cancelled" }).save(`DANFE-${inv.invoice_number}-${inv.access_key}.pdf`);
+          })}>
             {icon("pdf", FileText)}DANFE
           </Button>
-          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("xml", async () => saveBase64(await downloadFn({ data: { invoiceId: inv.id, kind: "xml" } })))}>
+          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("xml", async () => {
+            const file = await downloadFn({ data: { invoiceId: inv.id } });
+            saveText(file.filename, file.xml, "application/xml");
+          })}>
             {icon("xml", Download)}XML
           </Button>
         </>
@@ -1214,10 +1207,24 @@ function InvoiceActions({ inv, confirm }: { inv: any; confirm: (o: any) => Promi
       {inv.status === "authorized" && (
         <>
           <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("email", async () => {
-            await emailFn({ data: { invoiceId: inv.id } });
-            toast.success("NF-e enviada por e-mail ao cliente.");
+            const r: any = await emailFn({ data: { invoiceId: inv.id } });
+            toast.success(`XML da NF-e enviado para ${r.to}.`);
           })}>
             {icon("email", Mail)}E-mail
+          </Button>
+          <Button variant="ghost" size="sm" disabled={!!busy} onClick={async () => {
+            const correcao = window.prompt(
+              "Carta de correção (15 a 1000 caracteres). Não pode alterar valores, impostos, quantidades, emitente, destinatário nem datas:",
+              "",
+            );
+            if (!correcao) return;
+            run("cce", async () => {
+              await correctFn({ data: { invoiceId: inv.id, correcao } });
+              toast.success(`Carta de correção registrada na NF-e nº ${inv.invoice_number}.`);
+              done();
+            });
+          }}>
+            {icon("cce", FileText)}Correção
           </Button>
           <Button variant="ghost" size="sm" className="text-primary" disabled={!!busy} onClick={async () => {
             const ok = await confirm({

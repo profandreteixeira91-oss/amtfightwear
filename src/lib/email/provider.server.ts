@@ -15,6 +15,8 @@ export interface OutgoingEmail {
   idempotencyKey?: string;
   /** Rótulo para filtrar no painel da Resend (ex.: nome do template). */
   tag?: string;
+  /** Anexos (conteúdo em base64), ex.: XML e DANFE da NF-e. */
+  attachments?: { filename: string; content: string }[];
 }
 
 export class EmailSendError extends Error {
@@ -50,6 +52,7 @@ export async function sendEmail(email: OutgoingEmail): Promise<{ id: string | nu
       ...(email.text ? { text: email.text } : {}),
       ...(email.replyTo ? { reply_to: email.replyTo } : {}),
       ...(email.tag ? { tags: [{ name: "template", value: email.tag.replace(/[^\w-]/g, "_") }] } : {}),
+      ...(email.attachments?.length ? { attachments: email.attachments } : {}),
     }),
   });
 
