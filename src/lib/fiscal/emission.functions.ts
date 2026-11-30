@@ -96,6 +96,40 @@ export const inutilizeNFe = createServerFn({ method: "POST" })
     return inutilizeNumbers(data.nIni, data.nFin, data.justificativa, context.userId);
   });
 
+/** Situação fiscal de pedidos/orçamentos listados (telas de Pedidos e Orçamentos). */
+export const getDocInvoices = createServerFn({ method: "POST" })
+  .middleware([requireStoreOwner])
+  .validator((d: unknown) =>
+    z
+      .object({
+        orderIds: z.array(z.string().uuid()).max(300).default([]),
+        quoteIds: z.array(z.string().uuid()).max(300).default([]),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const { docInvoices } = await service();
+    return docInvoices(data.orderIds, data.quoteIds);
+  });
+
+/** Envia DANFE (PDF gerado na tela) + XML da NF-e pelo WhatsApp da loja. */
+export const whatsappNFe = createServerFn({ method: "POST" })
+  .middleware([requireStoreOwner])
+  .validator((d: unknown) =>
+    z
+      .object({
+        invoiceId: z.string().uuid(),
+        chat_id: z.string().uuid("Escolha a conversa do cliente"),
+        message: z.string().trim().max(1000).default(""),
+        pdf_base64: z.string().min(100).max(15_000_000),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const { whatsappNfe } = await service();
+    return whatsappNfe(data.invoiceId, data.chat_id, data.message, data.pdf_base64);
+  });
+
 export const emailNFe = createServerFn({ method: "POST" })
   .middleware([requireStoreOwner])
   .validator((d: unknown) => invoiceInput.parse(d))

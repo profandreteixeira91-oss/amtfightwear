@@ -739,7 +739,7 @@ export const adminListOrders = createServerFn({ method: "GET" })
     // Só as colunas da listagem: payment_raw, melhor_envio_data e o QR Pix em base64
     // pesavam centenas de KB a cada atualização automática da tela.
     const COLUMNS =
-      "id, order_number, customer_name, customer_email, customer_phone, total, payment_status, payment_method, status, created_at, melhor_envio_service_name, melhor_envio_status, melhor_envio_cart_id, melhor_envio_order_id, melhor_envio_label_url, shipping_tracking" as const;
+      "id, order_number, customer_name, customer_email, customer_phone, total, payment_status, payment_method, status, created_at, melhor_envio_service_name, melhor_envio_status, melhor_envio_cart_id, melhor_envio_order_id, melhor_envio_label_url, shipping_tracking, quote_id:metadata->>quote_id, quote_number:metadata->>quote_number" as const;
     const run = (withArchive: boolean) => {
       let query = context.supabase
         .from("store_orders")

@@ -97,6 +97,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { cn } from "@/lib/utils";
 import { ADMIN_REFRESH } from "@/lib/admin-refresh";
+import { NfeDocButtons, useDocInvoices } from "@/components/store/NfeDocButtons";
 
 /** Abas da fila de pedidos, na ordem em que o pedido avança. */
 const TABS = [
@@ -163,6 +164,9 @@ type Order = {
   melhor_envio_label_url?: string | null;
   shipping_tracking?: string | null;
   archived_at?: string | null;
+  /** Pedido gerado de orçamento aprovado/pago. */
+  quote_id?: string | null;
+  quote_number?: string | null;
 };
 
 function AdminOrdersPage() {
@@ -223,6 +227,13 @@ function AdminOrdersPage() {
   const refreshOrders = () => qc.invalidateQueries({ queryKey: ["admin", "store", "orders"] });
 
   const visible = useMemo(() => data ?? [], [data]);
+
+  // NF-e direto da lista: só pedidos gerados de orçamento aprovado ou pago.
+  const nfeOrderIds = useMemo(
+    () => visible.filter((o) => !!o.quote_id).map((o) => o.id),
+    [visible],
+  );
+  const nfeDocs = useDocInvoices(nfeOrderIds, []);
 
   const counts = useMemo(() => {
     const byStatus = statusCounts.data?.statuses ?? {};
@@ -728,6 +739,14 @@ function AdminOrdersPage() {
                               </a>
                             </Button>
                           ) : null}
+                          {o.quote_id && !isArchivedTab && (
+                            <NfeDocButtons
+                              entry={nfeDocs.data?.[`order:${o.id}`]}
+                              loading={nfeDocs.isLoading}
+                              customer={{ name: o.customer_name, phone: o.customer_phone }}
+                              reference={o.quote_number ? `${o.order_number} (${o.quote_number})` : o.order_number}
+                            />
+                          )}
                           <Button
                             size="sm"
                             variant="outline"

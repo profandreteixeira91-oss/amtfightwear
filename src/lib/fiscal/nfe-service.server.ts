@@ -786,6 +786,131 @@ export async function emailNfe(invoiceId: string) {
   return { ok: true, to };
 }
 
+/**
+ * Envia a NF-e pelo WhatsApp da loja: o DANFE (PDF gerado na tela) com a mensagem
+ * e, em seguida, o XML. Só nota autorizada de produção; nota de teste não vai ao cliente.
+ * O destino é uma conversa da caixa de entrada (cliente que já falou com a loja).
+ */
+export async function whatsappNfe(
+  invoiceId: string,
+  chatId: string,
+  message: string,
+  danfeBase64: string,
+) {
+  const db = await admin();
+  const inv = await loadInvoice(db, invoiceId);
+  if (inv.status !== "authorized") throw new Error("Só é possível enviar nota autorizada.");
+  if (inv.environment !== "producao")
+    throw new Error("Nota de homologação (teste, sem valor fiscal) não é enviada ao cliente.");
+  if (!inv.xml_content?.includes("<protNFe"))
+    throw new Error("XML com protocolo indisponível: use Consultar na SEFAZ.");
+
+  const { sendWhatsAppMedia, evolutionConfig } = await import("@/lib/whatsapp/evolution.server");
+  if (!evolutionConfig()) throw new Error("O WhatsApp da loja não está configurado.");
+  const { data: chat } = await db
+    .from("whatsapp_chats")
+    .select("id, remote_jid, phone_normalized, name")
+    .eq("id", chatId)
+    .maybeSingle();
+  if (!chat) throw new Error("Conversa não encontrada.");
+
+  const key = inv.access_key as string;
+  const base = `NF-e_${inv.invoice_number}_serie${inv.series ?? 1}`;
+  const pdf = await sendWhatsAppMedia(chat.remote_jid, {
+    mediatype: "document",
+    mimetype: "application/pdf",
+    fileName: `${base}.pdf`,
+    base64: danfeBase64.replace(/^data:[^,]*,/, ""),
+    caption: message,
+  });
+  if (!pdf.ok) throw new Error(`O WhatsApp não enviou o DANFE: ${pdf.error}`);
+  const xml = await sendWhatsAppMedia(chat.remote_jid, {
+    mediatype: "document",
+    mimetype: "application/xml",
+    fileName: `NFe${key}.xml`,
+    base64: toBase64(new TextEncoder().encode(inv.xml_content)),
+  });
+  if (!xml.ok) throw new Error(`O DANFE foi enviado, mas o XML não: ${xml.error}`);
+  return { ok: true, to: (chat.name as string | null) || `+${chat.phone_normalized ?? ""}` };
+}
+
+export type DocInvoice = {
+  id: string;
+  invoice_number: number;
+  series: number | null;
+  status: string;
+  environment: string | null;
+  access_key: string | null;
+  total_amount: number;
+  recipient_name: string | null;
+  error_message: string | null;
+};
+
+/**
+ * Situação fiscal de pedidos e orçamentos (telas de Pedidos e Orçamentos): a nota que
+ * vale para cada um e por onde emitir. Orçamento que virou pedido emite pelo pedido.
+ * Prioridade: produção autorizada > produção (mais recente) > homologação (mais recente).
+ */
+export async function docInvoices(orderIds: string[], quoteIds: string[]) {
+  const db = await admin();
+  const quoteOrder = new Map<string, string>();
+  if (quoteIds.length) {
+    const { data } = await db
+      .from("store_orders")
+      .select("id, metadata")
+      .in("metadata->>quote_id", quoteIds);
+    for (const o of (data as any[]) ?? []) {
+      const q = quoteIdOf(o);
+      if (q) quoteOrder.set(q, o.id);
+    }
+  }
+  const allOrders = Array.from(new Set([...orderIds, ...quoteOrder.values()]));
+  const filters = [
+    allOrders.length ? `order_id.in.(${allOrders.join(",")})` : null,
+    quoteIds.length ? `quote_id.in.(${quoteIds.join(",")})` : null,
+  ].filter(Boolean);
+  const invoices: any[] = [];
+  if (filters.length) {
+    const { data, error } = await db
+      .from("fiscal_invoices")
+      .select(
+        "id, order_id, quote_id, invoice_number, series, status, environment, access_key, total_amount, recipient_name, error_message, created_at",
+      )
+      .eq("provider", "sefaz")
+      .or(filters.join(","))
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    invoices.push(...((data as any[]) ?? []));
+  }
+  const rank = (i: any) =>
+    (i.environment === "producao" ? 2 : 0) + (i.environment === "producao" && i.status === "authorized" ? 2 : 0);
+  const pick = (list: any[]): DocInvoice | null => {
+    const best = [...list].sort((a, b) => rank(b) - rank(a))[0];
+    if (!best) return null;
+    const { order_id: _o, quote_id: _q, created_at: _c, ...rest } = best;
+    return rest as DocInvoice;
+  };
+
+  const result: Record<
+    string,
+    { emit: { type: DocType; id: string }; invoice: DocInvoice | null }
+  > = {};
+  for (const id of orderIds) {
+    result[`order:${id}`] = {
+      emit: { type: "order", id },
+      invoice: pick(invoices.filter((i) => i.order_id === id)),
+    };
+  }
+  for (const id of quoteIds) {
+    const orderId = quoteOrder.get(id);
+    result[`quote:${id}`] = {
+      emit: orderId ? { type: "order", id: orderId } : { type: "quote", id },
+      invoice: pick(invoices.filter((i) => i.quote_id === id || (orderId && i.order_id === orderId))),
+    };
+  }
+  return result;
+}
+
 function toBase64(bytes: Uint8Array): string {
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000)

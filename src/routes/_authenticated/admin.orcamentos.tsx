@@ -40,6 +40,7 @@ import { QuoteMessageDialog, QuoteMessageReview } from "@/components/store/Quote
 import { lineToItem } from "@/lib/store/quote-from-message";
 import { MessageSquareText, Send } from "lucide-react";
 import { QuoteWhatsAppDialog } from "@/components/store/QuoteWhatsAppDialog";
+import { NfeDocButtons, NFE_QUOTE_STATUS, useDocInvoices } from "@/components/store/NfeDocButtons";
 
 export const Route = createFileRoute("/_authenticated/admin/orcamentos")({
   // Permite abrir já filtrado (ex.: card "Orçamentos sem resposta" do Início) ou já com um
@@ -160,6 +161,13 @@ function QuotesPage() {
         .filter(Boolean).some((v: string) => String(v).toLowerCase().includes(term));
     });
   }, [quotes.data, q, statusFilter]);
+
+  // NF-e só para orçamento aprovado ou pago (emite pelo pedido gerado dele).
+  const nfeQuoteIds = useMemo(
+    () => rows.filter((r: any) => NFE_QUOTE_STATUS.includes(r.status)).map((r: any) => r.id as string),
+    [rows],
+  );
+  const nfeDocs = useDocInvoices([], nfeQuoteIds);
 
   const kpis = useMemo(() => {
     const all = quotes.data ?? [];
@@ -589,6 +597,15 @@ function QuotesPage() {
                     >
                       <Send className="mr-1 h-3.5 w-3.5" /> WhatsApp
                     </Button>
+                    {NFE_QUOTE_STATUS.includes(r.status) && (
+                      <NfeDocButtons
+                        size="card"
+                        entry={nfeDocs.data?.[`quote:${r.id}`]}
+                        loading={nfeDocs.isLoading}
+                        customer={{ name: r.customer_name, company: r.customer_company, phone: r.customer_phone }}
+                        reference={r.quote_number}
+                      />
+                    )}
                     <Button
                       size="sm"
                       variant="outline"

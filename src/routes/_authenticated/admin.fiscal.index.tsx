@@ -44,6 +44,7 @@ import { emitNFe, previewNFe, refreshNFe, downloadNFe, cancelNFe, correctNFe, in
 import { CRT_LABEL } from "@/lib/fiscal/nfe-payload";
 import { reconcileFakeInvoices } from "@/lib/fiscal/reconciliation.functions";
 import { getOrdersForFiscal } from "@/lib/fiscal/orders.functions";
+import { NfeWhatsAppDialog } from "@/components/store/NfeWhatsAppDialog";
 import { 
   Dialog, 
   DialogContent, 
@@ -215,7 +216,7 @@ function FiscalDashboard() {
         if (!ok) return;
       }
 
-      // 2) Transmissão pela Nuvem Fiscal (assinatura e envio à SEFAZ ficam no provedor).
+      // 2) Transmissão: a função nfe-sefaz assina e envia à SEFAZ.
       setEmissionStep("Transmitindo à SEFAZ...");
       const result = await emitNFeFn({ data: { orderId, type } });
       queryClient.invalidateQueries({ queryKey: ['fiscal-invoices'] });
@@ -1162,6 +1163,7 @@ function InvoiceActions({ inv, confirm }: { inv: any; confirm: (o: any) => Promi
   const correctFn = useServerFn(correctNFe);
   const emailFn = useServerFn(emailNFe);
   const [busy, setBusy] = useState<string | null>(null);
+  const [whatsapp, setWhatsapp] = useState(false);
   const transmitted = inv.provider === "sefaz" && !!inv.access_key;
   const done = () => {
     queryClient.invalidateQueries({ queryKey: ["fiscal-invoices"] });
@@ -1284,6 +1286,11 @@ function InvoiceActions({ inv, confirm }: { inv: any; confirm: (o: any) => Promi
               <FileText className="mr-2 h-4 w-4" /> Carta de correção
             </DropdownMenuItem>
           )}
+          {authorized && inv.environment === "producao" && (
+            <DropdownMenuItem onSelect={later(() => setWhatsapp(true))}>
+              <Send className="mr-2 h-4 w-4" /> Enviar pelo WhatsApp
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={later(copyKey)}>
             <Copy className="mr-2 h-4 w-4" /> Copiar chave de acesso
           </DropdownMenuItem>
@@ -1300,6 +1307,11 @@ function InvoiceActions({ inv, confirm }: { inv: any; confirm: (o: any) => Promi
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      <NfeWhatsAppDialog
+        invoice={whatsapp ? inv : null}
+        customer={{ name: inv.recipient_name }}
+        onOpenChange={(o) => setWhatsapp(o)}
+      />
     </>
   );
 }
