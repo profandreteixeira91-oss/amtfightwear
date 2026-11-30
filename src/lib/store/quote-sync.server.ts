@@ -141,7 +141,11 @@ export const ORDER_QUOTE_STATUS = ["approved", "accepted", "paid_50", "paid_100"
 
 const money = (n: number) => Math.round(n * 100) / 100;
 
-/** NF-e autorizada/em processamento trava o pedido: não pode sumir nem mudar de itens/valores. */
+/**
+ * NF-e de produção autorizada/em processamento trava o pedido: não pode sumir nem
+ * mudar de itens/valores. Notas de homologação (teste) e registros antigos que nunca
+ * foram à SEFAZ não contam.
+ */
 export async function hasActiveInvoice(orderId: string | undefined, quoteId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const filter = orderId
@@ -150,6 +154,8 @@ export async function hasActiveInvoice(orderId: string | undefined, quoteId: str
   const { data } = await (supabaseAdmin as AnyClient)
     .from("fiscal_invoices")
     .select("status, access_key")
+    .eq("provider", "sefaz")
+    .eq("environment", "producao")
     .or(filter);
   return ((data ?? []) as { status: string; access_key: string | null }[]).some(
     (i) =>
