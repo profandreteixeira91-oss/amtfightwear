@@ -30,8 +30,10 @@ export const getProductsWithFiscal = createServerFn({ method: "GET" })
         category_name: cat?.name ?? null,
         effective_ncm: p.ncm || cat?.ncm || null,
         effective_cest: p.cest || cat?.cest || null,
-        effective_cfop_internal: p.cfop_internal || p.cfop || cat?.cfop || "5102",
-        effective_cfop_interstate: p.cfop_interstate || "6102",
+        // Mesmos padrões da emissão (produção própria): ver ncm-rules.ts.
+        effective_cfop_internal: p.cfop_internal || p.cfop || cat?.cfop || "5101",
+        effective_cfop_interstate:
+          p.cfop_interstate || (p.cfop_internal || p.cfop || cat?.cfop || "5101").replace(/^5/, "6"),
       };
     });
 

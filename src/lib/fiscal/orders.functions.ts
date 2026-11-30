@@ -11,14 +11,15 @@ export const getOrdersForFiscal = createServerFn({ method: "GET" })
     const { data: orders, error: ordersError } = await s
       .from('store_orders')
       .select('id, total, status, created_at, order_number, customer_name')
+      .eq('payment_status', 'paid')
       .order('created_at', { ascending: false })
       .limit(50);
-    
-    // Fetch quotes (orçamentos) from store_quotes
+
+    // Orçamentos aprovados/pagos (o status "accepted" não é mais usado)
     const { data: quotes, error: quotesError } = await s
       .from('store_quotes')
       .select('id, total, status, created_at, quote_number, customer_name')
-      .eq('status', 'accepted')
+      .in('status', ['paid_100', 'paid_50', 'accepted'])
       .order('created_at', { ascending: false })
       .limit(50);
     

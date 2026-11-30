@@ -27,23 +27,30 @@ export const listBillingOrders = createServerFn({ method: "GET" })
   .middleware([requireStoreOwner])
   .handler(async ({ context }) => {
     const sb = context.supabase;
+    // Notas fiscais são da loja inteira (RLS por owner_id esconderia as de outro dono).
+    const admin = (await import("@/integrations/supabase/client.server")).supabaseAdmin as any;
 
     const [ordersRes, quotesRes, fiscalRes] = await Promise.all([
       sb.from("store_orders")
         .select("id, order_number, customer_name, customer_document, shipping_address, created_at, total, payment_method, payment_status, status, metadata")
         .order("created_at", { ascending: false })
         .limit(100),
+      // Orçamento faturável = aprovado/pago (o status "accepted" não é mais usado).
       sb.from("store_quotes")
         .select("id, quote_number, customer_name, customer_document, customer_address, created_at, total, status")
-        .eq("status", "accepted")
+        .in("status", ["paid_100", "paid_50", "accepted"])
         .order("created_at", { ascending: false })
         .limit(100),
-      sb.from("fiscal_invoices").select("order_id, status, type")
+      admin.from("fiscal_invoices").select("order_id, quote_id, status, created_at").order("created_at", { ascending: true }),
     ]);
 
+    // Situação fiscal de cada pedido/orçamento: a nota autorizada vence; senão, a tentativa mais recente.
     const fiscalMap = new Map<string, string>();
-    (fiscalRes.data ?? []).forEach((inv: any) => {
-      fiscalMap.set(inv.order_id, inv.status);
+    ((fiscalRes.data as any[]) ?? []).forEach((inv: any) => {
+      const key = inv.order_id ?? inv.quote_id;
+      if (!key) return;
+      if (fiscalMap.get(key) === "authorized" && inv.status !== "cancelled") return;
+      fiscalMap.set(key, inv.status);
     });
 
     const billingOrders: BillingOrder[] = [];

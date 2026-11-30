@@ -15,7 +15,10 @@ import {
   CheckCircle2,
   Package,
   TrendingUp,
-  ArrowRight
+  ArrowRight,
+  RefreshCw,
+  Mail,
+  Ban
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -25,10 +28,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { getFiscalStatus, getFiscalInvoices, uploadCertificate, saveFiscalConfig, fetchCompanyByCnpj } from "@/lib/fiscal/fiscal.functions";
+import { getFiscalStatus, getFiscalInvoices, uploadCertificate, saveFiscalConfig, fetchCompanyByCnpj, checkFiscalSetup } from "@/lib/fiscal/fiscal.functions";
 import { getProductsWithFiscal, updateProductFiscal } from "@/lib/fiscal/products.functions";
 import { getFiscalCategorySettings, saveFiscalCategorySetting } from "@/lib/fiscal/automation.functions";
-import { emitNFe } from "@/lib/fiscal/emission.functions";
+import { emitNFe, previewNFe, refreshNFe, downloadNFe, cancelNFe, emailNFe } from "@/lib/fiscal/emission.functions";
+import { CRT_LABEL } from "@/lib/fiscal/nfe-payload";
 import { reconcileFakeInvoices } from "@/lib/fiscal/reconciliation.functions";
 import { getOrdersForFiscal } from "@/lib/fiscal/orders.functions";
 import { 
@@ -75,6 +79,10 @@ function FiscalDashboard() {
   const saveConfigFn = useServerFn(saveFiscalConfig);
   const findCnpjFn = useServerFn(fetchCompanyByCnpj);
   const emitNFeFn = useServerFn(emitNFe);
+  const previewNFeFn = useServerFn(previewNFe);
+  const checkSetupFn = useServerFn(checkFiscalSetup);
+  const [setupCheck, setSetupCheck] = useState<{ ok: boolean; steps: { label: string; ok: boolean; detail: string }[] } | null>(null);
+  const [checkingSetup, setCheckingSetup] = useState(false);
   const fetchOrdersFn = useServerFn(getOrdersForFiscal);
   const runReconciliation = useServerFn(reconcileFakeInvoices);
   const fetchCategorySettings = useServerFn(getFiscalCategorySettings);
@@ -108,6 +116,7 @@ function FiscalDashboard() {
       const config = status.config;
       setFiscalConfig({
         razao_social: config.razao_social,
+        nome_fantasia: config.nome_fantasia,
         cnpj: config.cnpj,
         inscricao_estadual: config.inscricao_estadual,
         regime_tributario: config.regime_tributario,
@@ -182,8 +191,8 @@ function FiscalDashboard() {
       });
       return uploadCertFn({ data: { file_base64: base64, password } });
     },
-    onSuccess: () => {
-      toast.success("Certificado enviado com sucesso!");
+    onSuccess: (res: any) => {
+      toast.success(res?.message || "Certificado enviado com sucesso!");
       queryClient.invalidateQueries({ queryKey: ['fiscal-status'] });
     },
     onError: (err) => {
@@ -206,38 +215,49 @@ function FiscalDashboard() {
     setIsEmitting(true);
     setShowOrderSelection(false);
     try {
-      setEmissionStep("Validando permissões e certificado...");
-      await new Promise(r => setTimeout(r, 800));
-      
-      setEmissionStep("Buscando dados do pedido e produtos...");
-      await new Promise(r => setTimeout(r, 800));
+      // 1) Pré-validação: nada é reservado nem transmitido se faltar dado.
+      setEmissionStep("Validando dados da nota...");
+      const check = await previewNFeFn({ data: { orderId, type } });
+      if (!check.ok) {
+        toast.error("Corrija antes de emitir", {
+          description: check.problems.slice(0, 6).join(" • ") + (check.problems.length > 6 ? ` (+${check.problems.length - 6})` : ""),
+          duration: 15000,
+        });
+        return;
+      }
+      if (check.environment === "producao") {
+        const ok = await confirm({
+          title: "Emitir NF-e em PRODUÇÃO?",
+          description: `A nota terá valor fiscal real (R$ ${check.totals.vNF.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}). Depois de autorizada, só pode ser cancelada em até 24 horas.`,
+          confirmLabel: "Emitir",
+        });
+        if (!ok) return;
+      }
 
-      setEmissionStep("Gerando XML da NF-e...");
-      await new Promise(r => setTimeout(r, 800));
-
-      setEmissionStep("Assinando XML com certificado A1...");
-      await new Promise(r => setTimeout(r, 800));
-
-      setEmissionStep("Transmitindo para a SEFAZ...");
-      await new Promise(r => setTimeout(r, 1200));
-
+      // 2) Transmissão pela Nuvem Fiscal (assinatura e envio à SEFAZ ficam no provedor).
+      setEmissionStep("Transmitindo à SEFAZ...");
       const result = await emitNFeFn({ data: { orderId, type } });
-      
-      setEmissionStep("Processando retorno da SEFAZ...");
-      await new Promise(r => setTimeout(r, 500));
+      queryClient.invalidateQueries({ queryKey: ['fiscal-invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['fiscal-status'] });
+      queryClient.invalidateQueries({ queryKey: ['fiscal-billing-orders'] });
+      window.history.replaceState({}, '', window.location.pathname);
 
-      if (result.success) {
+      if (result.status === "authorized") {
         setLastInvoice(result.invoice);
         setShowSuccessModal(true);
-        toast.success("NF-e autorizada com sucesso!");
-        queryClient.invalidateQueries({ queryKey: ['fiscal-invoices'] });
-        queryClient.invalidateQueries({ queryKey: ['fiscal-status'] });
-        queryClient.invalidateQueries({ queryKey: ['fiscal-billing-orders'] });
-        // Clear search params
-        window.history.replaceState({}, '', window.location.pathname);
+        toast.success(`NF-e nº ${result.invoice.invoice_number} autorizada!`);
+      } else if (result.status === "pending") {
+        toast.info(`NF-e nº ${result.invoice.invoice_number} enviada. A SEFAZ ainda está processando: use "Atualizar" no histórico.`);
+        setActiveTab("invoices");
+      } else {
+        toast.error(`NF-e nº ${result.invoice.invoice_number} ${INVOICE_STATUS_LABEL[result.status] ?? result.status}`, {
+          description: result.invoice.error_message ?? undefined,
+          duration: 15000,
+        });
+        setActiveTab("invoices");
       }
     } catch (err: any) {
-      toast.error("Erro na emissão: " + err.message);
+      toast.error("Erro na emissão", { description: err.message, duration: 15000 });
     } finally {
       setIsEmitting(false);
       setEmissionStep("");
@@ -330,7 +350,7 @@ function FiscalDashboard() {
             value={statusLoading ? "—" : (status?.certificate_valid ? 'Válido' : 'Inativo')}
             label={status?.expires_at 
               ? `Expira em ${status.days_remaining} dias` 
-              : 'Auditando transmissão real'}
+              : 'Envie o certificado A1 da empresa'}
           />
         </div>
 
@@ -403,9 +423,9 @@ function FiscalDashboard() {
                             <div>
                               <div className="flex items-center gap-2">
                                 <span className="font-bold text-foreground">NF-e #{inv.invoice_number}</span>
-                                {inv.status === 'error' && (
+                                {inv.environment === 'homologacao' && (
                                   <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px]">
-                                    Erro Sefaz
+                                    Homologação
                                   </Badge>
                                 )}
                               </div>
@@ -416,14 +436,9 @@ function FiscalDashboard() {
                                     Chave: {inv.access_key}
                                   </p>
                                 )}
-                                {inv.status === 'error' && (
-                                  <p className="text-[10px] font-medium text-amber-600 bg-amber-50/50 p-1 rounded mt-1 border border-amber-100">
-                                    Aviso: NF-e INEXISTENTE na base nacional ou falha na transmissão. Verifique os dados do emitente e destinatário.
-                                  </p>
-                                )}
                                 {inv.status === 'pending' && (
                                   <p className="text-[10px] font-medium text-blue-600 bg-blue-50/50 p-1 rounded mt-1 border border-blue-100">
-                                    Nota em processamento ou aguardando integração com provedor.
+                                    Aguardando retorno da SEFAZ. Use "Atualizar" no histórico.
                                   </p>
                                 )}
                                 {inv.error_message && (
@@ -441,7 +456,7 @@ function FiscalDashboard() {
                               inv.status === 'error' ? 'bg-amber-500/10 text-amber-700 border-amber-200/50' :
                               ''
                             } px-2 py-0`}>
-                              {inv.status}
+                              {INVOICE_STATUS_LABEL[inv.status] ?? inv.status}
                             </Badge>
                             <span className="text-[10px] font-medium text-muted-foreground">
                               {format(new Date(inv.issue_date), "dd/MM 'às' HH:mm", { locale: ptBR })}
@@ -505,52 +520,6 @@ function FiscalDashboard() {
                       {isEmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                       {isEmitting ? "Emitindo..." : "Nova NF-e"}
                     </Button>
-                   <Button 
-                     variant="outline" 
-                     size="sm" 
-                     className="gap-2"
-                     onClick={() => {
-                       if (!invoices || invoices.length === 0) {
-                         toast.error("Nenhuma nota para exportar.");
-                         return;
-                       }
-                       
-                       // Em um cenário real, isso poderia chamar uma API para gerar um ZIP.
-                       // Como estamos no frontend, vamos simular a exportação das notas carregadas.
-                       toast.promise(
-                         new Promise(async (resolve, reject) => {
-                           try {
-                             // Simula processamento
-                             await new Promise(r => setTimeout(r, 2000));
-                             
-                             // Cria um blob de texto simples contendo a lista de chaves e conteúdos (simulado)
-                             const exportContent = invoices
-                               .filter(inv => inv.status === 'authorized')
-                               .map(inv => `Nota: ${inv.invoice_number}\nChave: ${inv.access_key}\nLink DANFE: ${inv.danfe_url || 'https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx'}\nXML: ${inv.xml_content}\n${"-".repeat(20)}`)
-                               .join("\n\n");
-                             
-                             const blob = new Blob([exportContent], { type: 'text/plain' });
-                             const url = window.URL.createObjectURL(blob);
-                             const a = document.createElement('a');
-                             a.href = url;
-                             a.download = `export-xml-nfe-${new Date().toISOString().split('T')[0]}.txt`;
-                             a.click();
-                             window.URL.revokeObjectURL(url);
-                             resolve(true);
-                           } catch (err) {
-                             reject(err);
-                           }
-                         }),
-                         {
-                           loading: 'Preparando pacote de XMLs...',
-                           success: 'Download iniciado com sucesso!',
-                           error: 'Erro ao exportar XMLs.',
-                         }
-                       );
-                     }}
-                   >
-                     <Download className="h-4 w-4" /> Exportar XMLs
-                   </Button>
                  </div>
                </CardHeader>
                <CardContent>
@@ -578,8 +547,14 @@ function FiscalDashboard() {
                               <td className="p-4 text-muted-foreground">{format(new Date(inv.issue_date), "dd/MM/yyyy HH:mm")}</td>
                               <td className="p-4">
                                 <Badge variant="outline" className={inv.status === 'authorized' ? 'text-emerald-600' : ''}>
-                                  {inv.status}
+                                  {INVOICE_STATUS_LABEL[inv.status] ?? inv.status}
                                 </Badge>
+                                {inv.environment === 'homologacao' && (
+                                  <p className="mt-1 text-[10px] text-amber-700">Homologação</p>
+                                )}
+                                {inv.error_message && inv.status !== 'authorized' && (
+                                  <p className="mt-1 max-w-xs text-[10px] text-primary">{inv.error_message}</p>
+                                )}
                               </td>
                               <td className="p-4 text-right">
                                 <div className="flex items-center justify-end gap-2">
@@ -597,56 +572,7 @@ function FiscalDashboard() {
                                       {inv.access_key.substring(0, 4)}...{inv.access_key.slice(-4)}
                                     </Button>
                                   )}
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    onClick={() => {
-                                      if (inv.danfe_url) {
-                                        window.open(inv.danfe_url, '_blank');
-                                      } else if (inv.status === 'authorized') {
-                                        if (inv.access_key) {
-                                          toast.info("Abrindo consulta na SEFAZ. Utilize a chave de acesso copiada.");
-                                          navigator.clipboard.writeText(inv.access_key);
-                                          window.open(`https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g=`, '_blank');
-                                        } else {
-                                          toast.info("Visualização do DANFE disponível em ambiente de produção.");
-                                        }
-                                      } else {
-                                        toast.error("DANFE não disponível para notas não autorizadas.");
-                                      }
-                                    }}
-                                  >
-                                    <FileText className="h-4 w-4 mr-2" />
-                                    DANFE
-                                  </Button>
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    onClick={() => {
-                                      toast.promise(
-                                        new Promise(async (resolve) => {
-                                          await new Promise(r => setTimeout(r, 1000));
-                                          const xml = inv.xml_content || "<nfeProc>...</nfeProc>";
-                                          const blob = new Blob([xml], { type: 'text/xml' });
-                                          const url = window.URL.createObjectURL(blob);
-                                          const a = document.createElement('a');
-                                          a.href = url;
-                                          a.download = `nfe-${inv.invoice_number}.xml`;
-                                          a.click();
-                                          window.URL.revokeObjectURL(url);
-                                          resolve(true);
-                                        }),
-                                        {
-                                          loading: 'Preparando XML...',
-                                          success: 'XML baixado com sucesso!',
-                                          error: 'Erro ao baixar XML.',
-                                        }
-                                      );
-                                    }}
-                                  >
-                                    <Download className="h-4 w-4 mr-2" />
-                                    XML
-                                  </Button>
+                                  <InvoiceActions inv={inv} confirm={confirm} />
                                 </div>
                               </td>
                             </tr>
@@ -731,6 +657,7 @@ function FiscalDashboard() {
                     const formData = new FormData(e.currentTarget);
                     const data = {
                       razao_social: formData.get("razao_social") as string,
+                      nome_fantasia: (formData.get("nome_fantasia") as string) || null,
                       cnpj: formData.get("cnpj") as string,
                       inscricao_estadual: formData.get("inscricao_estadual") as string,
                       regime_tributario: Number(formData.get("regime_tributario")),
@@ -748,9 +675,9 @@ function FiscalDashboard() {
                     
                     toast.promise(saveConfigFn({ data }), {
                       loading: 'Salvando configurações...',
-                      success: () => {
+                      success: (res: any) => {
                         queryClient.invalidateQueries({ queryKey: ['fiscal-status'] });
-                        return 'Configurações salvas!';
+                        return res?.provider ? `Configurações salvas. ${res.provider}` : 'Configurações salvas!';
                       },
                       error: (err) => `Erro: ${err.message}`
                     });
@@ -804,6 +731,31 @@ function FiscalDashboard() {
                         onChange={(e) => setFiscalConfig((prev: any) => ({ ...prev, inscricao_estadual: e.target.value }))}
                         required 
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Nome fantasia</label>
+                      <Input
+                        name="nome_fantasia"
+                        value={fiscalConfig?.nome_fantasia || ""}
+                        onChange={(e) => setFiscalConfig((prev: any) => ({ ...prev, nome_fantasia: e.target.value }))}
+                        placeholder="AMT Fight Wear"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Regime tributário (CRT)</label>
+                      <select
+                        name="regime_tributario"
+                        required
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        value={String(fiscalConfig?.regime_tributario || "")}
+                        onChange={(e) => setFiscalConfig((prev: any) => ({ ...prev, regime_tributario: Number(e.target.value) }))}
+                      >
+                        <option value="" disabled>Selecione…</option>
+                        {[4, 1, 2, 3].map((v) => (
+                          <option key={v} value={v}>{v} — {CRT_LABEL[v]}</option>
+                        ))}
+                      </select>
+                      <p className="text-[10px] text-muted-foreground">Confirme com o contador. Regime Normal (3) ainda não emite.</p>
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Ambiente SEFAZ</label>
@@ -896,11 +848,45 @@ function FiscalDashboard() {
                     </div>
                   </div>
                   
-                  <div className="md:col-span-2 flex justify-end gap-3 pt-4 border-t">
+                  <div className="md:col-span-2 flex flex-wrap justify-end gap-3 pt-4 border-t">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={checkingSetup}
+                      onClick={async () => {
+                        setCheckingSetup(true);
+                        try {
+                          setSetupCheck(await checkSetupFn());
+                        } catch (err: any) {
+                          toast.error(err.message);
+                        } finally {
+                          setCheckingSetup(false);
+                        }
+                      }}
+                    >
+                      {checkingSetup ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
+                      Testar configuração
+                    </Button>
                     <Button type="submit" className="bg-primary hover:bg-primary/90">
                       Salvar Configurações
                     </Button>
                   </div>
+                  {setupCheck && (
+                    <div className="md:col-span-2 space-y-2 rounded-xl border p-4">
+                      <p className={cn("text-sm font-semibold", setupCheck.ok ? "text-emerald-700" : "text-amber-700")}>
+                        {setupCheck.ok ? "Tudo pronto para emitir." : "Falta configurar:"}
+                      </p>
+                      {setupCheck.steps.map((s) => (
+                        <div key={s.label} className="flex items-start gap-2 text-sm">
+                          {s.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
+                          <div>
+                            <span className="font-medium">{s.label}</span>
+                            <span className="text-muted-foreground"> — {s.detail}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </form>
               </CardContent>
             </Card>
@@ -985,7 +971,7 @@ function FiscalDashboard() {
                               <td className="p-4">
                                 <Input 
                                   defaultValue={p.cfop_internal || ""} 
-                                  placeholder="5102"
+                                  placeholder={p.effective_cfop_internal || "5101"}
                                   className="h-8 w-20 text-xs"
                                   onBlur={(e) => handleProductFiscalUpdate(p.id, 'cfop_internal', e.target.value)}
                                 />
@@ -993,7 +979,7 @@ function FiscalDashboard() {
                               <td className="p-4">
                                 <Input 
                                   defaultValue={p.cfop_interstate || ""} 
-                                  placeholder="6102"
+                                  placeholder={p.effective_cfop_interstate || "6101"}
                                   className="h-8 w-20 text-xs"
                                   onBlur={(e) => handleProductFiscalUpdate(p.id, 'cfop_interstate', e.target.value)}
                                 />
@@ -1069,7 +1055,9 @@ function FiscalDashboard() {
               </div>
               <DialogTitle className="text-center text-xl font-bold">NF-e Autorizada!</DialogTitle>
               <DialogDescription className="text-center">
-                A nota fiscal foi processada e autorizada com sucesso pela SEFAZ.
+                {lastInvoice?.environment === "homologacao"
+                  ? "Autorizada pela SEFAZ em homologação (sem valor fiscal)."
+                  : "A nota fiscal foi autorizada pela SEFAZ."}
               </DialogDescription>
             </DialogHeader>
             
@@ -1089,54 +1077,11 @@ function FiscalDashboard() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <Button 
-                  variant="outline" 
-                  className="gap-2 text-xs" 
-                  onClick={() => {
-                    if (lastInvoice?.danfe_url) {
-                      window.open(lastInvoice.danfe_url, '_blank');
-                    } else {
-                      toast.info("Visualização do DANFE disponível em ambiente de produção.");
-                    }
-                  }}
-                >
-                  <Download className="h-3 w-3" /> Baixar DANFE
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="gap-2 text-xs"
-                  onClick={() => {
-                    const xml = lastInvoice?.xml_content || "<nfeProc>...</nfeProc>";
-                    const blob = new Blob([xml], { type: 'text/xml' });
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `nfe-${lastInvoice?.invoice_number || 'nota'}.xml`;
-                    a.click();
-                    window.URL.revokeObjectURL(url);
-                    toast.success("XML baixado com sucesso!");
-                  }}
-                >
-                  <FileText className="h-3 w-3" /> Baixar XML
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="col-span-2 gap-2 text-xs"
-                  onClick={() => {
-                    toast.promise(
-                      new Promise(resolve => setTimeout(resolve, 1500)),
-                      {
-                        loading: 'Enviando e-mail para o cliente...',
-                        success: 'E-mail enviado com sucesso!',
-                        error: 'Erro ao enviar e-mail.',
-                      }
-                    );
-                  }}
-                >
-                  <Send className="h-3 w-3" /> Reenviar por E-mail
-                </Button>
-              </div>
+              {lastInvoice && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <InvoiceActions inv={lastInvoice} confirm={confirm} />
+                </div>
+              )}
             </div>
             
             <DialogFooter className="sm:justify-center">
@@ -1194,6 +1139,106 @@ function FiscalDashboard() {
           </DialogContent>
         </Dialog>
     </PageShell>
+  );
+}
+
+const INVOICE_STATUS_LABEL: Record<string, string> = {
+  draft: "Rascunho",
+  pending: "Processando",
+  authorized: "Autorizada",
+  rejected: "Rejeitada",
+  denied: "Denegada",
+  cancelled: "Cancelada",
+  error: "Erro",
+};
+
+function saveBase64(file: { filename: string; mime: string; base64: string }) {
+  const bin = atob(file.base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: file.mime }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Ações reais de uma nota: consultar SEFAZ, DANFE, XML, e-mail e cancelamento. */
+function InvoiceActions({ inv, confirm }: { inv: any; confirm: (o: any) => Promise<boolean> }) {
+  const queryClient = useQueryClient();
+  const refreshFn = useServerFn(refreshNFe);
+  const downloadFn = useServerFn(downloadNFe);
+  const cancelFn = useServerFn(cancelNFe);
+  const emailFn = useServerFn(emailNFe);
+  const [busy, setBusy] = useState<string | null>(null);
+  const transmitted = !!inv.provider_id;
+  const done = () => {
+    queryClient.invalidateQueries({ queryKey: ["fiscal-invoices"] });
+    queryClient.invalidateQueries({ queryKey: ["fiscal-status"] });
+    queryClient.invalidateQueries({ queryKey: ["fiscal-billing-orders"] });
+  };
+  const run = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key);
+    try {
+      await fn();
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  if (!transmitted) return null;
+  const icon = (key: string, I: any) => (busy === key ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <I className="h-4 w-4 mr-1.5" />);
+  return (
+    <>
+      {(inv.status === "pending" || inv.status === "error" || inv.status === "authorized") && (
+        <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("refresh", async () => {
+          const r: any = await refreshFn({ data: { invoiceId: inv.id } });
+          toast.success(`NF-e nº ${r.invoice_number}: ${INVOICE_STATUS_LABEL[r.status] ?? r.status}`);
+          done();
+        })}>
+          {icon("refresh", RefreshCw)}Atualizar
+        </Button>
+      )}
+      {(inv.status === "authorized" || inv.status === "cancelled") && (
+        <>
+          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("pdf", async () => saveBase64(await downloadFn({ data: { invoiceId: inv.id, kind: "pdf" } })))}>
+            {icon("pdf", FileText)}DANFE
+          </Button>
+          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("xml", async () => saveBase64(await downloadFn({ data: { invoiceId: inv.id, kind: "xml" } })))}>
+            {icon("xml", Download)}XML
+          </Button>
+        </>
+      )}
+      {inv.status === "authorized" && (
+        <>
+          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("email", async () => {
+            await emailFn({ data: { invoiceId: inv.id } });
+            toast.success("NF-e enviada por e-mail ao cliente.");
+          })}>
+            {icon("email", Mail)}E-mail
+          </Button>
+          <Button variant="ghost" size="sm" className="text-primary" disabled={!!busy} onClick={async () => {
+            const ok = await confirm({
+              title: `Cancelar a NF-e nº ${inv.invoice_number}?`,
+              description: "O cancelamento é enviado à SEFAZ e não pode ser desfeito. Só é aceito em até 24 horas da autorização.",
+              confirmLabel: "Continuar",
+            });
+            if (!ok) return;
+            const justificativa = window.prompt("Justificativa do cancelamento (mínimo 15 caracteres):", "");
+            if (!justificativa) return;
+            run("cancel", async () => {
+              await cancelFn({ data: { invoiceId: inv.id, justificativa } });
+              toast.success(`NF-e nº ${inv.invoice_number} cancelada.`);
+              done();
+            });
+          }}>
+            {icon("cancel", Ban)}Cancelar
+          </Button>
+        </>
+      )}
+    </>
   );
 }
 

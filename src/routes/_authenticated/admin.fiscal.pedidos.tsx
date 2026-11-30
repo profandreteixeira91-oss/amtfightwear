@@ -207,6 +207,8 @@ function FiscalOrdersPage() {
 function StatusBadge({ status }: { status: string }) {
   const configs: Record<string, { label: string, className: string }> = {
     pending: { label: "Aguardando", className: "bg-muted text-muted-foreground border-border" },
+    cancelled: { label: "Cancelada", className: "bg-muted text-muted-foreground border-border" },
+    denied: { label: "Denegada", className: "bg-primary/5 text-primary border-primary/30" },
     ready: { label: "Pronto", className: "bg-blue-50 text-blue-600 border-blue-100" },
     emitting: { label: "Emitindo", className: "bg-purple-50 text-purple-600 border-purple-100" },
     authorized: { label: "Autorizada", className: "bg-emerald-50 text-emerald-600 border-emerald-100" },
