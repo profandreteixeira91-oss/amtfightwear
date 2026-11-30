@@ -137,7 +137,9 @@ export function generateDanfe(
     pdf.restoreGraphicsState();
   };
 
-  const header = (page: number, pages: number): number => {
+  // "FOLHA x/y" é escrita no fim, quando o total de páginas já é conhecido.
+  let folhaY = 0;
+  const header = (): number => {
     let y = M;
     // Canhoto
     pdf.setLineWidth(0.2);
@@ -200,9 +202,8 @@ export function generateDanfe(
     pdf.setFontSize(10);
     pdf.text(q("ide/tpNF"), M + 107, y + 17, { align: "center" });
     pdf.setFontSize(8);
-    pdf.text([`Nº ${nNF}`, `SÉRIE ${serie}`, `FOLHA ${page}/${pages}`], M + 97, y + 23, {
-      align: "center",
-    });
+    pdf.text([`Nº ${nNF}`, `SÉRIE ${serie}`, ""], M + 97, y + 23, { align: "center" });
+    folhaY = y + 23;
 
     const kx = M + 114;
     const kw = IW - 114;
@@ -254,10 +255,6 @@ export function generateDanfe(
 
   const ITEM_H = 4;
   const items = all("det");
-  const firstRows = 26;
-  const nextRows = 52;
-  const pages =
-    items.length <= firstRows ? 1 : 1 + Math.ceil((items.length - firstRows) / nextRows);
 
   const columns: [string, number, "left" | "right" | "center"][] = [
     ["Código", 18, "left"],
@@ -273,6 +270,30 @@ export function generateDanfe(
     ["V. ICMS", 10, "right"],
     ["Alíq.", 15, "right"],
   ];
+
+  /** Altura da linha do item: a descrição longa quebra em várias linhas. */
+  const rowHeight = (det: Element) => {
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(6.5);
+    const lines = Math.max(
+      pdf.splitTextToSize(q("prod/xProd", det), 61).length,
+      pdf.splitTextToSize(q("prod/cProd", det), 17).length,
+    );
+    return Math.max(ITEM_H, lines * 2.6 + 1.4);
+  };
+  const TABLE_HEAD = 5;
+  /** Quantos itens (a partir de `start`) cabem entre `top` e `bottom`, pela altura real. */
+  const fit = (start: number, top: number, bottom: number) => {
+    let y = top + TABLE_HEAD;
+    let n = 0;
+    while (start + n < items.length) {
+      const h = rowHeight(items[start + n]);
+      if (n > 0 && y + h > bottom) break;
+      y += h;
+      n++;
+    }
+    return n;
+  };
 
   const productsTable = (y: number, slice: Element[]) => {
     let x = M;
@@ -302,7 +323,7 @@ export function generateDanfe(
         ? `${q("orig", icmsGroup)}/${q("CSOSN", icmsGroup) || q("CST", icmsGroup)}`
         : "";
       const desc = pdf.splitTextToSize(q("prod/xProd", det), 61);
-      const rowH = Math.max(ITEM_H, desc.length * 2.6 + 1.4);
+      const rowH = rowHeight(det);
       const values: string[] = [
         q("prod/cProd", det),
         "",
@@ -321,6 +342,7 @@ export function generateDanfe(
       columns.forEach(([, w, align], i) => {
         pdf.rect(x, y, w, rowH);
         if (i === 1) pdf.text(desc, x + 0.8, y + 2.8);
+        else if (i === 0) pdf.text(pdf.splitTextToSize(values[0], 17), x + 0.8, y + 2.8);
         else
           pdf.text(
             pdf.splitTextToSize(values[i], w - 1)[0] ?? "",
@@ -336,7 +358,7 @@ export function generateDanfe(
   };
 
   // ---------------- página 1 ----------------
-  let y = header(1, pages);
+  let y = header();
   y = section(y, "DESTINATÁRIO / REMETENTE");
   const ed = all("enderDest")[0];
   box(M, y, 120, 8, "Nome / razão social", q("xNome", dest));
@@ -402,12 +424,11 @@ export function generateDanfe(
   y += 9;
 
   y = section(y, "DADOS DOS PRODUTOS / SERVIÇOS");
-  y = productsTable(y, items.slice(0, firstRows));
-
-  // Dados adicionais (rodapé da página 1)
+  // Dados adicionais (rodapé da página 1): a tabela termina antes do título do bloco.
   const addY = 297 - M - 30;
-  y = Math.max(y + 2, addY);
-  if (y > 297 - M - 30) y = addY;
+  const firstCount = fit(0, y, addY - 4);
+  productsTable(y, items.slice(0, firstCount));
+
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(6.5);
   pdf.text("DADOS ADICIONAIS", M, addY - 0.8);
@@ -423,14 +444,21 @@ export function generateDanfe(
   watermark();
 
   // ---------------- páginas seguintes ----------------
-  for (let p = 2, start = firstRows; p <= pages; p++, start += nextRows) {
+  for (let start = firstCount; start < items.length;) {
     pdf.addPage();
-    const py = header(p, pages);
-    productsTable(
-      section(py, "DADOS DOS PRODUTOS / SERVIÇOS (CONTINUAÇÃO)"),
-      items.slice(start, start + nextRows),
-    );
+    const top = section(header(), "DADOS DOS PRODUTOS / SERVIÇOS (CONTINUAÇÃO)");
+    const count = fit(start, top, 297 - M);
+    productsTable(top, items.slice(start, start + count));
     watermark();
+    start += count;
+  }
+
+  const pages = pdf.getNumberOfPages();
+  for (let p = 1; p <= pages; p++) {
+    pdf.setPage(p);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8);
+    pdf.text(["", "", `FOLHA ${p}/${pages}`], M + 97, folhaY, { align: "center" });
   }
   return pdf;
 }
