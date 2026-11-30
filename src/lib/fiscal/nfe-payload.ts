@@ -274,7 +274,11 @@ export function buildNfePayload(input: NfeInput): {
   const pay = paymentCode(
     input.channel === "quote" ? (input.payment.method ?? null) : input.payment.method,
   );
-  const allOwnProduction = lines.every((l) => /^[56]101$/.test(digits(l.cfop)));
+  // MEI (CRT 4) com CSOSN 102 só pode usar 5102/6102 (MOC, regra N12a-90 — NT 2024.001):
+  // o CFOP do cadastro (ex.: 5101 produção própria) vale para Simples Nacional.
+  const cfopOf = (l: NfeLine) =>
+    issuer.crt === 4 ? (interstate ? "6102" : "5102") : digits(l.cfop);
+  const allOwnProduction = lines.every((l) => /^[56]101$/.test(cfopOf(l)));
 
   const det = lines.map((l, i) => {
     const ean = validGtin(l.gtin) ?? "SEM GTIN";
@@ -287,7 +291,7 @@ export function buildNfePayload(input: NfeInput): {
         xProd: text(l.name, 120),
         NCM: digits(l.ncm),
         ...(cest.length === 7 ? { CEST: cest } : {}),
-        CFOP: digits(l.cfop),
+        CFOP: cfopOf(l),
         uCom: text(l.unit, 6) || "UN",
         qCom: l.quantity,
         vUnCom: l.unitPrice,

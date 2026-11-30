@@ -178,8 +178,26 @@ async function invoicesOf(db: any, type: DocType, id: string) {
   return (data as any[]) || [];
 }
 
+/**
+ * Último número usado no ambiente. Produção usa o contador do emitente;
+ * homologação (testes, sem valor fiscal) tem numeração própria, tirada das
+ * notas de teste, para não gastar números de produção.
+ */
+async function lastNumber(db: any, config: any, env: NfeEnvironment): Promise<number> {
+  if (env === "producao") return Number(config.last_nfe_number || 0);
+  const { data } = await db
+    .from("fiscal_invoices")
+    .select("invoice_number")
+    .eq("environment", "homologacao")
+    .eq("series", Number(config.last_nfe_series || 1))
+    .order("invoice_number", { ascending: false })
+    .limit(1);
+  return Number((data as any[])?.[0]?.invoice_number || 0);
+}
+
 /** Reserva o próximo número com controle otimista (dois cliques não pegam o mesmo número). */
-async function allocateNumber(db: any, config: any): Promise<number> {
+async function allocateNumber(db: any, config: any, env: NfeEnvironment): Promise<number> {
+  if (env === "homologacao") return (await lastNumber(db, config, env)) + 1;
   for (let attempt = 0; attempt < 5; attempt++) {
     const { data: cur } = await db
       .from("fiscal_issuer_config")
@@ -364,7 +382,9 @@ async function applyAuthorization(db: any, invoice: any, signedNFe: string, retX
 export async function emitNfe(type: DocType, id: string, userId: string) {
   const db = await admin();
 
-  const previous = await invoicesOf(db, type, id);
+  // Notas de outro ambiente (homologação × produção) não contam aqui.
+  const env = envOf(await loadIssuer(db));
+  const previous = (await invoicesOf(db, type, id)).filter((i) => i.environment === env);
   const blocking = previous.find((i) => i.status === "authorized" || i.status === "pending");
   if (blocking) {
     throw new Error(
@@ -389,7 +409,9 @@ export async function emitNfe(type: DocType, id: string, userId: string) {
   const reusable = previous.find(
     (i) => i.status === "rejected" || (i.status === "error" && !i.access_key),
   );
-  const number = reusable ? Number(reusable.invoice_number) : await allocateNumber(db, pre.config);
+  const number = reusable
+    ? Number(reusable.invoice_number)
+    : await allocateNumber(db, pre.config, pre.environment);
 
   const { built } = await prepareNfe(db, type, id, number);
   if (!built.body) throw new Error("Falha ao montar a NF-e.");
@@ -597,11 +619,12 @@ export async function inutilizeNumbers(nIni: number, nFin: number, xJust: string
   const config = await loadIssuer(db);
   const env = envOf(config);
   if (nIni < 1 || nFin < nIni) throw new Error("Faixa de números inválida.");
-  if (nFin > Number(config.last_nfe_number || 0))
+  if (nFin > (await lastNumber(db, config, env)))
     throw new Error("Só é possível inutilizar números já reservados.");
   const { data: used } = await db
     .from("fiscal_invoices")
     .select("invoice_number, status")
+    .eq("environment", env)
     .gte("invoice_number", nIni)
     .lte("invoice_number", nFin)
     .in("status", ["authorized", "cancelled", "denied", "pending", "error"]);
