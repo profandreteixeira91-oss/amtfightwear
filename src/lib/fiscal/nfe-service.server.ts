@@ -405,9 +405,13 @@ export async function emitNfe(type: DocType, id: string, userId: string) {
   if (pre.problems.length)
     throw new Error(`Corrija antes de emitir:\n• ${pre.problems.join("\n• ")}`);
 
-  // 2) Número: reaproveita o de uma tentativa rejeitada/não transmitida deste pedido.
+  // 2) Número: reaproveita o de uma tentativa rejeitada/não transmitida deste pedido,
+  // só se for da série atual (cada série tem a própria sequência).
+  const series = Number(pre.config.last_nfe_series || 1);
   const reusable = previous.find(
-    (i) => i.status === "rejected" || (i.status === "error" && !i.access_key),
+    (i) =>
+      Number(i.series) === series &&
+      (i.status === "rejected" || (i.status === "error" && !i.access_key)),
   );
   const number = reusable
     ? Number(reusable.invoice_number)
@@ -625,6 +629,7 @@ export async function inutilizeNumbers(nIni: number, nFin: number, xJust: string
     .from("fiscal_invoices")
     .select("invoice_number, status")
     .eq("environment", env)
+    .eq("series", Number(config.last_nfe_series || 1))
     .gte("invoice_number", nIni)
     .lte("invoice_number", nFin)
     .in("status", ["authorized", "cancelled", "denied", "pending", "error"]);
