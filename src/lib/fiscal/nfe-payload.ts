@@ -39,6 +39,8 @@ export type NfeRecipient = {
   email?: string | null;
   phone?: string | null;
   address: NfeAddress;
+  /** Inscrição Estadual ativa na UF de destino (só CNPJ): vai como contribuinte. */
+  ie?: string | null;
 };
 
 export type NfeLine = {
@@ -358,7 +360,10 @@ export function buildNfePayload(input: NfeInput): {
         ...(doc.length === 14 ? { CNPJ: doc } : { CPF: doc }),
         xNome: homolog ? HOMOLOGATION_NAME : text(recipient.name, 60),
         enderDest: enderecoJson({ ...recipient.address, phone: recipient.phone } as any),
-        indIEDest: 9,
+        // 1 = contribuinte com IE (obrigatório quando a empresa tem IE ativa na UF); 9 = não contribuinte
+        ...(doc.length === 14 && digits(recipient.ie).length >= 2
+          ? { indIEDest: 1, IE: digits(recipient.ie) }
+          : { indIEDest: 9 }),
         ...(text(recipient.email, 60) ? { email: text(recipient.email, 60) } : {}),
       },
       det,

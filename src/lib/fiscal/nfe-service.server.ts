@@ -275,6 +275,39 @@ function respTec() {
 }
 
 /** Monta e valida a NF-e de um pedido/orçamento sem transmitir nada. */
+const ieCache = new Map<string, { ie: string | null; at: number }>();
+
+/**
+ * Inscrição Estadual ativa do destinatário (CNPJ) na UF de destino, pela consulta
+ * pública de CNPJ (a mesma do cadastro de orçamento). A SEFAZ confere no cadastro
+ * nacional (CCC): empresa com IE ativa precisa ir como contribuinte, com a IE
+ * (senão rejeição 232). Sem resposta da consulta, segue como não contribuinte.
+ */
+async function recipientIe(document: string | null, uf: string | null): Promise<string | null> {
+  const cnpj = (document ?? "").replace(/\D/g, "");
+  const ufDest = (uf ?? "").toUpperCase();
+  if (cnpj.length !== 14 || !ufDest) return null;
+  const key = `${cnpj}:${ufDest}`;
+  const hit = ieCache.get(key);
+  if (hit && Date.now() - hit.at < 6 * 3600_000) return hit.ie;
+  try {
+    const res = await fetch(`https://publica.cnpj.ws/cnpj/${cnpj}`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const body: any = await res.json();
+    const list: any[] = body?.estabelecimento?.inscricoes_estaduais ?? [];
+    const active = list.find(
+      (i) => i?.ativo !== false && String(i?.estado?.sigla ?? "").toUpperCase() === ufDest,
+    );
+    const ie = active ? String(active.inscricao_estadual ?? "").replace(/\D/g, "") || null : null;
+    ieCache.set(key, { ie, at: Date.now() });
+    return ie;
+  } catch {
+    return null;
+  }
+}
+
 export async function prepareNfe(db: any, type: DocType, id: string, number = 1) {
   const config = await loadIssuer(db);
   const environment = envOf(config);
@@ -317,6 +350,7 @@ export async function prepareNfe(db: any, type: DocType, id: string, number = 1)
       email: doc.customer.email,
       phone: doc.customer.phone,
       address: recipientAddress,
+      ie: await recipientIe(doc.customer.document, recipientAddress.uf ?? null),
     },
     lines: resolved.map((r, i) => ({
       code: r.sku || r.product_id?.slice(0, 8) || String(i + 1),

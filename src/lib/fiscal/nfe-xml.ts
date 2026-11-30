@@ -56,12 +56,39 @@ const INTEGER = new Set([
 /** Atributos (e não filhos) por elemento. */
 const ATTRIBUTES: Record<string, string[]> = { det: ["nItem"] };
 
-/** Escape de texto do C14N (&, <, > e CR). Remove caracteres de controle proibidos. */
+const TYPOGRAPHIC: [RegExp, string][] = [
+  [/[‐-―−]/g, "-"], // hífens e travessões (–, —)
+  [/[‘’‚‛′]/g, "'"],
+  [/[“-‟″]/g, '"'],
+  [/…/g, "..."],
+  [/[•‣⁃]/g, "-"],
+  [/™/g, "TM"],
+  [/€/g, "EUR"],
+];
+
+/**
+ * Texto aceito pelo schema da NF-e (TString: só Latin-1, sem quebra de linha,
+ * sem espaço no início/fim). Troca travessão, aspas curvas etc. pelo equivalente,
+ * tira acento de letra fora do Latin-1 e descarta o resto (emoji, símbolos).
+ */
+export function nfeText(s: string): string {
+  let out = s;
+  for (const [re, to] of TYPOGRAPHIC) out = out.replace(re, to);
+  out = Array.from(out)
+    .map((c) => {
+      if (c.charCodeAt(0) <= 0xff) return c;
+      const base = c.normalize("NFKD").replace(/[̀-ͯ]/g, "");
+      return /^[ -ÿ]+$/.test(base) ? base : "";
+    })
+    .join("");
+  // eslint-disable-next-line no-control-regex -- quebras de linha/tab e controles viram espaço
+  return out.replace(/[\u0000-\u001F\u007F-\u009F ]+/g, " ").replace(/ {2,}/g, " ").trim();
+}
+
+/** Escape de texto do C14N (&, <, >), depois de ajustar o texto ao schema da NF-e. */
 export function escText(s: string): string {
   return (
-    s
-      // eslint-disable-next-line no-control-regex -- remove caracteres de controle proibidos no XML da NF-e
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    nfeText(s)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
