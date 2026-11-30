@@ -18,8 +18,17 @@ import {
   ArrowRight,
   RefreshCw,
   Mail,
-  Ban
+  Ban,
+  Copy,
+  MoreHorizontal
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -483,7 +492,7 @@ function FiscalDashboard() {
                    <CardTitle>Histórico de Notas</CardTitle>
                    <CardDescription>Gerenciamento completo das notas fiscais.</CardDescription>
                  </div>
-                 <div className="flex gap-2">
+                 <div className="flex flex-wrap gap-2">
                     <Button 
                      onClick={() => setShowOrderSelection(true)}
                      disabled={isEmitting}
@@ -520,13 +529,13 @@ function FiscalDashboard() {
                  </div>
                </CardHeader>
                <CardContent>
-                 <div className="rounded-md border">
-                    <table className="w-full text-sm">
+                 <div className="overflow-x-auto rounded-md border">
+                    <table className="w-full min-w-[760px] text-sm">
                       <thead>
                         <tr className="border-b bg-muted/50 text-left font-medium">
                           <th className="p-4">Número</th>
                           <th className="p-4">Destinatário</th>
-                          <th className="p-4">Valor</th>
+                          <th className="p-4 text-right">Valor</th>
                           <th className="p-4">Data</th>
                           <th className="p-4">Status</th>
                           <th className="p-4 text-right">Ações</th>
@@ -537,12 +546,21 @@ function FiscalDashboard() {
                           <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">Nenhuma nota encontrada.</td></tr>
                         ) : (
                           invoices?.map((inv: any) => (
-                            <tr key={inv.id} className="border-b transition-colors hover:bg-muted/30">
-                              <td className="p-4 font-medium">#{inv.invoice_number}</td>
-                              <td className="p-4">{inv.recipient_name}</td>
-                              <td className="p-4">R$ {Number(inv.total_amount).toLocaleString('pt-BR')}</td>
-                              <td className="p-4 text-muted-foreground">{format(new Date(inv.issue_date), "dd/MM/yyyy HH:mm")}</td>
-                              <td className="p-4">
+                            <tr key={inv.id} className="border-b align-top transition-colors hover:bg-muted/30">
+                              <td className="whitespace-nowrap p-4">
+                                <span className="font-medium">Nº {inv.invoice_number}</span>
+                                {inv.series != null && (
+                                  <p className="text-[11px] text-muted-foreground">Série {inv.series}</p>
+                                )}
+                              </td>
+                              <td className="max-w-[260px] p-4">
+                                <p className="line-clamp-2 break-words" title={inv.recipient_name}>{inv.recipient_name}</p>
+                              </td>
+                              <td className="whitespace-nowrap p-4 text-right tabular-nums">
+                                {Number(inv.total_amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                              </td>
+                              <td className="whitespace-nowrap p-4 text-muted-foreground">{format(new Date(inv.issue_date), "dd/MM/yyyy HH:mm")}</td>
+                              <td className="max-w-[240px] p-4">
                                 <Badge variant="outline" className={inv.status === 'authorized' ? 'text-emerald-600' : ''}>
                                   {INVOICE_STATUS_LABEL[inv.status] ?? inv.status}
                                 </Badge>
@@ -550,25 +568,11 @@ function FiscalDashboard() {
                                   <p className="mt-1 text-[10px] text-amber-700">Homologação</p>
                                 )}
                                 {inv.error_message && inv.status !== 'authorized' && (
-                                  <p className="mt-1 max-w-xs text-[10px] text-primary">{inv.error_message}</p>
+                                  <p className="mt-1 break-words text-[10px] text-primary">{inv.error_message}</p>
                                 )}
                               </td>
-                              <td className="p-4 text-right">
-                                <div className="flex items-center justify-end gap-2">
-                                  {inv.access_key && (
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="h-8 px-2 text-[10px] font-mono text-muted-foreground hover:text-foreground"
-                                      onClick={() => {
-                                        navigator.clipboard.writeText(inv.access_key);
-                                        toast.success("Chave de acesso copiada!");
-                                      }}
-                                      title="Copiar Chave de Acesso"
-                                    >
-                                      {inv.access_key.substring(0, 4)}...{inv.access_key.slice(-4)}
-                                    </Button>
-                                  )}
+                              <td className="whitespace-nowrap p-4 text-right">
+                                <div className="flex items-center justify-end gap-1">
                                   <InvoiceActions inv={inv} confirm={confirm} />
                                 </div>
                               </td>
@@ -1175,28 +1179,78 @@ function InvoiceActions({ inv, confirm }: { inv: any; confirm: (o: any) => Promi
     }
   };
   if (!transmitted) return null;
-  const icon = (key: string, I: any) => (busy === key ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <I className="h-4 w-4 mr-1.5" />);
+  const icon = (key: string, I: any) =>
+    busy === key ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <I className="mr-1.5 h-4 w-4" />;
+  // O menu fecha antes de abrir prompt/diálogo (evita foco preso na página).
+  const later = (fn: () => void) => () => {
+    setTimeout(fn, 0);
+  };
+
+  const refresh = () =>
+    run("refresh", async () => {
+      const r: any = await refreshFn({ data: { invoiceId: inv.id } });
+      toast.success(`NF-e nº ${r.invoice_number}: ${INVOICE_STATUS_LABEL[r.status] ?? r.status}`);
+      done();
+    });
+  const email = () =>
+    run("email", async () => {
+      const r: any = await emailFn({ data: { invoiceId: inv.id } });
+      toast.success(`XML da NF-e enviado para ${r.to}.`);
+    });
+  const correct = () => {
+    const correcao = window.prompt(
+      "Carta de correção (15 a 1000 caracteres). Não pode alterar valores, impostos, quantidades, emitente, destinatário nem datas:",
+      "",
+    );
+    if (!correcao) return;
+    run("cce", async () => {
+      await correctFn({ data: { invoiceId: inv.id, correcao } });
+      toast.success(`Carta de correção registrada na NF-e nº ${inv.invoice_number}.`);
+      done();
+    });
+  };
+  const cancel = async () => {
+    const ok = await confirm({
+      title: `Cancelar a NF-e nº ${inv.invoice_number}?`,
+      description: "O cancelamento é enviado à SEFAZ e não pode ser desfeito. Só é aceito em até 24 horas da autorização.",
+      confirmLabel: "Continuar",
+    });
+    if (!ok) return;
+    const justificativa = window.prompt("Justificativa do cancelamento (mínimo 15 caracteres):", "");
+    if (!justificativa) return;
+    run("cancel", async () => {
+      await cancelFn({ data: { invoiceId: inv.id, justificativa } });
+      toast.success(`NF-e nº ${inv.invoice_number} cancelada.`);
+      done();
+    });
+  };
+  const copyKey = () => {
+    navigator.clipboard.writeText(inv.access_key);
+    toast.success("Chave de acesso copiada!");
+  };
+
+  const processing = inv.status === "pending" || inv.status === "error";
+  const hasFiles = inv.status === "authorized" || inv.status === "cancelled";
+  const authorized = inv.status === "authorized";
+
+  // Visíveis só as ações principais; o resto fica no menu "⋯" (a linha não estoura a tabela).
   return (
     <>
-      {(inv.status === "pending" || inv.status === "error" || inv.status === "authorized") && (
-        <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("refresh", async () => {
-          const r: any = await refreshFn({ data: { invoiceId: inv.id } });
-          toast.success(`NF-e nº ${r.invoice_number}: ${INVOICE_STATUS_LABEL[r.status] ?? r.status}`);
-          done();
-        })}>
+      {processing && (
+        <Button variant="outline" size="sm" className="h-8" disabled={!!busy} onClick={refresh}>
           {icon("refresh", RefreshCw)}Atualizar
         </Button>
       )}
-      {(inv.status === "authorized" || inv.status === "cancelled") && (
+      {hasFiles && (
         <>
-          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("pdf", async () => {
+          <Button variant="outline" size="sm" className="h-8" disabled={!!busy} onClick={() => run("pdf", async () => {
             const file = await downloadFn({ data: { invoiceId: inv.id } });
             const { generateDanfe } = await import("@/lib/fiscal/danfe");
             generateDanfe(file.xml, { cancelled: inv.status === "cancelled" }).save(`DANFE-${inv.invoice_number}-${inv.access_key}.pdf`);
           })}>
             {icon("pdf", FileText)}DANFE
           </Button>
-          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("xml", async () => {
+          <Button variant="outline" size="sm" className="h-8" disabled={!!busy} onClick={() => run("xml", async () => {
             const file = await downloadFn({ data: { invoiceId: inv.id } });
             saveText(file.filename, file.xml, "application/xml");
           })}>
@@ -1204,47 +1258,48 @@ function InvoiceActions({ inv, confirm }: { inv: any; confirm: (o: any) => Promi
           </Button>
         </>
       )}
-      {inv.status === "authorized" && (
-        <>
-          <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => run("email", async () => {
-            const r: any = await emailFn({ data: { invoiceId: inv.id } });
-            toast.success(`XML da NF-e enviado para ${r.to}.`);
-          })}>
-            {icon("email", Mail)}E-mail
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm" className="h-8 w-8 p-0" disabled={!!busy} aria-label="Mais ações">
+            {busy && !["pdf", "xml", "refresh"].includes(busy) ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <MoreHorizontal className="h-4 w-4" />
+            )}
           </Button>
-          <Button variant="ghost" size="sm" disabled={!!busy} onClick={async () => {
-            const correcao = window.prompt(
-              "Carta de correção (15 a 1000 caracteres). Não pode alterar valores, impostos, quantidades, emitente, destinatário nem datas:",
-              "",
-            );
-            if (!correcao) return;
-            run("cce", async () => {
-              await correctFn({ data: { invoiceId: inv.id, correcao } });
-              toast.success(`Carta de correção registrada na NF-e nº ${inv.invoice_number}.`);
-              done();
-            });
-          }}>
-            {icon("cce", FileText)}Correção
-          </Button>
-          <Button variant="ghost" size="sm" className="text-primary" disabled={!!busy} onClick={async () => {
-            const ok = await confirm({
-              title: `Cancelar a NF-e nº ${inv.invoice_number}?`,
-              description: "O cancelamento é enviado à SEFAZ e não pode ser desfeito. Só é aceito em até 24 horas da autorização.",
-              confirmLabel: "Continuar",
-            });
-            if (!ok) return;
-            const justificativa = window.prompt("Justificativa do cancelamento (mínimo 15 caracteres):", "");
-            if (!justificativa) return;
-            run("cancel", async () => {
-              await cancelFn({ data: { invoiceId: inv.id, justificativa } });
-              toast.success(`NF-e nº ${inv.invoice_number} cancelada.`);
-              done();
-            });
-          }}>
-            {icon("cancel", Ban)}Cancelar
-          </Button>
-        </>
-      )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          {authorized && (
+            <DropdownMenuItem onSelect={later(refresh)}>
+              <RefreshCw className="mr-2 h-4 w-4" /> Consultar na SEFAZ
+            </DropdownMenuItem>
+          )}
+          {authorized && (
+            <DropdownMenuItem onSelect={later(email)}>
+              <Mail className="mr-2 h-4 w-4" /> Enviar XML por e-mail
+            </DropdownMenuItem>
+          )}
+          {authorized && (
+            <DropdownMenuItem onSelect={later(correct)}>
+              <FileText className="mr-2 h-4 w-4" /> Carta de correção
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={later(copyKey)}>
+            <Copy className="mr-2 h-4 w-4" /> Copiar chave de acesso
+          </DropdownMenuItem>
+          {authorized && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-primary focus:text-primary"
+                onSelect={later(() => void cancel())}
+              >
+                <Ban className="mr-2 h-4 w-4" /> Cancelar NF-e
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </>
   );
 }
