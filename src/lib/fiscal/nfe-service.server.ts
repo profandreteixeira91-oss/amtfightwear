@@ -485,11 +485,14 @@ export async function emitNfe(type: DocType, id: string, userId: string) {
     throw new Error(`Corrija antes de emitir:\n• ${pre.problems.join("\n• ")}`);
 
   // 2) Número: reaproveita o de uma tentativa rejeitada/não transmitida deste pedido,
-  // só se for da série atual (cada série tem a própria sequência).
+  // só se for da série atual (cada série tem a própria sequência) e se a SEFAZ não
+  // recusou o próprio número (já inutilizado, duplicado ou denegado: usar o próximo).
   const series = Number(pre.config.last_nfe_series || 1);
+  const numberBurned = (msg: string | null) => /^(204|205|206|539)\b/.test(String(msg ?? ""));
   const reusable = previous.find(
     (i) =>
       Number(i.series) === series &&
+      !numberBurned(i.error_message) &&
       (i.status === "rejected" || (i.status === "error" && !i.access_key)),
   );
   const number = reusable

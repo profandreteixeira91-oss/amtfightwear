@@ -10,7 +10,18 @@
  * product_id) — nesse caso o tipo é reconhecido pelo nome.
  */
 
-export type FiscalKind = "faixa" | "kimono" | "rashguard" | "patch" | "chaveiro";
+export type FiscalKind =
+  | "faixa"
+  | "kimono"
+  | "rashguard"
+  | "patch"
+  | "chaveiro"
+  | "bordado"
+  | "bone"
+  | "bermuda"
+  | "calca"
+  | "polo"
+  | "camiseta";
 
 export const FISCAL_RULES: Record<FiscalKind, { ncm: string; label: string }> = {
   faixa: { ncm: "6217.10.00", label: "Faixa de artes marciais (acessório de vestuário)" },
@@ -18,6 +29,14 @@ export const FISCAL_RULES: Record<FiscalKind, { ncm: string; label: string }> = 
   rashguard: { ncm: "6109.90.00", label: "Rashguard (camiseta de malha sintética)" },
   patch: { ncm: "5807.90.00", label: "Patch / emblema têxtil não bordado" },
   chaveiro: { ncm: "6307.90.90", label: "Chaveiro têxtil (artefato confeccionado)" },
+  // Itens de orçamento fora do catálogo (2026-11-30, revisar com o contador; a fibra
+  // não consta no nome, então foi assumida a mais comum em cada peça):
+  bordado: { ncm: "5810.92.00", label: "Bordado personalizado (motivo bordado, fibra sintética)" },
+  bone: { ncm: "6505.00.90", label: "Boné de tecido" },
+  bermuda: { ncm: "6203.43.00", label: "Bermuda/short (tecido de fibra sintética)" },
+  calca: { ncm: "6103.43.00", label: "Calça de malha sintética (helanca, capoeira)" },
+  polo: { ncm: "6105.10.00", label: "Camisa polo de malha de algodão" },
+  camiseta: { ncm: "6109.10.00", label: "Camiseta de malha de algodão (DTF/personalizada)" },
 };
 
 export const DEFAULT_FISCAL = {
@@ -39,6 +58,12 @@ export function classifyProduct(name: string | null | undefined): FiscalKind | n
   if (n.includes("patch")) return "patch";
   if (n.includes("kimono") || n.includes("judogi") || n.includes("quimono")) return "kimono";
   if (n.includes("faixa")) return "faixa";
+  if (n.includes("bordado")) return "bordado";
+  if (/\bbones?\b/.test(n)) return "bone";
+  if (n.includes("bermuda") || /\bshorts?\b/.test(n)) return "bermuda";
+  if (n.includes("calca")) return "calca";
+  if (n.includes("camis") && n.includes("polo")) return "polo";
+  if (n.includes("camiseta") || n.includes("camisa")) return "camiseta";
   return null;
 }
 
