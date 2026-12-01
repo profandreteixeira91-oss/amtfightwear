@@ -39,7 +39,17 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       }),
-      ...(command === "build" ? [nitro({ defaultPreset: "cloudflare-module" })] : []),
+      ...(command === "build"
+        ? [
+            nitro({
+              defaultPreset: "cloudflare-module",
+              // Rotinas do Worker (Cron Triggers da Cloudflare, gerados no wrangler.json do build).
+              experimental: { tasks: true },
+              tasks: { "shipping:sync": { handler: path.resolve(__dirname, "src/server-tasks/shipping-sync.ts") } },
+              scheduledTasks: { "*/30 * * * *": ["shipping:sync"] },
+            }),
+          ]
+        : []),
       viteReact(),
     ],
     define: {

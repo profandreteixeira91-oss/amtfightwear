@@ -306,24 +306,25 @@ export const adminMelhorEnvioSyncTracking = createServerFn({ method: "POST" })
     const { assertSaasOwner } = await import("@/lib/auth/is-saas-owner");
     await assertSaasOwner(context);
     const { loadShippingOrders, loadShippingSettings, findShipment, forgetMissingCart, saveShippingOrder, meRequest, releaseShipping } = await import("./shipping-admin.server");
+    const { applyShipmentUpdate } = await import("./shipping-sync.server");
     const { z } = await import("zod");
     const settings = await loadShippingSettings();
     let updated = 0;
     for (const order of await loadShippingOrders(data.order_ids)) {
       if (!order.melhor_envio_cart_id && !order.melhor_envio_order_id) continue;
-      const current = await findShipment(order, order.melhor_envio_env || settings.env);
+      const env = order.melhor_envio_env || settings.env;
+      const current = await findShipment(order, env);
       if (!current) {
         // Carrinho expirado sem pagamento: libera o pedido. Envio pago que sumiu fica como está.
         if (await forgetMissingCart(order)) updated += 1;
         continue;
       }
-      const tracking = z.record(z.string(), z.object({ tracking: z.string().nullish(), melhorenvio_tracking: z.string().nullish() })).parse(await meRequest("/me/shipment/tracking", order.melhor_envio_env || settings.env, { orders: [current.id] }));
+      const tracking = z.record(z.string(), z.object({ tracking: z.string().nullish(), melhorenvio_tracking: z.string().nullish() }).passthrough()).parse(await meRequest("/me/shipment/tracking", env, { orders: [current.id] }));
       const row = tracking[current.id];
-      const code = row?.tracking || row?.melhorenvio_tracking;
-      await saveShippingOrder(order.id, { melhor_envio_status: current.status, melhor_envio_order_id: current.id, melhor_envio_synced_at: new Date().toISOString(), ...(code ? { shipping_tracking: code } : {}), ...(current.status === "posted" ? { status: "shipped" } : {}), ...(current.status === "delivered" ? { status: "delivered" } : {}) });
-      if (order.melhor_envio_operation_id && ["paid", "released", "generated", "posted", "delivered"].includes(current.status)) await releaseShipping(order.id, order.melhor_envio_operation_id);
-      const { notifyShipmentUpdate } = await import("./whatsapp.server");
-      await notifyShipmentUpdate(order.id);
+      if (current.id !== order.melhor_envio_order_id) await saveShippingOrder(order.id, { melhor_envio_order_id: current.id });
+      // Mesma regra do webhook e da sincronização a cada 30 min: código, "Enviado", "Entregue" e avisos.
+      await applyShipmentUpdate(order, { status: current.status, tracking: row?.tracking || row?.melhorenvio_tracking || null });
+      if (order.melhor_envio_operation_id && ["paid", "released", "generated", "posted", "received", "delivered"].includes(current.status)) await releaseShipping(order.id, order.melhor_envio_operation_id);
       updated += 1;
     }
     return { updated };

@@ -72,3 +72,40 @@ export function shippingStage(order: {
   if (order.melhor_envio_order_id || order.shipping_tracking?.trim()) return null;
   return "contract";
 }
+
+
+/* ------------------------ Rastreio: envio → pedido ------------------------ */
+
+/** Status do pedido que ainda podem virar "Enviado". */
+const SHIPPABLE_ORDER_STATUSES = ["paid", "preparing", "processing", "ready_to_ship"];
+/** Status do Melhor Envio que significam que a transportadora já recebeu o pacote. */
+const POSTED_STATUSES = ["posted", "received"];
+const FINAL_ORDER_STATUSES = ["cancelled", "canceled", "refunded", "delivered", "completed"];
+
+export type ShipmentSnapshot = { status: string; tracking: string | null };
+
+/**
+ * O que muda no pedido com a situação do envio no Melhor Envio. Mesma regra para o webhook, o botão "Atualizar
+ * rastreio" e a sincronização a cada 30 min.
+ */
+export function orderPatchFromShipment(
+  order: { status: string | null; melhor_envio_status: string | null; shipping_tracking: string | null },
+  shipment: ShipmentSnapshot,
+): {
+  patch: { melhor_envio_status?: string; shipping_tracking?: string; status?: string };
+  becameShipped: boolean;
+  becameDelivered: boolean;
+  newTracking: boolean;
+} {
+  const patch: { melhor_envio_status?: string; shipping_tracking?: string; status?: string } = {};
+  if (shipment.status && shipment.status !== order.melhor_envio_status) patch.melhor_envio_status = shipment.status;
+  const tracking = shipment.tracking?.trim() || null;
+  const newTracking = !!tracking && tracking !== (order.shipping_tracking ?? "").trim();
+  if (newTracking) patch.shipping_tracking = tracking!;
+  const status = order.status ?? "";
+  const becameShipped = POSTED_STATUSES.includes(shipment.status) && SHIPPABLE_ORDER_STATUSES.includes(status);
+  const becameDelivered = shipment.status === "delivered" && !FINAL_ORDER_STATUSES.includes(status);
+  if (becameShipped) patch.status = "shipped";
+  if (becameDelivered) patch.status = "delivered";
+  return { patch, becameShipped, becameDelivered, newTracking };
+}

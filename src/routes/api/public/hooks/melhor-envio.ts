@@ -39,37 +39,20 @@ export const Route = createFileRoute("/api/public/hooks/melhor-envio")({
             // before privileged writes (also rejects unknown/unrelated shipments).
             const { data: order } = await supabaseAdmin.from("store_orders").select("id,melhor_envio_env").or(`melhor_envio_order_id.eq.${meId},melhor_envio_cart_id.eq.${meId}`).maybeSingle();
             if (!order) continue;
-            const { meRequest, loadShippingSettings } = await import("@/lib/store/shipping-admin.server");
+            const { meRequest, loadShippingSettings, loadShippingOrders } = await import("@/lib/store/shipping-admin.server");
             const settings = await loadShippingSettings();
             const verified = z.object({ id: z.string().uuid(), status: z.string(), tracking: z.string().nullish(), melhorenvio_tracking: z.string().nullish() }).parse(await meRequest(`/me/orders/${meId}`, order.melhor_envio_env || settings.env));
             if (verified.id !== meId) continue;
 
             const tracking = verified.tracking ?? verified.melhorenvio_tracking ?? null;
-            const patch: {
-              melhor_envio_status: string | null;
-              melhor_envio_data: Json;
-              melhor_envio_synced_at: string;
-              shipping_tracking?: string;
-              status?: string;
-            } = {
-              melhor_envio_status: verified.status,
-              melhor_envio_data: verified as Json,
-              melhor_envio_synced_at: new Date().toISOString(),
-            };
-            if (tracking) patch.shipping_tracking = tracking;
-            if (verified.status === "posted") patch.status = "shipped";
-            if (verified.status === "delivered") patch.status = "delivered";
-
-            const { error, count } = await supabaseAdmin
+            await supabaseAdmin
               .from("store_orders")
-              .update(patch, { count: "exact" })
-              .or(`melhor_envio_order_id.eq.${meId},melhor_envio_cart_id.eq.${meId}`);
-            if (!error && count) {
-              updated += count;
-              // Enviado/entregue: avisa o cliente no WhatsApp (com o código de rastreio).
-              const { notifyShipmentUpdate } = await import("@/lib/store/whatsapp.server");
-              await notifyShipmentUpdate(order.id);
-            }
+              .update({ melhor_envio_data: verified as Json })
+              .eq("id", order.id);
+            // Mesma regra da sincronização a cada 30 min: código, "Enviado", "Entregue" e avisos ao cliente.
+            const [full] = await loadShippingOrders([order.id]);
+            const { applyShipmentUpdate } = await import("@/lib/store/shipping-sync.server");
+            if (full && (await applyShipmentUpdate(full, { status: verified.status, tracking }))) updated += 1;
           }
 
           console.log("[melhor-envio-webhook] processed", { updated, events: events.length });

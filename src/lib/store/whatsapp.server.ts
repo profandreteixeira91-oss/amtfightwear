@@ -19,6 +19,7 @@ type OrderRow = {
   customer_name: string | null;
   customer_phone: string | null;
   shipping_tracking: string | null;
+  melhor_envio_service_name: string | null;
   total: number;
   payment_method: string | null;
   whatsapp_notified: Record<string, string> | null;
@@ -32,12 +33,32 @@ const firstName = (order: OrderRow) => (order.customer_name ?? "").trim().split(
 export const trackingUrl = (code: string) => `https://www.melhorrastreio.com.br/app/${encodeURIComponent(code)}`;
 const trackingKey = (code: string) => `tracking:${code}`;
 
+/** Nome da transportadora para o cliente ("Loggi Loggi Ponto" → "Loggi Ponto"). */
+export function carrierLabel(service: string | null | undefined): string | null {
+  const words = (service ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  if (words.length > 1 && words[0].toLowerCase() === words[1].toLowerCase()) words.shift();
+  return words.join(" ");
+}
+
+/** Código e passo a passo para o cliente acompanhar a entrega. */
 function trackingLines(code: string): string {
-  return `\nCódigo de rastreio: *${code}*\nAcompanhe em ${trackingUrl(code)}`;
+  return (
+    `\n\nCódigo de rastreio: *${code}*` +
+    `\n\nPara acompanhar a entrega:` +
+    `\n1. Toque no link: ${trackingUrl(code)}` +
+    `\n2. Ou abra o site ou o app da transportadora e informe o código acima.` +
+    `\n\nAs primeiras movimentações podem levar até 1 dia útil para aparecer depois da postagem.`
+  );
+}
+
+function shippedBy(order: OrderRow): string {
+  const carrier = carrierLabel(order.melhor_envio_service_name);
+  return carrier ? ` pela *${carrier}*` : "";
 }
 
 function buildTrackingMessage(order: OrderRow, code: string): string {
-  return `Olá, ${firstName(order)}! 📦\n\nSeu pedido *${order.order_number}* está a caminho.${trackingLines(code)}\n\nAMT Fight Wear`;
+  return `Olá, ${firstName(order)}! 📦\n\nSeu pedido *${order.order_number}* está a caminho${shippedBy(order)}.${trackingLines(code)}\n\nAMT Fight Wear`;
 }
 
 function buildCustomerMessage(event: StatusEvent, order: OrderRow): string {
@@ -52,8 +73,10 @@ function buildCustomerMessage(event: StatusEvent, order: OrderRow): string {
       return `Olá, ${first}! 📦\n\nSeu pedido *${num}* está *pronto* e será despachado em breve.\nAssim que for postado, você recebe o código de rastreio por aqui.\n\nAMT Fight Wear`;
     case "shipped": {
       const track = order.shipping_tracking?.trim();
-      const trackLine = track ? trackingLines(track) : "";
-      return `Olá, ${first}! 🚚\n\nSeu pedido *${num}* foi *enviado*!${trackLine}\n\nAMT Fight Wear`;
+      const trackLine = track
+        ? trackingLines(track)
+        : "\n\nAssim que a transportadora liberar o código de rastreio, enviamos por aqui.";
+      return `Olá, ${first}! 🚚\n\nSeu pedido *${num}* foi *enviado*${shippedBy(order)}!${trackLine}\n\nAMT Fight Wear`;
     }
     case "delivered":
       return `Olá, ${first}! ✅\n\nSeu pedido *${num}* foi *entregue*.\nEsperamos que aproveite muito — se puder, conte pra gente sua experiência respondendo esta mensagem.\n\nAMT Fight Wear`;
@@ -64,7 +87,7 @@ async function fetchOrder(orderId: string): Promise<OrderRow | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("store_orders")
-    .select("id, order_number, status, customer_name, customer_phone, shipping_tracking, total, payment_method, whatsapp_notified")
+    .select("id, order_number, status, customer_name, customer_phone, shipping_tracking, melhor_envio_service_name, total, payment_method, whatsapp_notified")
     .eq("id", orderId)
     .maybeSingle();
   return (data as OrderRow | null) ?? null;
