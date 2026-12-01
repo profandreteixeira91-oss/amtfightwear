@@ -10,7 +10,7 @@
  */
 import { evolutionConfig, normalizeWhatsAppNumber, sendWhatsAppText } from "@/lib/whatsapp/evolution.server";
 
-type StatusEvent = "paid" | "processing" | "shipped" | "delivered";
+type StatusEvent = "paid" | "processing" | "ready_to_ship" | "shipped" | "delivered";
 
 type OrderRow = {
   id: string;
@@ -48,6 +48,8 @@ function buildCustomerMessage(event: StatusEvent, order: OrderRow): string {
       return `Olá, ${first}! 🎉\n\nRecebemos a confirmação do seu pagamento do pedido *${num}*.\nJá iniciamos a preparação — em breve enviamos novidades por aqui.\n\nAMT Fight Wear`;
     case "processing":
       return `Olá, ${first}! 🧵\n\nSeu pedido *${num}* entrou em *produção*.\nAssim que for despachado, você recebe o código de rastreio por aqui.\n\nAMT Fight Wear`;
+    case "ready_to_ship":
+      return `Olá, ${first}! 📦\n\nSeu pedido *${num}* está *pronto* e será despachado em breve.\nAssim que for postado, você recebe o código de rastreio por aqui.\n\nAMT Fight Wear`;
     case "shipped": {
       const track = order.shipping_tracking?.trim();
       const trackLine = track ? trackingLines(track) : "";
@@ -156,6 +158,7 @@ export function trackingNotifiedAt(notified: unknown, code: string | null | unde
 export function eventFromStatusTransition(newStatus: string, newPaymentStatus?: string | null): StatusEvent | null {
   if (newPaymentStatus === "paid" || newStatus === "paid") return "paid";
   if (newStatus === "processing") return "processing";
+  if (newStatus === "ready_to_ship") return "ready_to_ship";
   if (newStatus === "shipped") return "shipped";
   if (newStatus === "delivered") return "delivered";
   return null;

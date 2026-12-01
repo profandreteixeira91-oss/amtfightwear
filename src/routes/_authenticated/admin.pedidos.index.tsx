@@ -9,6 +9,7 @@ import {
 } from "@/lib/store/store.functions";
 
 import { adminMelhorEnvioBalance } from "@/lib/store/shipping.functions";
+import { READY_TO_SHIP, summarizeAutoShip, useAutoShip, type AutoShipToastResult } from "@/lib/store/use-auto-ship";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { OrderShippingPanel } from "@/components/store/OrderShippingPanel";
@@ -94,7 +95,7 @@ import { NfeDocButtons, useDocInvoices } from "@/components/store/NfeDocButtons"
 const TABS = [
   { key: "todos", label: "Todos", statuses: null },
   { key: "pagamento", label: "Aguardando pagamento", statuses: ["pending_payment", "pending"] },
-  { key: "enviar", label: "A preparar/enviar", statuses: ["paid", "preparing"] },
+  { key: "enviar", label: "A preparar/enviar", statuses: ["paid", "preparing", "ready_to_ship"] },
   { key: "producao", label: "Em produção", statuses: ["processing"] },
   { key: "enviados", label: "Enviados", statuses: ["shipped"] },
   { key: "entregues", label: "Entregues", statuses: ["delivered"] },
@@ -170,6 +171,7 @@ function AdminOrdersPage() {
   const list = useServerFn(adminListOrders);
   const countFn = useServerFn(adminCountOrdersByStatus);
   const update = useServerFn(adminUpdateOrderStatus);
+  const autoShip = useAutoShip();
   const del = useServerFn(adminDeleteStoreOrder);
   const archiveFn = useServerFn(adminArchiveOrders);
   const isArchivedTab = tab === "arquivados";
@@ -246,6 +248,7 @@ function AdminOrdersPage() {
     try {
       await update({ data: { id, status } });
       toast.success("Status atualizado");
+      if (status === READY_TO_SHIP) await autoShip(id);
       refreshOrders();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro");
@@ -293,7 +296,9 @@ function AdminOrdersPage() {
     const ok = await confirmBulk({
       title: `Mudar ${ids.length} pedido(s) para "${label}"?`,
       description:
-        "O cliente de cada pedido recebe o aviso dessa mudança no WhatsApp e nas notificações (pago, produção, enviado, entregue).",
+        status === READY_TO_SHIP
+          ? "O cliente de cada pedido recebe o aviso no WhatsApp. Para os pedidos com frete escolhido, a etiqueta é comprada com o saldo do Melhor Envio."
+          : "O cliente de cada pedido recebe o aviso dessa mudança no WhatsApp e nas notificações (pago, produção, enviado, entregue).",
       confirmLabel: "Mudar status",
     });
     if (!ok) return;
@@ -301,9 +306,11 @@ function AdminOrdersPage() {
     const failed: string[] = [];
     setBulkProgress({ done: 0, total: ids.length });
     // Um de cada vez: cada mudança registra o histórico e envia os avisos do pedido.
+    const shipped: AutoShipToastResult[] = [];
     for (const id of ids) {
       try {
         await update({ data: { id, status } });
+        if (status === READY_TO_SHIP) shipped.push(await autoShip(id, { quiet: true }));
       } catch (e) {
         failed.push(`${visible.find((o) => o.id === id)?.order_number ?? id}: ${e instanceof Error ? e.message : "erro"}`);
       }
@@ -316,6 +323,7 @@ function AdminOrdersPage() {
     const okCount = ids.length - failed.length;
     if (okCount) toast.success(`${okCount} pedido(s) agora estão "${label}"`);
     if (failed.length) toast.error(`Não atualizados: ${failed.slice(0, 3).join(" · ")}${failed.length > 3 ? "…" : ""}`);
+    if (shipped.length) summarizeAutoShip(shipped);
   };
 
   const bulkArchive = async (toArchive: boolean) => {

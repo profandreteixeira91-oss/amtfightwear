@@ -3,6 +3,7 @@ export const orderStatusLabel: Record<string, string> = {
   paid: "Pago",
   preparing: "Em preparação",
   processing: "Em produção",
+  ready_to_ship: "Pronto para envio",
   shipped: "Enviado",
   delivered: "Entregue",
   cancelled: "Cancelado",
@@ -37,6 +38,8 @@ export const orderStatusBadgeClass = (status: string | null | undefined) => {
     case "preparing":
     case "processing":
       return "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300";
+    case "ready_to_ship":
+      return "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300";
     case "shipped":
       return "bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-300";
     case "cancelled":
@@ -77,6 +80,7 @@ export const orderStatusOptions: { value: string; label: string }[] = [
   { value: "paid", label: "Pago" },
   { value: "preparing", label: "Em preparação" },
   { value: "processing", label: "Em produção" },
+  { value: "ready_to_ship", label: "Pronto para envio" },
   { value: "shipped", label: "Enviado" },
   { value: "delivered", label: "Entregue" },
   { value: "completed", label: "Finalizado" },

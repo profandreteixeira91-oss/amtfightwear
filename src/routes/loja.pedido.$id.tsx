@@ -64,7 +64,7 @@ function stepIndex(status: string | null | undefined) {
   const s = String(status || "").toLowerCase();
   if (["delivered", "completed"].includes(s)) return 3;
   if (s === "shipped") return 2;
-  if (["preparing", "processing", "paid"].includes(s)) return 1;
+  if (["preparing", "processing", "ready_to_ship", "paid"].includes(s)) return 1;
   return 0;
 }
 

@@ -10,6 +10,7 @@ import {
   adminUpdateOrderFields,
 } from "@/lib/store/order-detail.functions";
 import { adminUpdateOrderStatus } from "@/lib/store/store.functions";
+import { READY_TO_SHIP, useAutoShip } from "@/lib/store/use-auto-ship";
 import { adminSendTrackingWhatsApp } from "@/lib/store/whatsapp-admin.functions";
 import { PageShell } from "@/components/common/PageShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,6 +86,7 @@ function AdminOrderDetailPage() {
   const { orderId } = Route.useParams();
   const getFn = useServerFn(adminGetOrderDetail);
   const statusFn = useServerFn(adminUpdateOrderStatus);
+  const autoShip = useAutoShip();
   const noteFn = useServerFn(adminAddOrderNote);
   const fieldsFn = useServerFn(adminUpdateOrderFields);
   const trackingFn = useServerFn(adminSendTrackingWhatsApp);
@@ -183,6 +185,8 @@ function AdminOrderDetailPage() {
     run("status", async () => {
       await statusFn({ data: { id: orderId, status, ...(payment_status ? { payment_status } : {}) } });
       toast.success("Status atualizado");
+      // Pronto para envio: compra a etiqueta do frete escolhido com o saldo do Melhor Envio.
+      if (status === READY_TO_SHIP) await autoShip(orderId);
       await refetch();
     });
 

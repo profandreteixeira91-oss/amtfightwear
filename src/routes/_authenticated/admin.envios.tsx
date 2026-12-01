@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ExternalLink, Loader2, Printer, RefreshCw, ShoppingCart, Truck, Wallet } from "lucide-react";
+import { ExternalLink, Loader2, PackageCheck, Printer, RefreshCw, ShoppingCart, Truck, Wallet } from "lucide-react";
 import { PageShell } from "@/components/common/PageShell";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import { OrderShippingPanel } from "@/components/store/OrderShippingPanel";
@@ -37,6 +37,9 @@ import {
   type ShippingStage,
 } from "@/lib/store/shipping-flow";
 import { formatBRL } from "@/lib/store/cart-store";
+import { orderStatusLabel } from "@/lib/store/order-status";
+import { adminUpdateOrderStatus } from "@/lib/store/store.functions";
+import { READY_TO_SHIP, summarizeAutoShip, useAutoShip, type AutoShipToastResult } from "@/lib/store/use-auto-ship";
 
 export const Route = createFileRoute("/_authenticated/admin/envios")({
   head: () => ({ meta: [{ title: "Envios — AMT Fight Wear" }] }),
@@ -50,7 +53,7 @@ const SYNC_BATCH = 5;
 
 const STAGE_HELP: Record<ShippingStage, string> = {
   contract:
-    "Pedidos pagos sem frete contratado. Abra o pedido para escolher o frete, revisar o destinatário e a embalagem e colocar no carrinho.",
+    "Pedidos pagos sem frete contratado. Marque \"Pronto para envio\" quando o pacote estiver pronto: com frete escolhido no checkout, a etiqueta é comprada sozinha. Sem frete escolhido, abra o pedido e contrate.",
   cart: "Envios no carrinho do Melhor Envio, ainda sem pagamento. Selecione e compre as etiquetas de uma vez com o saldo da carteira.",
   print: "Etiquetas pagas que ainda não foram impressas. Selecione e gere um link com todas para imprimir.",
   post: "Etiquetas impressas esperando a postagem ou a coleta. Dá para imprimir de novo e atualizar o rastreio.",
@@ -70,6 +73,8 @@ function ShippingQueuePage() {
   const checkout = useServerFn(adminMelhorEnvioCheckout);
   const generate = useServerFn(adminMelhorEnvioGenerate);
   const sync = useServerFn(adminMelhorEnvioSyncTracking);
+  const updateStatus = useServerFn(adminUpdateOrderStatus);
+  const autoShip = useAutoShip();
   const [confirm, confirmDialog] = useConfirm();
 
   const queue = useQuery({
@@ -214,6 +219,38 @@ function ShippingQueuePage() {
     await refresh();
   };
 
+  /** Marca "Pronto para envio" (o cliente é avisado) e compra a etiqueta dos que têm frete escolhido. */
+  const markReady = async () => {
+    const list = selectedRows.filter((r) => r.status !== READY_TO_SHIP);
+    const already = selectedRows.filter((r) => r.status === READY_TO_SHIP);
+    if (!selectedRows.length) return;
+    const ok = await confirm({
+      title: `Marcar ${selectedRows.length} pedido(s) como Pronto para envio?`,
+      description:
+        "O cliente recebe o aviso no WhatsApp. Para os pedidos com frete escolhido no checkout, a etiqueta é comprada com o saldo do Melhor Envio e gerada para imprimir.",
+      confirmLabel: "Marcar e comprar",
+    });
+    if (!ok) return;
+    const results: AutoShipToastResult[] = [];
+    const failed: string[] = [];
+    const all = [...list, ...already];
+    setProgress({ label: "Marcando e comprando etiquetas", done: 0, total: all.length });
+    for (const [index, row] of all.entries()) {
+      try {
+        if (row.status !== READY_TO_SHIP) await updateStatus({ data: { id: row.id, status: READY_TO_SHIP } });
+        results.push(await autoShip(row.id, { quiet: true }));
+      } catch (e) {
+        failed.push(`${row.order_number}: ${errorText(e)}`);
+      }
+      setProgress({ label: "Marcando e comprando etiquetas", done: index + 1, total: all.length });
+    }
+    setProgress(null);
+    setSelected(new Set());
+    summarizeAutoShip(results);
+    if (failed.length) toast.error(`Não marcados: ${failed.slice(0, 2).join(" · ")}`);
+    await refresh();
+  };
+
   const busy = progress !== null;
 
   return (
@@ -254,7 +291,7 @@ function ShippingQueuePage() {
 
       <p className="-mt-2 text-sm text-muted-foreground">{STAGE_HELP[stage]}</p>
 
-      {stage !== "contract" && selectedRows.length > 0 ? (
+      {selectedRows.length > 0 ? (
         <Card className="border-primary/30 bg-primary/5">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
             <div className="text-sm">
@@ -268,6 +305,11 @@ function ShippingQueuePage() {
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
+              {stage === "contract" ? (
+                <Button size="sm" disabled={busy} onClick={() => void markReady()}>
+                  <PackageCheck className="mr-1 h-4 w-4" /> Pronto para envio
+                </Button>
+              ) : null}
               {stage === "cart" ? (
                 <>
                   {shortfall > 0 ? (
@@ -331,15 +373,13 @@ function ShippingQueuePage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    {stage !== "contract" ? (
-                      <TableHead className="w-10">
-                        <Checkbox
-                          checked={allSelected ? true : selectedRows.length > 0 ? "indeterminate" : false}
-                          onCheckedChange={(v) => setSelected(v ? new Set(visible.map((r) => r.id)) : new Set())}
-                          aria-label="Selecionar todos desta etapa"
-                        />
-                      </TableHead>
-                    ) : null}
+                    <TableHead className="w-10">
+                      <Checkbox
+                        checked={allSelected ? true : selectedRows.length > 0 ? "indeterminate" : false}
+                        onCheckedChange={(v) => setSelected(v ? new Set(visible.map((r) => r.id)) : new Set())}
+                        aria-label="Selecionar todos desta etapa"
+                      />
+                    </TableHead>
                     <TableHead>Pedido</TableHead>
                     <TableHead>Cliente</TableHead>
                     <TableHead>Destino</TableHead>
@@ -351,15 +391,13 @@ function ShippingQueuePage() {
                 <TableBody>
                   {visible.map((r) => (
                     <TableRow key={r.id} data-state={selected.has(r.id) ? "selected" : undefined}>
-                      {stage !== "contract" ? (
-                        <TableCell>
-                          <Checkbox
-                            checked={selected.has(r.id)}
-                            onCheckedChange={(v) => toggle(r.id, v === true)}
-                            aria-label={`Selecionar pedido ${r.order_number}`}
-                          />
-                        </TableCell>
-                      ) : null}
+                      <TableCell>
+                        <Checkbox
+                          checked={selected.has(r.id)}
+                          onCheckedChange={(v) => toggle(r.id, v === true)}
+                          aria-label={`Selecionar pedido ${r.order_number}`}
+                        />
+                      </TableCell>
                       <TableCell className="whitespace-nowrap">
                         <Link
                           to="/admin/pedidos/$orderId"
@@ -370,6 +408,11 @@ function ShippingQueuePage() {
                         </Link>
                         {r.origin === "quote" ? (
                           <div className="text-[11px] text-muted-foreground">Orçamento {r.quote_number ?? ""}</div>
+                        ) : null}
+                        {r.status === READY_TO_SHIP && stage !== "transit" ? (
+                          <Badge variant="outline" className="mt-0.5 border-violet-300 text-[10px] text-violet-700">
+                            Pronto para envio
+                          </Badge>
                         ) : null}
                       </TableCell>
                       <TableCell className="max-w-[220px] truncate">{r.customer_name}</TableCell>
@@ -394,7 +437,7 @@ function ShippingQueuePage() {
                         ) : stage === "print" ? (
                           <span className="text-xs">{shippingStatusLabel(r.me_status)}</span>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Pago</span>
+                          <span className="text-xs text-muted-foreground">{orderStatusLabel[r.status] ?? r.status}</span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">

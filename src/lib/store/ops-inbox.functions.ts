@@ -62,7 +62,7 @@ export const adminGetOpsInbox = createServerFn({ method: "GET" })
     ] = await Promise.all([
       // pedido de orçamento aprovado já conta como "orçamento aprovado" abaixo
       count(orders().eq("status", "pending_payment").is("metadata->>quote_id", null).gte("created_at", pendingSince)),
-      count(orders().in("status", ["paid", "preparing"])),
+      count(orders().in("status", ["paid", "preparing", "ready_to_ship"])),
       count(orders().eq("status", "processing")),
       count(quotes().eq("status", "sent")),
       count(quotes().eq("status", "approved")),

@@ -52,7 +52,7 @@ export const SHIPPING_STAGE_LABEL: Record<ShippingStage, string> = {
   transit: "Em trânsito",
 };
 
-const OPEN_ORDER_STATUSES = ["paid", "preparing", "processing"];
+const OPEN_ORDER_STATUSES = ["paid", "preparing", "processing", "ready_to_ship"];
 
 /** Em que etapa do envio o pedido está (null: fora da fila, como entregue, cancelado ou ainda sem pagamento). */
 export function shippingStage(order: {

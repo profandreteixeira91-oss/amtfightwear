@@ -523,7 +523,7 @@ export const adminShippingQueue = createServerFn({ method: "GET" })
     const { normalizeRecipient } = await import("./shipping-preflight");
     const db = await shippingDb();
     const [{ data, error }, settings] = await Promise.all([
-      db.from("store_orders").select("*").is("archived_at", null).in("status", ["paid", "preparing", "processing", "shipped"]).order("created_at", { ascending: true }).limit(300),
+      db.from("store_orders").select("*").is("archived_at", null).in("status", ["paid", "preparing", "processing", "ready_to_ship", "shipped"]).order("created_at", { ascending: true }).limit(300),
       loadShippingSettings(),
     ]);
     if (error) throw new Error(error.message);
@@ -570,3 +570,50 @@ export const adminShippingQueue = createServerFn({ method: "GET" })
   });
 
 export type ShippingQueueRow = Awaited<ReturnType<typeof adminShippingQueue>>[number];
+
+
+/**
+ * Compra automática da etiqueta, chamada logo depois que o pedido é marcado "Pronto para envio" (no pedido, na
+ * lista ou na fila de envios). Registra o resultado no histórico do pedido e avisa no app do admin quando a
+ * etiqueta não foi comprada.
+ */
+export const adminAutoShipOrder = createServerFn({ method: "POST" })
+  .middleware([requireStoreOwner])
+  .validator((i: z.infer<typeof OrderIdInput>) => OrderIdInput.parse(i))
+  .handler(async ({ data, context }) => {
+    const { loadShippingOrders, autoShipReadyOrder } = await import("./shipping-admin.server");
+    const [order] = await loadShippingOrders([data.order_id]);
+    if (!order) throw new Error("Pedido não encontrado.");
+    if (order.status !== "ready_to_ship") return { outcome: "skipped" as const, message: "O pedido não está Pronto para envio." };
+    let result: import("./shipping-admin.server").AutoShipResult;
+    try {
+      result = await autoShipReadyOrder(order.id);
+    } catch (e) {
+      result = { outcome: "needs_choice", message: `Etiqueta não comprada: ${e instanceof Error ? e.message : "erro no Melhor Envio"}` };
+    }
+    try {
+      const { logOrderEvent } = await import("@/lib/store/order-events.server");
+      await logOrderEvent({
+        order_id: order.id,
+        event: "auto_shipping",
+        message: result.message,
+        metadata: { outcome: result.outcome },
+        actor_user_id: context.userId,
+        actor_email: (context.claims?.email as string | undefined) ?? null,
+      });
+    } catch (err) {
+      console.error("[order-events] auto_shipping log failed", err);
+    }
+    if (result.outcome === "needs_choice" || result.outcome === "in_cart") {
+      try {
+        const { sendPushToAmtAdmins } = await import("@/lib/push/admin-push.server");
+        await sendPushToAmtAdmins(
+          { title: `Etiqueta não comprada — ${order.order_number}`, body: result.message, url: "/admin/envios", tag: `auto-ship-${order.id}` },
+          "store_order.shipping",
+        );
+      } catch (err) {
+        console.warn("[envio] push da compra automática falhou", err);
+      }
+    }
+    return result;
+  });

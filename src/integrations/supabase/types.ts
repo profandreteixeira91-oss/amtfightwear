@@ -13768,6 +13768,7 @@ export type Database = {
           env: string
           id: string
           origin_zip: string
+          posting_agencies: Json
           sender_address_id: number | null
           singleton: boolean
           updated_at: string
@@ -13782,6 +13783,7 @@ export type Database = {
           env?: string
           id?: string
           origin_zip?: string
+          posting_agencies?: Json
           sender_address_id?: number | null
           singleton?: boolean
           updated_at?: string
@@ -13796,6 +13798,7 @@ export type Database = {
           env?: string
           id?: string
           origin_zip?: string
+          posting_agencies?: Json
           sender_address_id?: number | null
           singleton?: boolean
           updated_at?: string

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
@@ -42,6 +42,11 @@ function PreparationForm({ orderId, selection, onClose, onChange }: { orderId: s
   const [updatedQuote, setUpdatedQuote] = useState<{ price: number; delivery_time: number | null } | null>(null);
   const [quoteInvalid, setQuoteInvalid] = useState(false);
   const [agency, setAgency] = useState<string>("");
+  // Agência lembrada para esta transportadora (a última escolhida) já vem selecionada.
+  const rememberedAgency = query.data?.remembered_agency_id;
+  useEffect(() => {
+    if (rememberedAgency) setAgency((current) => current || String(rememberedAgency));
+  }, [rememberedAgency]);
   const [busy, setBusy] = useState(false);
   const recipient = draft ?? query.data?.recipient;
   const run = async (action: () => Promise<void>): Promise<void> => {

@@ -205,6 +205,8 @@ export async function addShippingToCart(order: ShippingOrder, service: { service
   }
   await saveShippingOrder(order.id, { melhor_envio_cart_id: response.id, melhor_envio_protocol: response.protocol || null, melhor_envio_service_id: service.service_id, melhor_envio_service_name: service.service_name || null, melhor_envio_status: "in_cart", melhor_envio_env: settings.env });
   await releaseShipping(order.id, claim);
+  const agency = service.agency_id ? preparation.agencies.find((a) => a.id === service.agency_id) : undefined;
+  if (agency) await rememberAgency(preparation.service.company.id, agency).catch((e) => console.warn("[envio] agência não lembrada", e));
   return { cart_id: response.id, protocol: response.protocol || null };
 }
 
@@ -309,6 +311,72 @@ async function servicePreparation(id: number, from: Record<string, string>, env:
   return { service, required, agencies };
 }
 
+/* ------------------------- Agência lembrada ------------------------- */
+
+const RememberedAgencies = z.record(z.string(), z.object({ id: z.number(), label: z.string() }));
+
+/** Agência lembrada para a transportadora, se ela ainda atende o serviço. */
+function rememberedAgency(raw: unknown, companyId: number, agencies: PostingAgency[]): PostingAgency | null {
+  const parsed = RememberedAgencies.safeParse(raw);
+  const saved = parsed.success ? parsed.data[String(companyId)] : undefined;
+  return saved ? (agencies.find((a) => a.id === saved.id) ?? null) : null;
+}
+
+/** Guarda a última agência escolhida para a transportadora (usada na compra automática). */
+async function rememberAgency(companyId: number, agency: PostingAgency): Promise<void> {
+  const settings = await loadShippingSettings();
+  const parsed = RememberedAgencies.safeParse(settings.posting_agencies);
+  const current = parsed.success ? parsed.data : {};
+  if (current[String(companyId)]?.id === agency.id) return;
+  const db = await shippingDb();
+  const { error } = await db.from("store_shipping_settings").update({ posting_agencies: { ...current, [String(companyId)]: agency } }).eq("singleton", true);
+  if (error) throw new Error(error.message);
+}
+
+/* ---------------------- Compra automática da etiqueta ---------------------- */
+
+export type AutoShipOutcome = "printed" | "bought" | "in_cart" | "needs_choice" | "skipped";
+export type AutoShipResult = { outcome: AutoShipOutcome; message: string };
+
+/**
+ * Pedido marcado "Pronto para envio": contrata o frete escolhido no checkout, compra a etiqueta com o saldo da
+ * carteira e gera a etiqueta para imprimir. Só age com tudo definido (frete escolhido, dados conferidos e, se o
+ * serviço exigir, a agência lembrada para a transportadora); senão devolve o que falta e o pedido fica na fila
+ * de envios. Pedido sem frete escolhido (como os de orçamento) nunca tem o frete escolhido aqui.
+ */
+export async function autoShipReadyOrder(orderId: string): Promise<AutoShipResult> {
+  let [order] = await loadShippingOrders([orderId]);
+  if (isShippingPaid(order.melhor_envio_status)) return { outcome: "skipped", message: "A etiqueta deste pedido já foi comprada." };
+  if (!order.melhor_envio_cart_id) {
+    if (order.melhor_envio_order_id || order.shipping_tracking?.trim()) return { outcome: "skipped", message: "Este pedido já tem envio registrado." };
+    const serviceId = order.melhor_envio_service_id;
+    if (!serviceId) return { outcome: "needs_choice", message: "Pedido sem frete escolhido: contrate o frete na fila de envios." };
+    const prep = await prepareShipping(order, serviceId);
+    if (prep.issues.length) return { outcome: "needs_choice", message: `Confira o envio: ${prep.issues.join(" ")}` };
+    if (prep.agency_required && !prep.remembered_agency_id) {
+      return { outcome: "needs_choice", message: "Este frete exige agência de postagem: contrate pela fila de envios e escolha a agência (ela fica lembrada para os próximos)." };
+    }
+    await addShippingToCart(order, {
+      service_id: serviceId,
+      service_name: order.melhor_envio_service_name || order.shipping_method || undefined,
+      ...(prep.remembered_agency_id ? { agency_id: prep.remembered_agency_id } : {}),
+    });
+    [order] = await loadShippingOrders([orderId]);
+  }
+  try {
+    await checkoutShipping(order);
+  } catch (error) {
+    return { outcome: "in_cart", message: `Frete no carrinho, etiqueta não comprada: ${error instanceof Error ? error.message : "erro no Melhor Envio"}` };
+  }
+  [order] = await loadShippingOrders([orderId]);
+  try {
+    await printShipping([order]);
+    return { outcome: "printed", message: "Etiqueta comprada e pronta para imprimir." };
+  } catch {
+    return { outcome: "bought", message: "Etiqueta comprada. Ela fica pronta para imprimir em instantes, na fila de envios." };
+  }
+}
+
 export async function prepareShipping(order: ShippingOrder, serviceId: number) {
   const settings = await loadShippingSettings();
   const recipient = normalizeRecipient(order);
@@ -339,5 +407,6 @@ export async function prepareShipping(order: ShippingOrder, serviceId: number) {
     issues.push(...packageIssues(preparation.service, volumes, items.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0)));
   } catch (error) { issues.push(error instanceof Error ? error.message : "Não foi possível validar o remetente e a transportadora."); }
   const nfe = await authorizedNfe(order).catch(() => null);
-  return { recipient, volumes, issues, agency_required: preparation?.required ?? false, agencies: preparation?.agencies ?? [], nfe };
+  const remembered = preparation?.required ? rememberedAgency(settings.posting_agencies, preparation.service.company.id, preparation.agencies) : null;
+  return { recipient, volumes, issues, agency_required: preparation?.required ?? false, agencies: preparation?.agencies ?? [], remembered_agency_id: remembered?.id ?? null, nfe };
 }

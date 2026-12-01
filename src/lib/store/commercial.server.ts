@@ -224,7 +224,7 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
           : null,
         amount: order ? Number(order.total ?? 0) : null,
       });
-    } else if (g.open === 0 && order && ["paid", "preparing", "processing"].includes(order.status)) {
+    } else if (g.open === 0 && order && ["paid", "preparing", "processing", "ready_to_ship"].includes(order.status)) {
       const balanceDue = quote?.status === "paid_50";
       tasks.push({
         id: `pronto_envio:${order.id}`,
@@ -406,7 +406,7 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
     .eq("archived", false)
     .order("last_message_at", { ascending: false })
     .limit(500);
-  const ACTIVE_ORDER = ["paid", "preparing", "processing", "shipped"];
+  const ACTIVE_ORDER = ["paid", "preparing", "processing", "ready_to_ship", "shipped"];
   const activeOrderCustomers = new Set(orders.filter((o) => ACTIVE_ORDER.includes(o.status) && o.customer_id).map((o) => o.customer_id as string));
   const chatByPhone = new Map<string, string>();
   for (const c of chats ?? []) {

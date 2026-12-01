@@ -2,6 +2,7 @@
 export type AdminNotificationEvent =
   | "store_order.new"
   | "store_order.paid"
+  | "store_order.shipping"
   | "sales_message.new"
   | "profile.new";
 
@@ -23,6 +24,12 @@ export const ADMIN_NOTIFICATION_CATALOG: AdminNotificationDef[] = [
     event: "store_order.paid",
     label: "Pagamentos aprovados",
     description: "Quando o Pix, cartão ou boleto de um pedido é confirmado.",
+    group: "Loja",
+  },
+  {
+    event: "store_order.shipping",
+    label: "Etiquetas não compradas",
+    description: "Quando um pedido fica Pronto para envio e a etiqueta não é comprada sozinha (falta saldo, frete ou agência).",
     group: "Loja",
   },
   {

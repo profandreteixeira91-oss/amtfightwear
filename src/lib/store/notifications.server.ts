@@ -4,7 +4,7 @@
  * por (order_id, event) via índice único.
  */
 
-export type OrderNotifyEvent = "paid" | "processing" | "shipped" | "delivered" | "cancelled";
+export type OrderNotifyEvent = "paid" | "processing" | "ready_to_ship" | "shipped" | "delivered" | "cancelled";
 
 function buildContent(
   event: OrderNotifyEvent,
@@ -26,6 +26,11 @@ function buildContent(
       return {
         title: `Pedido ${num} em produção`,
         body: `Olá, ${first}! Seu pedido ${num} entrou em produção. Avisaremos aqui assim que for despachado.`,
+      };
+    case "ready_to_ship":
+      return {
+        title: `Pedido ${num} pronto para envio 📦`,
+        body: `Olá, ${first}! Seu pedido ${num} está pronto e será despachado em breve. Assim que for postado, você recebe o código de rastreio.`,
       };
     case "shipped": {
       const track = order.shipping_tracking?.trim();
@@ -82,6 +87,7 @@ export async function createOrderNotification(orderId: string, event: OrderNotif
 export function notifyEventFromStatus(newStatus: string, newPaymentStatus?: string | null): OrderNotifyEvent | null {
   if (newPaymentStatus === "paid" || newStatus === "paid") return "paid";
   if (newStatus === "processing" || newStatus === "preparing") return "processing";
+  if (newStatus === "ready_to_ship") return "ready_to_ship";
   if (newStatus === "shipped") return "shipped";
   if (newStatus === "delivered") return "delivered";
   if (newStatus === "cancelled") return "cancelled";
