@@ -10,6 +10,10 @@ import { nitro } from "nitro/vite";
 import { defineConfig, loadEnv } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
+// Identifica esta publicação. O mesmo valor vai para o navegador e para o servidor (/api/public/version):
+// uma aba aberta compara os dois e, se saiu versão nova, troca de página com carregamento completo.
+const APP_BUILD_ID = process.env.WORKERS_CI_COMMIT_SHA?.slice(0, 12) || Date.now().toString(36);
+
 export default defineConfig(({ command, mode }) => {
   // Existing VITE_* env injection for client code.
   const env = loadEnv(mode, process.cwd(), "VITE_");
@@ -38,12 +42,15 @@ export default defineConfig(({ command, mode }) => {
       ...(command === "build" ? [nitro({ defaultPreset: "cloudflare-module" })] : []),
       viteReact(),
     ],
-    define: Object.fromEntries(
-      Object.entries(env).map(([key, value]) => [
-        `import.meta.env.${key}`,
-        JSON.stringify(value),
-      ]),
-    ),
+    define: {
+      __APP_BUILD_ID__: JSON.stringify(command === "build" ? APP_BUILD_ID : "dev"),
+      ...Object.fromEntries(
+        Object.entries(env).map(([key, value]) => [
+          `import.meta.env.${key}`,
+          JSON.stringify(value),
+        ]),
+      ),
+    },
     css: { transformer: "lightningcss" },
     resolve: {
       alias: {

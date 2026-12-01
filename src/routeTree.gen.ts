@@ -111,6 +111,7 @@ import { Route as AuthenticatedStoreSizesRouteImport } from './routes/_authentic
 import { Route as AuthenticatedStoreWholesaleRouteImport } from './routes/_authenticated/store.wholesale'
 import { Route as ApiDesktopProductsRouteImport } from './routes/api/desktop/products'
 import { Route as ApiDesktopQuotesRouteImport } from './routes/api/desktop/quotes'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as LojaCategoriaSlugRouteImport } from './routes/loja.categoria.$slug'
 import { Route as LojaContaIndexRouteImport } from './routes/loja.conta.index'
 import { Route as LojaContaPedidosRouteImport } from './routes/loja.conta.pedidos'
@@ -762,6 +763,11 @@ const ApiDesktopQuotesRoute = ApiDesktopQuotesRouteImport.update({
   path: '/api/desktop/quotes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LojaCategoriaSlugRoute = LojaCategoriaSlugRouteImport.update({
   id: '/loja/categoria/$slug',
   path: '/loja/categoria/$slug',
@@ -1360,6 +1366,7 @@ export interface FileRoutesByFullPath {
   '/store/wholesale': typeof AuthenticatedStoreWholesaleRoute
   '/api/desktop/products': typeof ApiDesktopProductsRouteWithChildren
   '/api/desktop/quotes': typeof ApiDesktopQuotesRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/loja/categoria/$slug': typeof LojaCategoriaSlugRoute
   '/loja/conta/pedidos': typeof LojaContaPedidosRoute
   '/loja/custom-shop/$': typeof LojaCustomShopSplatRoute
@@ -1541,6 +1548,7 @@ export interface FileRoutesByTo {
   '/store/wholesale': typeof AuthenticatedStoreWholesaleRoute
   '/api/desktop/products': typeof ApiDesktopProductsRouteWithChildren
   '/api/desktop/quotes': typeof ApiDesktopQuotesRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/loja/categoria/$slug': typeof LojaCategoriaSlugRoute
   '/loja/conta/pedidos': typeof LojaContaPedidosRoute
   '/loja/custom-shop/$': typeof LojaCustomShopSplatRoute
@@ -1732,6 +1740,7 @@ export interface FileRoutesById {
   '/_authenticated/store/wholesale': typeof AuthenticatedStoreWholesaleRoute
   '/api/desktop/products': typeof ApiDesktopProductsRouteWithChildren
   '/api/desktop/quotes': typeof ApiDesktopQuotesRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/loja/categoria/$slug': typeof LojaCategoriaSlugRoute
   '/loja/conta/pedidos': typeof LojaContaPedidosRoute
   '/loja/custom-shop/$': typeof LojaCustomShopSplatRoute
@@ -1923,6 +1932,7 @@ export interface FileRouteTypes {
     | '/store/wholesale'
     | '/api/desktop/products'
     | '/api/desktop/quotes'
+    | '/api/public/version'
     | '/loja/categoria/$slug'
     | '/loja/conta/pedidos'
     | '/loja/custom-shop/$'
@@ -2104,6 +2114,7 @@ export interface FileRouteTypes {
     | '/store/wholesale'
     | '/api/desktop/products'
     | '/api/desktop/quotes'
+    | '/api/public/version'
     | '/loja/categoria/$slug'
     | '/loja/conta/pedidos'
     | '/loja/custom-shop/$'
@@ -2294,6 +2305,7 @@ export interface FileRouteTypes {
     | '/_authenticated/store/wholesale'
     | '/api/desktop/products'
     | '/api/desktop/quotes'
+    | '/api/public/version'
     | '/loja/categoria/$slug'
     | '/loja/conta/pedidos'
     | '/loja/custom-shop/$'
@@ -2405,6 +2417,7 @@ export interface RootRouteChildren {
   LojaIndexRoute: typeof LojaIndexRoute
   ApiDesktopProductsRoute: typeof ApiDesktopProductsRouteWithChildren
   ApiDesktopQuotesRoute: typeof ApiDesktopQuotesRouteWithChildren
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   LojaCategoriaSlugRoute: typeof LojaCategoriaSlugRoute
   LojaContaPedidosRoute: typeof LojaContaPedidosRoute
   LojaCustomShopSplatRoute: typeof LojaCustomShopSplatRoute
@@ -3146,6 +3159,13 @@ declare module '@tanstack/react-router' {
       path: '/api/desktop/quotes'
       fullPath: '/api/desktop/quotes'
       preLoaderRoute: typeof ApiDesktopQuotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loja/categoria/$slug': {
@@ -4261,6 +4281,7 @@ const rootRouteChildren: RootRouteChildren = {
   LojaIndexRoute: LojaIndexRoute,
   ApiDesktopProductsRoute: ApiDesktopProductsRouteWithChildren,
   ApiDesktopQuotesRoute: ApiDesktopQuotesRouteWithChildren,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
   LojaCategoriaSlugRoute: LojaCategoriaSlugRoute,
   LojaContaPedidosRoute: LojaContaPedidosRoute,
   LojaCustomShopSplatRoute: LojaCustomShopSplatRoute,

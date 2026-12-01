@@ -14,6 +14,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ScreenRouteError } from "@/components/common/route-error";
+import { openInNewVersionIfPublished } from "@/lib/app-version";
 
 function NotFoundComponent() {
   return (
@@ -41,6 +42,12 @@ function NotFoundComponent() {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Saiu versão nova desde que a aba abriu: a troca de página vira carregamento completo, antes de pedir o
+  // arquivo da tela (que mudou de nome e daria erro).
+  beforeLoad: async ({ location, cause, preload }) => {
+    if (preload || cause === "enter") return;
+    if (await openInNewVersionIfPublished(location.href)) await new Promise<never>(() => {});
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
