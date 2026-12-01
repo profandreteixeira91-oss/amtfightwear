@@ -8,7 +8,18 @@ import { agencyRequired, assertAgency, assertPackageEditable, normalizeRecipient
 export type ShippingOrder = Database["public"]["Tables"]["store_orders"]["Row"];
 const ShipmentSchema = z.object({ id: z.string(), status: z.string(), price: z.coerce.number().optional(), protocol: z.string().nullish() });
 
-class RejectedShippingRequest extends Error {}
+class RejectedShippingRequest extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+/** O Melhor Envio não tem mais este registro (item de carrinho que expirou ou foi apagado no site deles). */
+function isMissingRecord(error: unknown): boolean {
+  return error instanceof RejectedShippingRequest && (error.status === 404 || /n[ãa]o encontrad|not found/i.test(error.message));
+}
+
+export const EXPIRED_CART_MESSAGE = "Este envio não está mais no carrinho do Melhor Envio (o item expira se ficar sem pagamento ou foi apagado no site deles). O pedido foi liberado: escolha o frete de novo.";
 
 export async function meRequest(path: string, env: string, body?: unknown, method?: "DELETE"): Promise<unknown> {
   const token = process.env.MELHOR_ENVIO_TOKEN;
@@ -26,7 +37,7 @@ export async function meRequest(path: string, env: string, body?: unknown, metho
     const parsed = z.object({ message: z.string().optional(), errors: z.record(z.string(), z.unknown()).optional() }).safeParse(value);
     const message = parsed.success ? parsed.data.message || Object.values(parsed.data.errors || {}).flat().join("; ") : "Não foi possível concluir a operação.";
     const errorMessage = `Melhor Envio [${response.status}]: ${message}`;
-    if (response.status >= 400 && response.status < 500 && response.status !== 408) throw new RejectedShippingRequest(errorMessage);
+    if (response.status >= 400 && response.status < 500 && response.status !== 408) throw new RejectedShippingRequest(errorMessage, response.status);
     throw new Error(errorMessage);
   }
   return value;
@@ -116,6 +127,28 @@ export async function shipmentStatus(order: ShippingOrder, env: string) {
   return ShipmentSchema.parse(await meRequest(`/me/orders/${encodeURIComponent(id)}`, order.melhor_envio_env || env));
 }
 
+/** Como shipmentStatus, mas devolve null quando o Melhor Envio não tem mais o envio. */
+export async function findShipment(order: ShippingOrder, env: string) {
+  try {
+    return await shipmentStatus(order, env);
+  } catch (error) {
+    if (isMissingRecord(error)) return null;
+    throw error;
+  }
+}
+
+const CLEARED_CART = { melhor_envio_cart_id: null, melhor_envio_order_id: null, melhor_envio_protocol: null, melhor_envio_status: null, melhor_envio_env: null, melhor_envio_label_url: null } as const;
+
+/**
+ * Envio que ainda não foi pago e sumiu do Melhor Envio: libera o pedido para escolher o frete de novo.
+ * Envio pago nunca é limpo aqui (devolve false), porque a etiqueta comprada continua valendo.
+ */
+export async function forgetMissingCart(order: ShippingOrder): Promise<boolean> {
+  if (isShippingPaid(order.melhor_envio_status)) return false;
+  await saveShippingOrder(order.id, { ...CLEARED_CART, melhor_envio_synced_at: new Date().toISOString() });
+  return true;
+}
+
 export async function addShippingToCart(order: ShippingOrder, service: { service_id: number; service_name?: string; agency_id?: number }) {
   if (order.melhor_envio_cart_id) return { cart_id: order.melhor_envio_cart_id, protocol: order.melhor_envio_protocol };
   const settings = await loadShippingSettings();
@@ -176,23 +209,35 @@ export async function removeShippingFromCart(order: ShippingOrder): Promise<void
   if (!order.melhor_envio_cart_id) return;
   const settings = await loadShippingSettings();
   const env = order.melhor_envio_env || settings.env;
-  const current = await shipmentStatus(order, env);
+  const current = await findShipment(order, env);
+  // Já saiu do carrinho do Melhor Envio (expirou ou foi apagado lá): só falta liberar o pedido aqui.
+  if (!current) {
+    if (await forgetMissingCart(order)) return;
+    throw new Error("O Melhor Envio não encontrou este envio. Atualize o rastreio.");
+  }
   if (current.status !== "pending") throw new Error(`Este envio já está ${current.status} no Melhor Envio e não pode sair do carrinho. Atualize o rastreio.`);
   const claim = await claimShipping(order);
   try {
     await meRequest(`/me/cart/${encodeURIComponent(order.melhor_envio_cart_id)}`, env, undefined, "DELETE");
   } catch (error) {
-    if (error instanceof RejectedShippingRequest) await releaseShipping(order.id, claim);
-    throw error;
+    // Sumiu entre a consulta e a remoção: o resultado é o mesmo.
+    if (!isMissingRecord(error)) {
+      if (error instanceof RejectedShippingRequest) await releaseShipping(order.id, claim);
+      throw error;
+    }
   }
-  await saveShippingOrder(order.id, { melhor_envio_cart_id: null, melhor_envio_order_id: null, melhor_envio_protocol: null, melhor_envio_status: null, melhor_envio_env: null, melhor_envio_label_url: null, melhor_envio_synced_at: new Date().toISOString() });
+  await saveShippingOrder(order.id, { ...CLEARED_CART, melhor_envio_synced_at: new Date().toISOString() });
   await releaseShipping(order.id, claim);
 }
 
 export async function checkoutShipping(order: ShippingOrder): Promise<void> {
   const settings = await loadShippingSettings();
   const env = order.melhor_envio_env || settings.env;
-  const current = await shipmentStatus(order, env);
+  const current = await findShipment(order, env);
+  if (!current) {
+    if (await forgetMissingCart(order)) throw new Error(EXPIRED_CART_MESSAGE);
+    throw new Error("O Melhor Envio não encontrou este envio. Atualize o rastreio.");
+  }
   if (isShippingPaid(current.status)) {
     await saveShippingOrder(order.id, { melhor_envio_status: current.status, melhor_envio_order_id: current.id });
     return;

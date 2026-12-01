@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -84,6 +84,8 @@ export function OrderShippingPanel({
     queryFn: () => purchaseFn({ data: { order_id: orderId } }),
     enabled: inCart,
     staleTime: 15_000,
+    // Cada tentativa espera o Melhor Envio; repetir 3 vezes deixava "Consultando saldo…" por muito tempo.
+    retry: false,
   });
   const shortfall =
     purchase.data?.price != null
@@ -94,6 +96,16 @@ export function OrderShippingPanel({
     await state.refetch();
     onChange?.();
   };
+
+  // O item expirou no carrinho do Melhor Envio (o servidor já liberou o pedido): volta para a escolha do frete.
+  const expired = purchase.data?.expired === true;
+  useEffect(() => {
+    if (!expired) return;
+    toast.info("Este envio expirou no carrinho do Melhor Envio. Escolha o frete de novo.");
+    setShowOptions(true);
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez por expiração
+  }, [expired]);
   const run = async (key: string, fn: () => Promise<void>) => {
     setBusy(key);
     try {
@@ -285,11 +297,20 @@ export function OrderShippingPanel({
             {step(2, "Comprar a etiqueta", inCart, paid)}
             {inCart ? (
               <div className="mt-1 text-xs text-muted-foreground">
-                {purchase.isPending
-                  ? "Consultando saldo…"
-                  : purchase.data
-                    ? `Etiqueta ${purchase.data.price != null ? formatBRL(purchase.data.price) : "—"} · saldo ${formatBRL(purchase.data.balance)}`
-                    : "Pagamento pela carteira do Melhor Envio."}
+                {purchase.isPending ? (
+                  "Consultando saldo…"
+                ) : purchase.data ? (
+                  `Etiqueta ${purchase.data.price != null ? formatBRL(purchase.data.price) : "—"} · saldo ${formatBRL(purchase.data.balance)}`
+                ) : purchase.error ? (
+                  <span className="text-destructive">
+                    {purchase.error instanceof Error ? purchase.error.message : "Não foi possível consultar o saldo."}{" "}
+                    <button type="button" className="underline" onClick={() => void purchase.refetch()}>
+                      Tentar de novo
+                    </button>
+                  </span>
+                ) : (
+                  "Pagamento pela carteira do Melhor Envio."
+                )}
               </div>
             ) : null}
           </div>

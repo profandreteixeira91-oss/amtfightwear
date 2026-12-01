@@ -145,8 +145,10 @@ export const adminMelhorEnvioBalance = createServerFn({ method: "GET" })
     const { assertSaasOwner } = await import("@/lib/auth/is-saas-owner");
     await assertSaasOwner(context);
     const env = await loadMeEnv();
-    const me = (await meFetch("/me", { method: "GET" }, env)) as { id?: number; name?: string; email?: string; firstname?: string; lastname?: string } | null;
-    const balance = (await meFetch("/me/balance", { method: "GET" }, env)) as { balance?: number } | null;
+    const [me, balance] = (await Promise.all([meFetch("/me", { method: "GET" }, env), meFetch("/me/balance", { method: "GET" }, env)])) as [
+      { id?: number; name?: string; email?: string; firstname?: string; lastname?: string } | null,
+      { balance?: number } | null,
+    ];
     return {
       name: me?.name ?? [me?.firstname, me?.lastname].filter(Boolean).join(" ") ?? null,
       email: me?.email ?? null,
@@ -303,13 +305,18 @@ export const adminMelhorEnvioSyncTracking = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertSaasOwner } = await import("@/lib/auth/is-saas-owner");
     await assertSaasOwner(context);
-    const { loadShippingOrders, loadShippingSettings, shipmentStatus, saveShippingOrder, meRequest, releaseShipping } = await import("./shipping-admin.server");
+    const { loadShippingOrders, loadShippingSettings, findShipment, forgetMissingCart, saveShippingOrder, meRequest, releaseShipping } = await import("./shipping-admin.server");
     const { z } = await import("zod");
     const settings = await loadShippingSettings();
     let updated = 0;
     for (const order of await loadShippingOrders(data.order_ids)) {
       if (!order.melhor_envio_cart_id && !order.melhor_envio_order_id) continue;
-      const current = await shipmentStatus(order, settings.env);
+      const current = await findShipment(order, order.melhor_envio_env || settings.env);
+      if (!current) {
+        // Carrinho expirado sem pagamento: libera o pedido. Envio pago que sumiu fica como está.
+        if (await forgetMissingCart(order)) updated += 1;
+        continue;
+      }
       const tracking = z.record(z.string(), z.object({ tracking: z.string().nullish(), melhorenvio_tracking: z.string().nullish() })).parse(await meRequest("/me/shipment/tracking", order.melhor_envio_env || settings.env, { orders: [current.id] }));
       const row = tracking[current.id];
       const code = row?.tracking || row?.melhorenvio_tracking;
@@ -327,14 +334,17 @@ export const adminMelhorEnvioPurchaseInfo = createServerFn({ method: "POST" })
   .middleware([requireStoreOwner])
   .validator((i: z.infer<typeof OrderIdInput>) => OrderIdInput.parse(i))
   .handler(async ({ data }) => {
-    const { loadShippingOrders, loadShippingSettings, shipmentStatus, meRequest } = await import("./shipping-admin.server");
-    const [order] = await loadShippingOrders([data.order_id]);
+    const { loadShippingOrders, loadShippingSettings, findShipment, forgetMissingCart, meRequest } = await import("./shipping-admin.server");
+    const [[order], settings] = await Promise.all([loadShippingOrders([data.order_id]), loadShippingSettings()]);
     if (!order) throw new Error("Pedido não encontrado.");
-    const settings = await loadShippingSettings();
     const env = order.melhor_envio_env || settings.env;
-    const balance = z.object({ balance: z.coerce.number() }).parse(await meRequest("/me/balance", env));
-    const current = order.melhor_envio_cart_id || order.melhor_envio_order_id ? await shipmentStatus(order, env) : null;
-    return { balance: balance.balance, price: current?.price ?? null, status: current?.status ?? null };
+    const hasShipment = Boolean(order.melhor_envio_cart_id || order.melhor_envio_order_id);
+    // Saldo e envio em paralelo: cada consulta ao Melhor Envio pode levar segundos.
+    const [balanceRaw, current] = await Promise.all([meRequest("/me/balance", env), hasShipment ? findShipment(order, env) : Promise.resolve(null)]);
+    const balance = z.object({ balance: z.coerce.number() }).parse(balanceRaw);
+    // Item do carrinho que expirou (ou foi apagado no Melhor Envio) sem ser pago: libera o pedido para escolher o frete de novo.
+    const expired = hasShipment && !current ? await forgetMissingCart(order) : false;
+    return { balance: balance.balance, price: current?.price ?? null, status: current?.status ?? null, expired };
   });
 
 const AddBalanceInput = z.object({ value: z.number().min(1).max(10000) });
