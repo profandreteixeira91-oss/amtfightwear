@@ -2,7 +2,7 @@ import { RouteErrorFallback, type RouteErrorHome } from "@/components/common/Rou
 
 /** Para onde o botão de voltar leva, conforme a área do sistema em que o erro aconteceu. */
 function storeHome(pathname: string): RouteErrorHome {
-  if (pathname.startsWith("/admin") || pathname.startsWith("/ads"))
+  if (pathname.startsWith("/admin"))
     return { href: "/admin", label: "Voltar ao painel" };
   if (pathname.startsWith("/loja")) return { href: "/loja", label: "Voltar à loja" };
   return { href: "/", label: "Ir para o início" };

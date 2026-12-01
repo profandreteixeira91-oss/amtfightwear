@@ -49,7 +49,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { whatsappLink } from "@/features/prospect/utils";
+import { whatsappLink } from "@/lib/whatsapp/link";
 import { formatBRL } from "@/lib/store/cart-store";
 import { formatBR, formatBRDateTime, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";

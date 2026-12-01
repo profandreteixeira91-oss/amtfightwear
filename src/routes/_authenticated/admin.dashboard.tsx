@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
-import { Activity, BarChart3, MessageCircle, Users } from "lucide-react";
+import { BarChart3, Factory, FileText, Truck, Users } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,12 +11,13 @@ import { StatCard } from "@/components/common/StatCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { logsService } from "@/services/logsService";
 import { listPlatformUsers } from "@/lib/auth/platform-users.functions";
-import { supabase } from "@/integrations/supabase/client";
+import { adminGetOpsInbox } from "@/lib/store/ops-inbox.functions";
+import { ADMIN_REFRESH } from "@/lib/admin-refresh";
 
 export const Route = createFileRoute("/_authenticated/admin/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — AMT Growth Engine" },
+      { title: "Analytics — AMT Fight Wear" },
       { name: "description", content: "Visão geral da operação da AMT Fight Wear." },
     ],
   }),
@@ -38,29 +39,19 @@ function DashboardPage() {
     queryFn: () => listPlatformUsersFn(),
   });
 
+  // Mesma consulta (e cache) dos contadores do menu.
+  const getInbox = useServerFn(adminGetOpsInbox);
   const kpisQuery = useQuery({
-    queryKey: ["dashboard", "kpis"],
-    queryFn: async () => {
-      const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
-      const [leads, leadsNew, convs, posts] = await Promise.all([
-        supabase.from("prospect_companies").select("id", { count: "exact", head: true }),
-        supabase.from("prospect_companies").select("id", { count: "exact", head: true }).gte("created_at", dayAgo),
-        supabase.from("ig_conversations").select("id", { count: "exact", head: true }),
-        supabase.from("scheduled_posts").select("id", { count: "exact", head: true }).eq("status", "published"),
-      ]);
-      return {
-        leads: leads.count ?? 0,
-        leadsNew: leadsNew.count ?? 0,
-        convs: convs.count ?? 0,
-        posts: posts.count ?? 0,
-      };
-    },
+    queryKey: ["admin", "central", "ops-inbox"],
+    queryFn: () => getInbox(),
+    refetchInterval: ADMIN_REFRESH.live,
+    retry: false,
   });
 
   const kpis: Array<{ label: string; value: number; hint: string; icon: KpiIcon }> = [
-    { label: "Leads captados", value: kpisQuery.data?.leads ?? 0, hint: `+${kpisQuery.data?.leadsNew ?? 0} nas últimas 24h`, icon: BarChart3 },
-    { label: "Conversas Instagram", value: kpisQuery.data?.convs ?? 0, hint: "Inbox sincronizada", icon: MessageCircle },
-    { label: "Posts publicados", value: kpisQuery.data?.posts ?? 0, hint: "Via piloto automático", icon: Activity },
+    { label: "Pedidos a enviar", value: kpisQuery.data?.orders.toShip ?? 0, hint: "Pagos ou prontos para envio", icon: Truck },
+    { label: "Em produção", value: kpisQuery.data?.production.open ?? 0, hint: `${kpisQuery.data?.production.late ?? 0} atrasado(s)`, icon: Factory },
+    { label: "Orçamentos enviados", value: kpisQuery.data?.quotes.sent ?? 0, hint: `${kpisQuery.data?.quotes.approved ?? 0} aprovado(s)`, icon: FileText },
     { label: "Usuários com acesso", value: usersQuery.data?.length ?? 0, hint: "Time da AMT", icon: Users },
   ];
 

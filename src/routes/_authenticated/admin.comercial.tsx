@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Search,
   ShoppingCart,
-  Target,
   X,
 } from "lucide-react";
 import {
@@ -28,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { whatsappLink } from "@/features/prospect/utils";
+import { whatsappLink } from "@/lib/whatsapp/link";
 import { formatBRL } from "@/lib/store/cart-store";
 import { diffDaysISO, formatBR, todayISO } from "@/lib/dates";
 import { ADMIN_REFRESH } from "@/lib/admin-refresh";
@@ -38,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/admin/comercial")({
   head: () => ({
     meta: [
       { title: "Central Comercial — AMT Fight Wear" },
-      { name: "description", content: "Pendências comerciais do dia: orçamentos, pedidos, prazos, mensagens e prospecção." },
+      { name: "description", content: "Pendências comerciais do dia: orçamentos, pedidos, prazos e mensagens." },
     ],
   }),
   component: CommercialCenterPage,
@@ -62,8 +61,6 @@ const TYPE_LABEL: Record<CommercialTaskType, string> = {
   envio_sem_entrega: "Entrega a confirmar",
   pos_venda: "Pós-venda",
   chat_site: "Chat do site",
-  instagram: "Instagram",
-  prospeccao: "Prospecção",
   oportunidade: "Oportunidade",
   whatsapp_sem_resposta: "WhatsApp sem resposta",
   whatsapp_retorno: "Retorno agendado",
@@ -73,8 +70,7 @@ const TYPE_LABEL: Record<CommercialTaskType, string> = {
 const GROUPS = [
   { key: "orcamentos", label: "Orçamentos e negociações", icon: FileText, types: ["orcamento_followup", "orcamento_vencido", "orcamento_aprovado", "orcamento_saldo", "oportunidade"] },
   { key: "pedidos", label: "Pedidos e prazos", icon: ShoppingCart, types: ["pedido_pagamento", "prazo_producao", "pronto_envio", "envio_sem_entrega", "pos_venda"] },
-  { key: "mensagens", label: "Mensagens", icon: MessageCircle, types: ["whatsapp_sem_resposta", "whatsapp_retorno", "chat_site", "instagram"] },
-  { key: "prospeccao", label: "Prospecção", icon: Target, types: ["prospeccao"] },
+  { key: "mensagens", label: "Mensagens", icon: MessageCircle, types: ["whatsapp_sem_resposta", "whatsapp_retorno", "chat_site"] },
 ] as const satisfies ReadonlyArray<{ key: string; label: string; icon: unknown; types: readonly CommercialTaskType[] }>;
 
 type DueFilter = "todas" | "atrasadas" | "hoje" | "semana";
@@ -296,14 +292,6 @@ function CommercialCenterPage() {
         </Card>
       )}
 
-      {data && data.prospectsHidden > 0 && (group === null || group === "prospeccao") ? (
-        <p className="text-xs text-muted-foreground">
-          Mais {data.prospectsHidden} academia(s) com contato iniciado há 3+ dias.{" "}
-          <Link to="/admin/leads/pipeline" className="underline">
-            Ver funil de prospecção
-          </Link>
-        </p>
-      ) : null}
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         As mensagens sugeridas abrem no WhatsApp para você revisar e enviar. Clientes cobrando andamento pelo WhatsApp

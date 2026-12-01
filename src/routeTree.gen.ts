@@ -19,18 +19,13 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
-import { Route as AuthenticatedAdsRouteImport } from './routes/_authenticated/ads'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedGrowthRouteImport } from './routes/_authenticated/growth'
-import { Route as AuthenticatedInstagramRouteImport } from './routes/_authenticated/instagram'
 import { Route as AuthenticatedLogsRouteImport } from './routes/_authenticated/logs'
-import { Route as AuthenticatedMarketRouteImport } from './routes/_authenticated/market'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
-import { Route as AuthenticatedProspectRouteImport } from './routes/_authenticated/prospect'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStoreRouteImport } from './routes/_authenticated/store'
 import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
-import { Route as ApiGenerateAdImageRouteImport } from './routes/api/generate-ad-image'
 import { Route as LojaIndexRouteImport } from './routes/loja.index'
 import { Route as LojaAtacadoRouteImport } from './routes/loja.atacado'
 import { Route as LojaCarrinhoRouteImport } from './routes/loja.carrinho'
@@ -38,66 +33,24 @@ import { Route as LojaCheckoutRouteImport } from './routes/loja.checkout'
 import { Route as LojaEntrarRouteImport } from './routes/loja.entrar'
 import { Route as LojaGuiaKimonoRouteImport } from './routes/loja.guia-kimono'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
-import { Route as AuthenticatedAdminAdsRouteImport } from './routes/_authenticated/admin.ads'
-import { Route as AuthenticatedAdminAnunciosRouteImport } from './routes/_authenticated/admin.anuncios'
 import { Route as AuthenticatedAdminAtacadoRouteImport } from './routes/_authenticated/admin.atacado'
 import { Route as AuthenticatedAdminAtendimentoRouteImport } from './routes/_authenticated/admin.atendimento'
 import { Route as AuthenticatedAdminComercialRouteImport } from './routes/_authenticated/admin.comercial'
-import { Route as AuthenticatedAdminConexoesRouteImport } from './routes/_authenticated/admin.conexoes'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/admin.configuracoes'
 import { Route as AuthenticatedAdminCrmRouteImport } from './routes/_authenticated/admin.crm'
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin.dashboard'
 import { Route as AuthenticatedAdminEnvioRouteImport } from './routes/_authenticated/admin.envio'
 import { Route as AuthenticatedAdminEnviosRouteImport } from './routes/_authenticated/admin.envios'
-import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authenticated/admin.instagram'
 import { Route as AuthenticatedAdminLogsRouteImport } from './routes/_authenticated/admin.logs'
 import { Route as AuthenticatedAdminLojaRouteImport } from './routes/_authenticated/admin.loja'
-import { Route as AuthenticatedAdminMarketingRouteImport } from './routes/_authenticated/admin.marketing'
 import { Route as AuthenticatedAdminNotificacoesRouteImport } from './routes/_authenticated/admin.notificacoes'
 import { Route as AuthenticatedAdminOrcamentosRouteImport } from './routes/_authenticated/admin.orcamentos'
 import { Route as AuthenticatedAdminPerfilRouteImport } from './routes/_authenticated/admin.perfil'
 import { Route as AuthenticatedAdminProducaoRouteImport } from './routes/_authenticated/admin.producao'
-import { Route as AuthenticatedAdminProspectRouteImport } from './routes/_authenticated/admin.prospect'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
 import { Route as AuthenticatedAdminWhatsappRouteImport } from './routes/_authenticated/admin.whatsapp'
-import { Route as AuthenticatedAdsAlertsRouteImport } from './routes/_authenticated/ads.alerts'
-import { Route as AuthenticatedAdsCampaignsRouteImport } from './routes/_authenticated/ads.campaigns'
-import { Route as AuthenticatedAdsConnectionsRouteImport } from './routes/_authenticated/ads.connections'
-import { Route as AuthenticatedAdsCopiesRouteImport } from './routes/_authenticated/ads.copies'
-import { Route as AuthenticatedAdsCreativesRouteImport } from './routes/_authenticated/ads.creatives'
-import { Route as AuthenticatedAdsDashboardRouteImport } from './routes/_authenticated/ads.dashboard'
-import { Route as AuthenticatedAdsNewRouteImport } from './routes/_authenticated/ads.new'
-import { Route as AuthenticatedAdsOptimizationRouteImport } from './routes/_authenticated/ads.optimization'
-import { Route as AuthenticatedAdsScaleRouteImport } from './routes/_authenticated/ads.scale'
 import { Route as AuthenticatedGrowthCrmRouteImport } from './routes/_authenticated/growth.crm'
 import { Route as AuthenticatedGrowthCustomersRouteImport } from './routes/_authenticated/growth.customers'
-import { Route as AuthenticatedGrowthInsightsRouteImport } from './routes/_authenticated/growth.insights'
-import { Route as AuthenticatedGrowthIntelligenceRouteImport } from './routes/_authenticated/growth.intelligence'
-import { Route as AuthenticatedGrowthKpisRouteImport } from './routes/_authenticated/growth.kpis'
-import { Route as AuthenticatedGrowthMarketRouteImport } from './routes/_authenticated/growth.market'
-import { Route as AuthenticatedInstagramAccountRouteImport } from './routes/_authenticated/instagram.account'
-import { Route as AuthenticatedInstagramAdminRouteImport } from './routes/_authenticated/instagram.admin'
-import { Route as AuthenticatedInstagramAutomationsRouteImport } from './routes/_authenticated/instagram.automations'
-import { Route as AuthenticatedInstagramCommentsRouteImport } from './routes/_authenticated/instagram.comments'
-import { Route as AuthenticatedInstagramCrmRouteImport } from './routes/_authenticated/instagram.crm'
-import { Route as AuthenticatedInstagramDashboardRouteImport } from './routes/_authenticated/instagram.dashboard'
-import { Route as AuthenticatedInstagramInboxRouteImport } from './routes/_authenticated/instagram.inbox'
-import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
-import { Route as AuthenticatedMarketCatalogRouteImport } from './routes/_authenticated/market.catalog'
-import { Route as AuthenticatedMarketConnectionsRouteImport } from './routes/_authenticated/market.connections'
-import { Route as AuthenticatedMarketContentRouteImport } from './routes/_authenticated/market.content'
-import { Route as AuthenticatedMarketCrmRouteImport } from './routes/_authenticated/market.crm'
-import { Route as AuthenticatedMarketOverviewRouteImport } from './routes/_authenticated/market.overview'
-import { Route as AuthenticatedMarketPricingRouteImport } from './routes/_authenticated/market.pricing'
-import { Route as AuthenticatedProspectIndexRouteImport } from './routes/_authenticated/prospect.index'
-import { Route as AuthenticatedProspectIdRouteImport } from './routes/_authenticated/prospect.$id'
-import { Route as AuthenticatedProspectLeadsRouteImport } from './routes/_authenticated/prospect.leads'
-import { Route as AuthenticatedProspectLogsRouteImport } from './routes/_authenticated/prospect.logs'
-import { Route as AuthenticatedProspectMacroRouteImport } from './routes/_authenticated/prospect.macro'
-import { Route as AuthenticatedProspectPipelineRouteImport } from './routes/_authenticated/prospect.pipeline'
-import { Route as AuthenticatedProspectQualifiedRouteImport } from './routes/_authenticated/prospect.qualified'
-import { Route as AuthenticatedProspectSearchRouteImport } from './routes/_authenticated/prospect.search'
-import { Route as AuthenticatedProspectSettingsRouteImport } from './routes/_authenticated/prospect.settings'
 import { Route as AuthenticatedStoreIndexRouteImport } from './routes/_authenticated/store.index'
 import { Route as AuthenticatedStoreChatRouteImport } from './routes/_authenticated/store.chat'
 import { Route as AuthenticatedStoreCustomersRouteImport } from './routes/_authenticated/store.customers'
@@ -119,54 +72,10 @@ import { Route as LojaContaPedidosRouteImport } from './routes/loja.conta.pedido
 import { Route as LojaCustomShopSplatRouteImport } from './routes/loja.custom-shop.$'
 import { Route as LojaPedidoIdRouteImport } from './routes/loja.pedido.$id'
 import { Route as LojaProdutoSlugRouteImport } from './routes/loja.produto.$slug'
-import { Route as AuthenticatedAdminAdsIndexRouteImport } from './routes/_authenticated/admin.ads.index'
-import { Route as AuthenticatedAdminAdsAnunciosRouteImport } from './routes/_authenticated/admin.ads.anuncios'
-import { Route as AuthenticatedAdminAdsCampanhasRouteImport } from './routes/_authenticated/admin.ads.campanhas'
-import { Route as AuthenticatedAdminAdsConjuntosRouteImport } from './routes/_authenticated/admin.ads.conjuntos'
-import { Route as AuthenticatedAdminAdsCriativosRouteImport } from './routes/_authenticated/admin.ads.criativos'
-import { Route as AuthenticatedAdminAdsGeradorIaRouteImport } from './routes/_authenticated/admin.ads.gerador-ia'
-import { Route as AuthenticatedAdminAdsHistoricoRouteImport } from './routes/_authenticated/admin.ads.historico'
-import { Route as AuthenticatedAdminAdsMidiasRouteImport } from './routes/_authenticated/admin.ads.midias'
-import { Route as AuthenticatedAdminAdsPixelRouteImport } from './routes/_authenticated/admin.ads.pixel'
-import { Route as AuthenticatedAdminAdsPublicosRouteImport } from './routes/_authenticated/admin.ads.publicos'
-import { Route as AuthenticatedAdminAdsRelatoriosRouteImport } from './routes/_authenticated/admin.ads.relatorios'
-import { Route as AuthenticatedAdminAnunciosIndexRouteImport } from './routes/_authenticated/admin.anuncios.index'
-import { Route as AuthenticatedAdminAnunciosAlertasRouteImport } from './routes/_authenticated/admin.anuncios.alertas'
-import { Route as AuthenticatedAdminAnunciosCampanhasRouteImport } from './routes/_authenticated/admin.anuncios.campanhas'
-import { Route as AuthenticatedAdminAnunciosConexoesRouteImport } from './routes/_authenticated/admin.anuncios.conexoes'
-import { Route as AuthenticatedAdminAnunciosCopiesRouteImport } from './routes/_authenticated/admin.anuncios.copies'
-import { Route as AuthenticatedAdminAnunciosCriativosRouteImport } from './routes/_authenticated/admin.anuncios.criativos'
-import { Route as AuthenticatedAdminAnunciosEscalaRouteImport } from './routes/_authenticated/admin.anuncios.escala'
-import { Route as AuthenticatedAdminAnunciosNovaRouteImport } from './routes/_authenticated/admin.anuncios.nova'
-import { Route as AuthenticatedAdminAnunciosOtimizacaoRouteImport } from './routes/_authenticated/admin.anuncios.otimizacao'
 import { Route as AuthenticatedAdminClientesIndexRouteImport } from './routes/_authenticated/admin.clientes.index'
 import { Route as AuthenticatedAdminClientesCustomerIdRouteImport } from './routes/_authenticated/admin.clientes.$customerId'
 import { Route as AuthenticatedAdminFiscalIndexRouteImport } from './routes/_authenticated/admin.fiscal.index'
 import { Route as AuthenticatedAdminFiscalPedidosRouteImport } from './routes/_authenticated/admin.fiscal.pedidos'
-import { Route as AuthenticatedAdminInstagramIndexRouteImport } from './routes/_authenticated/admin.instagram.index'
-import { Route as AuthenticatedAdminInstagramAdminRouteImport } from './routes/_authenticated/admin.instagram.admin'
-import { Route as AuthenticatedAdminInstagramAutomacoesRouteImport } from './routes/_authenticated/admin.instagram.automacoes'
-import { Route as AuthenticatedAdminInstagramComentariosRouteImport } from './routes/_authenticated/admin.instagram.comentarios'
-import { Route as AuthenticatedAdminInstagramContaRouteImport } from './routes/_authenticated/admin.instagram.conta'
-import { Route as AuthenticatedAdminInstagramCrmRouteImport } from './routes/_authenticated/admin.instagram.crm'
-import { Route as AuthenticatedAdminInstagramInboxRouteImport } from './routes/_authenticated/admin.instagram.inbox'
-import { Route as AuthenticatedAdminLeadsIndexRouteImport } from './routes/_authenticated/admin.leads.index'
-import { Route as AuthenticatedAdminLeadsIdRouteImport } from './routes/_authenticated/admin.leads.$id'
-import { Route as AuthenticatedAdminLeadsBuscaRouteImport } from './routes/_authenticated/admin.leads.busca'
-import { Route as AuthenticatedAdminLeadsConfiguracoesRouteImport } from './routes/_authenticated/admin.leads.configuracoes'
-import { Route as AuthenticatedAdminLeadsLogsRouteImport } from './routes/_authenticated/admin.leads.logs'
-import { Route as AuthenticatedAdminLeadsMacroRouteImport } from './routes/_authenticated/admin.leads.macro'
-import { Route as AuthenticatedAdminLeadsPipelineRouteImport } from './routes/_authenticated/admin.leads.pipeline'
-import { Route as AuthenticatedAdminLeadsQualificadosRouteImport } from './routes/_authenticated/admin.leads.qualificados'
-import { Route as AuthenticatedAdminMarketingIndexRouteImport } from './routes/_authenticated/admin.marketing.index'
-import { Route as AuthenticatedAdminMarketingCatalogoRouteImport } from './routes/_authenticated/admin.marketing.catalogo'
-import { Route as AuthenticatedAdminMarketingConteudoRouteImport } from './routes/_authenticated/admin.marketing.conteudo'
-import { Route as AuthenticatedAdminMarketingCrmEmailRouteImport } from './routes/_authenticated/admin.marketing.crm-email'
-import { Route as AuthenticatedAdminMarketingInteligenciaRouteImport } from './routes/_authenticated/admin.marketing.inteligencia'
-import { Route as AuthenticatedAdminMarketingKpisRouteImport } from './routes/_authenticated/admin.marketing.kpis'
-import { Route as AuthenticatedAdminMarketingMercadoRouteImport } from './routes/_authenticated/admin.marketing.mercado'
-import { Route as AuthenticatedAdminMarketingPainelRouteImport } from './routes/_authenticated/admin.marketing.painel'
-import { Route as AuthenticatedAdminMarketingPrecosRouteImport } from './routes/_authenticated/admin.marketing.precos'
 import { Route as AuthenticatedAdminPedidosIndexRouteImport } from './routes/_authenticated/admin.pedidos.index'
 import { Route as AuthenticatedAdminPedidosOrderIdRouteImport } from './routes/_authenticated/admin.pedidos.$orderId'
 import { Route as AuthenticatedAdminProdutosIndexRouteImport } from './routes/_authenticated/admin.produtos.index'
@@ -176,29 +85,16 @@ import { Route as AuthenticatedAdminProdutosImagensRouteImport } from './routes/
 import { Route as AuthenticatedAdminProdutosImportarRouteImport } from './routes/_authenticated/admin.produtos.importar'
 import { Route as AuthenticatedAdminProdutosPacotesRouteImport } from './routes/_authenticated/admin.produtos.pacotes'
 import { Route as AuthenticatedAdminProdutosTamanhosRouteImport } from './routes/_authenticated/admin.produtos.tamanhos'
-import { Route as AuthenticatedAdsCampaignsIdRouteImport } from './routes/_authenticated/ads.campaigns.$id'
 import { Route as ApiDesktopProductsIdRouteImport } from './routes/api/desktop/products.$id'
 import { Route as ApiDesktopQuotesIdRouteImport } from './routes/api/desktop/quotes.$id'
 import { Route as ApiPublicHooksAdminPushRouteImport } from './routes/api/public/hooks/admin-push'
 import { Route as ApiPublicHooksAuthEmailRouteImport } from './routes/api/public/hooks/auth-email'
-import { Route as ApiPublicHooksAutoInstagramPostRouteImport } from './routes/api/public/hooks/auto-instagram-post'
 import { Route as ApiPublicHooksEmailEventsRouteImport } from './routes/api/public/hooks/email-events'
-import { Route as ApiPublicHooksEnrichPendingLeadsRouteImport } from './routes/api/public/hooks/enrich-pending-leads'
-import { Route as ApiPublicHooksIgSyncRouteImport } from './routes/api/public/hooks/ig-sync'
-import { Route as ApiPublicHooksIgWebhookRouteImport } from './routes/api/public/hooks/ig-webhook'
-import { Route as ApiPublicHooksMartialArtsDailySweepRouteImport } from './routes/api/public/hooks/martial-arts-daily-sweep'
 import { Route as ApiPublicHooksMelhorEnvioRouteImport } from './routes/api/public/hooks/melhor-envio'
 import { Route as ApiPublicHooksMercadopagoRouteImport } from './routes/api/public/hooks/mercadopago'
-import { Route as ApiPublicHooksPublishScheduledPostsRouteImport } from './routes/api/public/hooks/publish-scheduled-posts'
-import { Route as ApiPublicHooksRunAdsOptimizationRouteImport } from './routes/api/public/hooks/run-ads-optimization'
-import { Route as ApiPublicHooksScaleWinnersRouteImport } from './routes/api/public/hooks/scale-winners'
-import { Route as ApiPublicHooksSyncAdsInsightsRouteImport } from './routes/api/public/hooks/sync-ads-insights'
 import { Route as ApiPublicHooksWhatsappRouteImport } from './routes/api/public/hooks/whatsapp'
-import { Route as ApiPublicMetaCallbackRouteImport } from './routes/api/public/meta/callback'
-import { Route as ApiPublicMetaWebhookRouteImport } from './routes/api/public/meta/webhook'
 import { Route as ApiPublicSalesChatRouteImport } from './routes/api/public/sales/chat'
 import { Route as ApiPublicSalesMessagesRouteImport } from './routes/api/public/sales/messages'
-import { Route as AuthenticatedAdminAnunciosCampanhasIdRouteImport } from './routes/_authenticated/admin.anuncios.campanhas.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -249,11 +145,6 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAdsRoute = AuthenticatedAdsRouteImport.update({
-  id: '/ads',
-  path: '/ads',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -264,29 +155,14 @@ const AuthenticatedGrowthRoute = AuthenticatedGrowthRouteImport.update({
   path: '/growth',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedInstagramRoute = AuthenticatedInstagramRouteImport.update({
-  id: '/instagram',
-  path: '/instagram',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedLogsRoute = AuthenticatedLogsRouteImport.update({
   id: '/logs',
   path: '/logs',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedMarketRoute = AuthenticatedMarketRouteImport.update({
-  id: '/market',
-  path: '/market',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedProspectRoute = AuthenticatedProspectRouteImport.update({
-  id: '/prospect',
-  path: '/prospect',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -303,11 +179,6 @@ const AuthenticatedUsersRoute = AuthenticatedUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const ApiGenerateAdImageRoute = ApiGenerateAdImageRouteImport.update({
-  id: '/api/generate-ad-image',
-  path: '/api/generate-ad-image',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const LojaIndexRoute = LojaIndexRouteImport.update({
   id: '/loja/',
@@ -344,17 +215,6 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
-const AuthenticatedAdminAdsRoute = AuthenticatedAdminAdsRouteImport.update({
-  id: '/ads',
-  path: '/ads',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
-const AuthenticatedAdminAnunciosRoute =
-  AuthenticatedAdminAnunciosRouteImport.update({
-    id: '/anuncios',
-    path: '/anuncios',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAdminAtacadoRoute =
   AuthenticatedAdminAtacadoRouteImport.update({
     id: '/atacado',
@@ -371,12 +231,6 @@ const AuthenticatedAdminComercialRoute =
   AuthenticatedAdminComercialRouteImport.update({
     id: '/comercial',
     path: '/comercial',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminConexoesRoute =
-  AuthenticatedAdminConexoesRouteImport.update({
-    id: '/conexoes',
-    path: '/conexoes',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminConfiguracoesRoute =
@@ -407,12 +261,6 @@ const AuthenticatedAdminEnviosRoute =
     path: '/envios',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminInstagramRoute =
-  AuthenticatedAdminInstagramRouteImport.update({
-    id: '/instagram',
-    path: '/instagram',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAdminLogsRoute = AuthenticatedAdminLogsRouteImport.update({
   id: '/logs',
   path: '/logs',
@@ -423,12 +271,6 @@ const AuthenticatedAdminLojaRoute = AuthenticatedAdminLojaRouteImport.update({
   path: '/loja',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
-const AuthenticatedAdminMarketingRoute =
-  AuthenticatedAdminMarketingRouteImport.update({
-    id: '/marketing',
-    path: '/marketing',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAdminNotificacoesRoute =
   AuthenticatedAdminNotificacoesRouteImport.update({
     id: '/notificacoes',
@@ -453,12 +295,6 @@ const AuthenticatedAdminProducaoRoute =
     path: '/producao',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminProspectRoute =
-  AuthenticatedAdminProspectRouteImport.update({
-    id: '/prospect',
-    path: '/prospect',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAdminUsuariosRoute =
   AuthenticatedAdminUsuariosRouteImport.update({
     id: '/usuarios',
@@ -471,56 +307,6 @@ const AuthenticatedAdminWhatsappRoute =
     path: '/whatsapp',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdsAlertsRoute = AuthenticatedAdsAlertsRouteImport.update({
-  id: '/alerts',
-  path: '/alerts',
-  getParentRoute: () => AuthenticatedAdsRoute,
-} as any)
-const AuthenticatedAdsCampaignsRoute =
-  AuthenticatedAdsCampaignsRouteImport.update({
-    id: '/campaigns',
-    path: '/campaigns',
-    getParentRoute: () => AuthenticatedAdsRoute,
-  } as any)
-const AuthenticatedAdsConnectionsRoute =
-  AuthenticatedAdsConnectionsRouteImport.update({
-    id: '/connections',
-    path: '/connections',
-    getParentRoute: () => AuthenticatedAdsRoute,
-  } as any)
-const AuthenticatedAdsCopiesRoute = AuthenticatedAdsCopiesRouteImport.update({
-  id: '/copies',
-  path: '/copies',
-  getParentRoute: () => AuthenticatedAdsRoute,
-} as any)
-const AuthenticatedAdsCreativesRoute =
-  AuthenticatedAdsCreativesRouteImport.update({
-    id: '/creatives',
-    path: '/creatives',
-    getParentRoute: () => AuthenticatedAdsRoute,
-  } as any)
-const AuthenticatedAdsDashboardRoute =
-  AuthenticatedAdsDashboardRouteImport.update({
-    id: '/dashboard',
-    path: '/dashboard',
-    getParentRoute: () => AuthenticatedAdsRoute,
-  } as any)
-const AuthenticatedAdsNewRoute = AuthenticatedAdsNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => AuthenticatedAdsRoute,
-} as any)
-const AuthenticatedAdsOptimizationRoute =
-  AuthenticatedAdsOptimizationRouteImport.update({
-    id: '/optimization',
-    path: '/optimization',
-    getParentRoute: () => AuthenticatedAdsRoute,
-  } as any)
-const AuthenticatedAdsScaleRoute = AuthenticatedAdsScaleRouteImport.update({
-  id: '/scale',
-  path: '/scale',
-  getParentRoute: () => AuthenticatedAdsRoute,
-} as any)
 const AuthenticatedGrowthCrmRoute = AuthenticatedGrowthCrmRouteImport.update({
   id: '/crm',
   path: '/crm',
@@ -531,165 +317,6 @@ const AuthenticatedGrowthCustomersRoute =
     id: '/customers',
     path: '/customers',
     getParentRoute: () => AuthenticatedGrowthRoute,
-  } as any)
-const AuthenticatedGrowthInsightsRoute =
-  AuthenticatedGrowthInsightsRouteImport.update({
-    id: '/insights',
-    path: '/insights',
-    getParentRoute: () => AuthenticatedGrowthRoute,
-  } as any)
-const AuthenticatedGrowthIntelligenceRoute =
-  AuthenticatedGrowthIntelligenceRouteImport.update({
-    id: '/intelligence',
-    path: '/intelligence',
-    getParentRoute: () => AuthenticatedGrowthRoute,
-  } as any)
-const AuthenticatedGrowthKpisRoute = AuthenticatedGrowthKpisRouteImport.update({
-  id: '/kpis',
-  path: '/kpis',
-  getParentRoute: () => AuthenticatedGrowthRoute,
-} as any)
-const AuthenticatedGrowthMarketRoute =
-  AuthenticatedGrowthMarketRouteImport.update({
-    id: '/market',
-    path: '/market',
-    getParentRoute: () => AuthenticatedGrowthRoute,
-  } as any)
-const AuthenticatedInstagramAccountRoute =
-  AuthenticatedInstagramAccountRouteImport.update({
-    id: '/account',
-    path: '/account',
-    getParentRoute: () => AuthenticatedInstagramRoute,
-  } as any)
-const AuthenticatedInstagramAdminRoute =
-  AuthenticatedInstagramAdminRouteImport.update({
-    id: '/admin',
-    path: '/admin',
-    getParentRoute: () => AuthenticatedInstagramRoute,
-  } as any)
-const AuthenticatedInstagramAutomationsRoute =
-  AuthenticatedInstagramAutomationsRouteImport.update({
-    id: '/automations',
-    path: '/automations',
-    getParentRoute: () => AuthenticatedInstagramRoute,
-  } as any)
-const AuthenticatedInstagramCommentsRoute =
-  AuthenticatedInstagramCommentsRouteImport.update({
-    id: '/comments',
-    path: '/comments',
-    getParentRoute: () => AuthenticatedInstagramRoute,
-  } as any)
-const AuthenticatedInstagramCrmRoute =
-  AuthenticatedInstagramCrmRouteImport.update({
-    id: '/crm',
-    path: '/crm',
-    getParentRoute: () => AuthenticatedInstagramRoute,
-  } as any)
-const AuthenticatedInstagramDashboardRoute =
-  AuthenticatedInstagramDashboardRouteImport.update({
-    id: '/dashboard',
-    path: '/dashboard',
-    getParentRoute: () => AuthenticatedInstagramRoute,
-  } as any)
-const AuthenticatedInstagramInboxRoute =
-  AuthenticatedInstagramInboxRouteImport.update({
-    id: '/inbox',
-    path: '/inbox',
-    getParentRoute: () => AuthenticatedInstagramRoute,
-  } as any)
-const AuthenticatedMarketIndexRoute =
-  AuthenticatedMarketIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedMarketRoute,
-  } as any)
-const AuthenticatedMarketCatalogRoute =
-  AuthenticatedMarketCatalogRouteImport.update({
-    id: '/catalog',
-    path: '/catalog',
-    getParentRoute: () => AuthenticatedMarketRoute,
-  } as any)
-const AuthenticatedMarketConnectionsRoute =
-  AuthenticatedMarketConnectionsRouteImport.update({
-    id: '/connections',
-    path: '/connections',
-    getParentRoute: () => AuthenticatedMarketRoute,
-  } as any)
-const AuthenticatedMarketContentRoute =
-  AuthenticatedMarketContentRouteImport.update({
-    id: '/content',
-    path: '/content',
-    getParentRoute: () => AuthenticatedMarketRoute,
-  } as any)
-const AuthenticatedMarketCrmRoute = AuthenticatedMarketCrmRouteImport.update({
-  id: '/crm',
-  path: '/crm',
-  getParentRoute: () => AuthenticatedMarketRoute,
-} as any)
-const AuthenticatedMarketOverviewRoute =
-  AuthenticatedMarketOverviewRouteImport.update({
-    id: '/overview',
-    path: '/overview',
-    getParentRoute: () => AuthenticatedMarketRoute,
-  } as any)
-const AuthenticatedMarketPricingRoute =
-  AuthenticatedMarketPricingRouteImport.update({
-    id: '/pricing',
-    path: '/pricing',
-    getParentRoute: () => AuthenticatedMarketRoute,
-  } as any)
-const AuthenticatedProspectIndexRoute =
-  AuthenticatedProspectIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedProspectRoute,
-  } as any)
-const AuthenticatedProspectIdRoute = AuthenticatedProspectIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedProspectRoute,
-} as any)
-const AuthenticatedProspectLeadsRoute =
-  AuthenticatedProspectLeadsRouteImport.update({
-    id: '/leads',
-    path: '/leads',
-    getParentRoute: () => AuthenticatedProspectRoute,
-  } as any)
-const AuthenticatedProspectLogsRoute =
-  AuthenticatedProspectLogsRouteImport.update({
-    id: '/logs',
-    path: '/logs',
-    getParentRoute: () => AuthenticatedProspectRoute,
-  } as any)
-const AuthenticatedProspectMacroRoute =
-  AuthenticatedProspectMacroRouteImport.update({
-    id: '/macro',
-    path: '/macro',
-    getParentRoute: () => AuthenticatedProspectRoute,
-  } as any)
-const AuthenticatedProspectPipelineRoute =
-  AuthenticatedProspectPipelineRouteImport.update({
-    id: '/pipeline',
-    path: '/pipeline',
-    getParentRoute: () => AuthenticatedProspectRoute,
-  } as any)
-const AuthenticatedProspectQualifiedRoute =
-  AuthenticatedProspectQualifiedRouteImport.update({
-    id: '/qualified',
-    path: '/qualified',
-    getParentRoute: () => AuthenticatedProspectRoute,
-  } as any)
-const AuthenticatedProspectSearchRoute =
-  AuthenticatedProspectSearchRouteImport.update({
-    id: '/search',
-    path: '/search',
-    getParentRoute: () => AuthenticatedProspectRoute,
-  } as any)
-const AuthenticatedProspectSettingsRoute =
-  AuthenticatedProspectSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => AuthenticatedProspectRoute,
   } as any)
 const AuthenticatedStoreIndexRoute = AuthenticatedStoreIndexRouteImport.update({
   id: '/',
@@ -805,126 +432,6 @@ const LojaProdutoSlugRoute = LojaProdutoSlugRouteImport.update({
   path: '/loja/produto/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAdminAdsIndexRoute =
-  AuthenticatedAdminAdsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsAnunciosRoute =
-  AuthenticatedAdminAdsAnunciosRouteImport.update({
-    id: '/anuncios',
-    path: '/anuncios',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsCampanhasRoute =
-  AuthenticatedAdminAdsCampanhasRouteImport.update({
-    id: '/campanhas',
-    path: '/campanhas',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsConjuntosRoute =
-  AuthenticatedAdminAdsConjuntosRouteImport.update({
-    id: '/conjuntos',
-    path: '/conjuntos',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsCriativosRoute =
-  AuthenticatedAdminAdsCriativosRouteImport.update({
-    id: '/criativos',
-    path: '/criativos',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsGeradorIaRoute =
-  AuthenticatedAdminAdsGeradorIaRouteImport.update({
-    id: '/gerador-ia',
-    path: '/gerador-ia',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsHistoricoRoute =
-  AuthenticatedAdminAdsHistoricoRouteImport.update({
-    id: '/historico',
-    path: '/historico',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsMidiasRoute =
-  AuthenticatedAdminAdsMidiasRouteImport.update({
-    id: '/midias',
-    path: '/midias',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsPixelRoute =
-  AuthenticatedAdminAdsPixelRouteImport.update({
-    id: '/pixel',
-    path: '/pixel',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsPublicosRoute =
-  AuthenticatedAdminAdsPublicosRouteImport.update({
-    id: '/publicos',
-    path: '/publicos',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAdsRelatoriosRoute =
-  AuthenticatedAdminAdsRelatoriosRouteImport.update({
-    id: '/relatorios',
-    path: '/relatorios',
-    getParentRoute: () => AuthenticatedAdminAdsRoute,
-  } as any)
-const AuthenticatedAdminAnunciosIndexRoute =
-  AuthenticatedAdminAnunciosIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAdminAnunciosRoute,
-  } as any)
-const AuthenticatedAdminAnunciosAlertasRoute =
-  AuthenticatedAdminAnunciosAlertasRouteImport.update({
-    id: '/alertas',
-    path: '/alertas',
-    getParentRoute: () => AuthenticatedAdminAnunciosRoute,
-  } as any)
-const AuthenticatedAdminAnunciosCampanhasRoute =
-  AuthenticatedAdminAnunciosCampanhasRouteImport.update({
-    id: '/campanhas',
-    path: '/campanhas',
-    getParentRoute: () => AuthenticatedAdminAnunciosRoute,
-  } as any)
-const AuthenticatedAdminAnunciosConexoesRoute =
-  AuthenticatedAdminAnunciosConexoesRouteImport.update({
-    id: '/conexoes',
-    path: '/conexoes',
-    getParentRoute: () => AuthenticatedAdminAnunciosRoute,
-  } as any)
-const AuthenticatedAdminAnunciosCopiesRoute =
-  AuthenticatedAdminAnunciosCopiesRouteImport.update({
-    id: '/copies',
-    path: '/copies',
-    getParentRoute: () => AuthenticatedAdminAnunciosRoute,
-  } as any)
-const AuthenticatedAdminAnunciosCriativosRoute =
-  AuthenticatedAdminAnunciosCriativosRouteImport.update({
-    id: '/criativos',
-    path: '/criativos',
-    getParentRoute: () => AuthenticatedAdminAnunciosRoute,
-  } as any)
-const AuthenticatedAdminAnunciosEscalaRoute =
-  AuthenticatedAdminAnunciosEscalaRouteImport.update({
-    id: '/escala',
-    path: '/escala',
-    getParentRoute: () => AuthenticatedAdminAnunciosRoute,
-  } as any)
-const AuthenticatedAdminAnunciosNovaRoute =
-  AuthenticatedAdminAnunciosNovaRouteImport.update({
-    id: '/nova',
-    path: '/nova',
-    getParentRoute: () => AuthenticatedAdminAnunciosRoute,
-  } as any)
-const AuthenticatedAdminAnunciosOtimizacaoRoute =
-  AuthenticatedAdminAnunciosOtimizacaoRouteImport.update({
-    id: '/otimizacao',
-    path: '/otimizacao',
-    getParentRoute: () => AuthenticatedAdminAnunciosRoute,
-  } as any)
 const AuthenticatedAdminClientesIndexRoute =
   AuthenticatedAdminClientesIndexRouteImport.update({
     id: '/clientes/',
@@ -948,150 +455,6 @@ const AuthenticatedAdminFiscalPedidosRoute =
     id: '/fiscal/pedidos',
     path: '/fiscal/pedidos',
     getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminInstagramIndexRoute =
-  AuthenticatedAdminInstagramIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAdminInstagramRoute,
-  } as any)
-const AuthenticatedAdminInstagramAdminRoute =
-  AuthenticatedAdminInstagramAdminRouteImport.update({
-    id: '/admin',
-    path: '/admin',
-    getParentRoute: () => AuthenticatedAdminInstagramRoute,
-  } as any)
-const AuthenticatedAdminInstagramAutomacoesRoute =
-  AuthenticatedAdminInstagramAutomacoesRouteImport.update({
-    id: '/automacoes',
-    path: '/automacoes',
-    getParentRoute: () => AuthenticatedAdminInstagramRoute,
-  } as any)
-const AuthenticatedAdminInstagramComentariosRoute =
-  AuthenticatedAdminInstagramComentariosRouteImport.update({
-    id: '/comentarios',
-    path: '/comentarios',
-    getParentRoute: () => AuthenticatedAdminInstagramRoute,
-  } as any)
-const AuthenticatedAdminInstagramContaRoute =
-  AuthenticatedAdminInstagramContaRouteImport.update({
-    id: '/conta',
-    path: '/conta',
-    getParentRoute: () => AuthenticatedAdminInstagramRoute,
-  } as any)
-const AuthenticatedAdminInstagramCrmRoute =
-  AuthenticatedAdminInstagramCrmRouteImport.update({
-    id: '/crm',
-    path: '/crm',
-    getParentRoute: () => AuthenticatedAdminInstagramRoute,
-  } as any)
-const AuthenticatedAdminInstagramInboxRoute =
-  AuthenticatedAdminInstagramInboxRouteImport.update({
-    id: '/inbox',
-    path: '/inbox',
-    getParentRoute: () => AuthenticatedAdminInstagramRoute,
-  } as any)
-const AuthenticatedAdminLeadsIndexRoute =
-  AuthenticatedAdminLeadsIndexRouteImport.update({
-    id: '/leads/',
-    path: '/leads/',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminLeadsIdRoute =
-  AuthenticatedAdminLeadsIdRouteImport.update({
-    id: '/leads/$id',
-    path: '/leads/$id',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminLeadsBuscaRoute =
-  AuthenticatedAdminLeadsBuscaRouteImport.update({
-    id: '/leads/busca',
-    path: '/leads/busca',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminLeadsConfiguracoesRoute =
-  AuthenticatedAdminLeadsConfiguracoesRouteImport.update({
-    id: '/leads/configuracoes',
-    path: '/leads/configuracoes',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminLeadsLogsRoute =
-  AuthenticatedAdminLeadsLogsRouteImport.update({
-    id: '/leads/logs',
-    path: '/leads/logs',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminLeadsMacroRoute =
-  AuthenticatedAdminLeadsMacroRouteImport.update({
-    id: '/leads/macro',
-    path: '/leads/macro',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminLeadsPipelineRoute =
-  AuthenticatedAdminLeadsPipelineRouteImport.update({
-    id: '/leads/pipeline',
-    path: '/leads/pipeline',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminLeadsQualificadosRoute =
-  AuthenticatedAdminLeadsQualificadosRouteImport.update({
-    id: '/leads/qualificados',
-    path: '/leads/qualificados',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminMarketingIndexRoute =
-  AuthenticatedAdminMarketingIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAdminMarketingRoute,
-  } as any)
-const AuthenticatedAdminMarketingCatalogoRoute =
-  AuthenticatedAdminMarketingCatalogoRouteImport.update({
-    id: '/catalogo',
-    path: '/catalogo',
-    getParentRoute: () => AuthenticatedAdminMarketingRoute,
-  } as any)
-const AuthenticatedAdminMarketingConteudoRoute =
-  AuthenticatedAdminMarketingConteudoRouteImport.update({
-    id: '/conteudo',
-    path: '/conteudo',
-    getParentRoute: () => AuthenticatedAdminMarketingRoute,
-  } as any)
-const AuthenticatedAdminMarketingCrmEmailRoute =
-  AuthenticatedAdminMarketingCrmEmailRouteImport.update({
-    id: '/crm-email',
-    path: '/crm-email',
-    getParentRoute: () => AuthenticatedAdminMarketingRoute,
-  } as any)
-const AuthenticatedAdminMarketingInteligenciaRoute =
-  AuthenticatedAdminMarketingInteligenciaRouteImport.update({
-    id: '/inteligencia',
-    path: '/inteligencia',
-    getParentRoute: () => AuthenticatedAdminMarketingRoute,
-  } as any)
-const AuthenticatedAdminMarketingKpisRoute =
-  AuthenticatedAdminMarketingKpisRouteImport.update({
-    id: '/kpis',
-    path: '/kpis',
-    getParentRoute: () => AuthenticatedAdminMarketingRoute,
-  } as any)
-const AuthenticatedAdminMarketingMercadoRoute =
-  AuthenticatedAdminMarketingMercadoRouteImport.update({
-    id: '/mercado',
-    path: '/mercado',
-    getParentRoute: () => AuthenticatedAdminMarketingRoute,
-  } as any)
-const AuthenticatedAdminMarketingPainelRoute =
-  AuthenticatedAdminMarketingPainelRouteImport.update({
-    id: '/painel',
-    path: '/painel',
-    getParentRoute: () => AuthenticatedAdminMarketingRoute,
-  } as any)
-const AuthenticatedAdminMarketingPrecosRoute =
-  AuthenticatedAdminMarketingPrecosRouteImport.update({
-    id: '/precos',
-    path: '/precos',
-    getParentRoute: () => AuthenticatedAdminMarketingRoute,
   } as any)
 const AuthenticatedAdminPedidosIndexRoute =
   AuthenticatedAdminPedidosIndexRouteImport.update({
@@ -1147,12 +510,6 @@ const AuthenticatedAdminProdutosTamanhosRoute =
     path: '/produtos/tamanhos',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdsCampaignsIdRoute =
-  AuthenticatedAdsCampaignsIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAdsCampaignsRoute,
-  } as any)
 const ApiDesktopProductsIdRoute = ApiDesktopProductsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -1173,38 +530,10 @@ const ApiPublicHooksAuthEmailRoute = ApiPublicHooksAuthEmailRouteImport.update({
   path: '/api/public/hooks/auth-email',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicHooksAutoInstagramPostRoute =
-  ApiPublicHooksAutoInstagramPostRouteImport.update({
-    id: '/api/public/hooks/auto-instagram-post',
-    path: '/api/public/hooks/auto-instagram-post',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicHooksEmailEventsRoute =
   ApiPublicHooksEmailEventsRouteImport.update({
     id: '/api/public/hooks/email-events',
     path: '/api/public/hooks/email-events',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksEnrichPendingLeadsRoute =
-  ApiPublicHooksEnrichPendingLeadsRouteImport.update({
-    id: '/api/public/hooks/enrich-pending-leads',
-    path: '/api/public/hooks/enrich-pending-leads',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksIgSyncRoute = ApiPublicHooksIgSyncRouteImport.update({
-  id: '/api/public/hooks/ig-sync',
-  path: '/api/public/hooks/ig-sync',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicHooksIgWebhookRoute = ApiPublicHooksIgWebhookRouteImport.update({
-  id: '/api/public/hooks/ig-webhook',
-  path: '/api/public/hooks/ig-webhook',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicHooksMartialArtsDailySweepRoute =
-  ApiPublicHooksMartialArtsDailySweepRouteImport.update({
-    id: '/api/public/hooks/martial-arts-daily-sweep',
-    path: '/api/public/hooks/martial-arts-daily-sweep',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksMelhorEnvioRoute =
@@ -1219,43 +548,9 @@ const ApiPublicHooksMercadopagoRoute =
     path: '/api/public/hooks/mercadopago',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicHooksPublishScheduledPostsRoute =
-  ApiPublicHooksPublishScheduledPostsRouteImport.update({
-    id: '/api/public/hooks/publish-scheduled-posts',
-    path: '/api/public/hooks/publish-scheduled-posts',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksRunAdsOptimizationRoute =
-  ApiPublicHooksRunAdsOptimizationRouteImport.update({
-    id: '/api/public/hooks/run-ads-optimization',
-    path: '/api/public/hooks/run-ads-optimization',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksScaleWinnersRoute =
-  ApiPublicHooksScaleWinnersRouteImport.update({
-    id: '/api/public/hooks/scale-winners',
-    path: '/api/public/hooks/scale-winners',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksSyncAdsInsightsRoute =
-  ApiPublicHooksSyncAdsInsightsRouteImport.update({
-    id: '/api/public/hooks/sync-ads-insights',
-    path: '/api/public/hooks/sync-ads-insights',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicHooksWhatsappRoute = ApiPublicHooksWhatsappRouteImport.update({
   id: '/api/public/hooks/whatsapp',
   path: '/api/public/hooks/whatsapp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicMetaCallbackRoute = ApiPublicMetaCallbackRouteImport.update({
-  id: '/api/public/meta/callback',
-  path: '/api/public/meta/callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicMetaWebhookRoute = ApiPublicMetaWebhookRouteImport.update({
-  id: '/api/public/meta/webhook',
-  path: '/api/public/meta/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSalesChatRoute = ApiPublicSalesChatRouteImport.update({
@@ -1268,12 +563,6 @@ const ApiPublicSalesMessagesRoute = ApiPublicSalesMessagesRouteImport.update({
   path: '/api/public/sales/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAdminAnunciosCampanhasIdRoute =
-  AuthenticatedAdminAnunciosCampanhasIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAdminAnunciosCampanhasRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -1285,82 +574,37 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
-  '/ads': typeof AuthenticatedAdsRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/growth': typeof AuthenticatedGrowthRouteWithChildren
-  '/instagram': typeof AuthenticatedInstagramRouteWithChildren
   '/logs': typeof AuthenticatedLogsRoute
-  '/market': typeof AuthenticatedMarketRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
-  '/prospect': typeof AuthenticatedProspectRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRoute
   '/store': typeof AuthenticatedStoreRouteWithChildren
   '/users': typeof AuthenticatedUsersRoute
-  '/api/generate-ad-image': typeof ApiGenerateAdImageRoute
   '/loja/atacado': typeof LojaAtacadoRoute
   '/loja/carrinho': typeof LojaCarrinhoRoute
   '/loja/checkout': typeof LojaCheckoutRoute
   '/loja/entrar': typeof LojaEntrarRoute
   '/loja/guia-kimono': typeof LojaGuiaKimonoRoute
   '/loja/': typeof LojaIndexRoute
-  '/admin/ads': typeof AuthenticatedAdminAdsRouteWithChildren
-  '/admin/anuncios': typeof AuthenticatedAdminAnunciosRouteWithChildren
   '/admin/atacado': typeof AuthenticatedAdminAtacadoRoute
   '/admin/atendimento': typeof AuthenticatedAdminAtendimentoRoute
   '/admin/comercial': typeof AuthenticatedAdminComercialRoute
-  '/admin/conexoes': typeof AuthenticatedAdminConexoesRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/crm': typeof AuthenticatedAdminCrmRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/admin/envio': typeof AuthenticatedAdminEnvioRoute
   '/admin/envios': typeof AuthenticatedAdminEnviosRoute
-  '/admin/instagram': typeof AuthenticatedAdminInstagramRouteWithChildren
   '/admin/logs': typeof AuthenticatedAdminLogsRoute
   '/admin/loja': typeof AuthenticatedAdminLojaRoute
-  '/admin/marketing': typeof AuthenticatedAdminMarketingRouteWithChildren
   '/admin/notificacoes': typeof AuthenticatedAdminNotificacoesRoute
   '/admin/orcamentos': typeof AuthenticatedAdminOrcamentosRoute
   '/admin/perfil': typeof AuthenticatedAdminPerfilRoute
   '/admin/producao': typeof AuthenticatedAdminProducaoRoute
-  '/admin/prospect': typeof AuthenticatedAdminProspectRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
-  '/ads/alerts': typeof AuthenticatedAdsAlertsRoute
-  '/ads/campaigns': typeof AuthenticatedAdsCampaignsRouteWithChildren
-  '/ads/connections': typeof AuthenticatedAdsConnectionsRoute
-  '/ads/copies': typeof AuthenticatedAdsCopiesRoute
-  '/ads/creatives': typeof AuthenticatedAdsCreativesRoute
-  '/ads/dashboard': typeof AuthenticatedAdsDashboardRoute
-  '/ads/new': typeof AuthenticatedAdsNewRoute
-  '/ads/optimization': typeof AuthenticatedAdsOptimizationRoute
-  '/ads/scale': typeof AuthenticatedAdsScaleRoute
   '/growth/crm': typeof AuthenticatedGrowthCrmRoute
   '/growth/customers': typeof AuthenticatedGrowthCustomersRoute
-  '/growth/insights': typeof AuthenticatedGrowthInsightsRoute
-  '/growth/intelligence': typeof AuthenticatedGrowthIntelligenceRoute
-  '/growth/kpis': typeof AuthenticatedGrowthKpisRoute
-  '/growth/market': typeof AuthenticatedGrowthMarketRoute
-  '/instagram/account': typeof AuthenticatedInstagramAccountRoute
-  '/instagram/admin': typeof AuthenticatedInstagramAdminRoute
-  '/instagram/automations': typeof AuthenticatedInstagramAutomationsRoute
-  '/instagram/comments': typeof AuthenticatedInstagramCommentsRoute
-  '/instagram/crm': typeof AuthenticatedInstagramCrmRoute
-  '/instagram/dashboard': typeof AuthenticatedInstagramDashboardRoute
-  '/instagram/inbox': typeof AuthenticatedInstagramInboxRoute
-  '/market/catalog': typeof AuthenticatedMarketCatalogRoute
-  '/market/connections': typeof AuthenticatedMarketConnectionsRoute
-  '/market/content': typeof AuthenticatedMarketContentRoute
-  '/market/crm': typeof AuthenticatedMarketCrmRoute
-  '/market/overview': typeof AuthenticatedMarketOverviewRoute
-  '/market/pricing': typeof AuthenticatedMarketPricingRoute
-  '/prospect/$id': typeof AuthenticatedProspectIdRoute
-  '/prospect/leads': typeof AuthenticatedProspectLeadsRoute
-  '/prospect/logs': typeof AuthenticatedProspectLogsRoute
-  '/prospect/macro': typeof AuthenticatedProspectMacroRoute
-  '/prospect/pipeline': typeof AuthenticatedProspectPipelineRoute
-  '/prospect/qualified': typeof AuthenticatedProspectQualifiedRoute
-  '/prospect/search': typeof AuthenticatedProspectSearchRoute
-  '/prospect/settings': typeof AuthenticatedProspectSettingsRoute
   '/store/chat': typeof AuthenticatedStoreChatRoute
   '/store/customers': typeof AuthenticatedStoreCustomersRoute
   '/store/faixa-calc': typeof AuthenticatedStoreFaixaCalcRoute
@@ -1381,51 +625,10 @@ export interface FileRoutesByFullPath {
   '/loja/pedido/$id': typeof LojaPedidoIdRoute
   '/loja/produto/$slug': typeof LojaProdutoSlugRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
-  '/market/': typeof AuthenticatedMarketIndexRoute
-  '/prospect/': typeof AuthenticatedProspectIndexRoute
   '/store/': typeof AuthenticatedStoreIndexRoute
   '/loja/conta/': typeof LojaContaIndexRoute
-  '/admin/ads/anuncios': typeof AuthenticatedAdminAdsAnunciosRoute
-  '/admin/ads/campanhas': typeof AuthenticatedAdminAdsCampanhasRoute
-  '/admin/ads/conjuntos': typeof AuthenticatedAdminAdsConjuntosRoute
-  '/admin/ads/criativos': typeof AuthenticatedAdminAdsCriativosRoute
-  '/admin/ads/gerador-ia': typeof AuthenticatedAdminAdsGeradorIaRoute
-  '/admin/ads/historico': typeof AuthenticatedAdminAdsHistoricoRoute
-  '/admin/ads/midias': typeof AuthenticatedAdminAdsMidiasRoute
-  '/admin/ads/pixel': typeof AuthenticatedAdminAdsPixelRoute
-  '/admin/ads/publicos': typeof AuthenticatedAdminAdsPublicosRoute
-  '/admin/ads/relatorios': typeof AuthenticatedAdminAdsRelatoriosRoute
-  '/admin/anuncios/alertas': typeof AuthenticatedAdminAnunciosAlertasRoute
-  '/admin/anuncios/campanhas': typeof AuthenticatedAdminAnunciosCampanhasRouteWithChildren
-  '/admin/anuncios/conexoes': typeof AuthenticatedAdminAnunciosConexoesRoute
-  '/admin/anuncios/copies': typeof AuthenticatedAdminAnunciosCopiesRoute
-  '/admin/anuncios/criativos': typeof AuthenticatedAdminAnunciosCriativosRoute
-  '/admin/anuncios/escala': typeof AuthenticatedAdminAnunciosEscalaRoute
-  '/admin/anuncios/nova': typeof AuthenticatedAdminAnunciosNovaRoute
-  '/admin/anuncios/otimizacao': typeof AuthenticatedAdminAnunciosOtimizacaoRoute
   '/admin/clientes/$customerId': typeof AuthenticatedAdminClientesCustomerIdRoute
   '/admin/fiscal/pedidos': typeof AuthenticatedAdminFiscalPedidosRoute
-  '/admin/instagram/admin': typeof AuthenticatedAdminInstagramAdminRoute
-  '/admin/instagram/automacoes': typeof AuthenticatedAdminInstagramAutomacoesRoute
-  '/admin/instagram/comentarios': typeof AuthenticatedAdminInstagramComentariosRoute
-  '/admin/instagram/conta': typeof AuthenticatedAdminInstagramContaRoute
-  '/admin/instagram/crm': typeof AuthenticatedAdminInstagramCrmRoute
-  '/admin/instagram/inbox': typeof AuthenticatedAdminInstagramInboxRoute
-  '/admin/leads/$id': typeof AuthenticatedAdminLeadsIdRoute
-  '/admin/leads/busca': typeof AuthenticatedAdminLeadsBuscaRoute
-  '/admin/leads/configuracoes': typeof AuthenticatedAdminLeadsConfiguracoesRoute
-  '/admin/leads/logs': typeof AuthenticatedAdminLeadsLogsRoute
-  '/admin/leads/macro': typeof AuthenticatedAdminLeadsMacroRoute
-  '/admin/leads/pipeline': typeof AuthenticatedAdminLeadsPipelineRoute
-  '/admin/leads/qualificados': typeof AuthenticatedAdminLeadsQualificadosRoute
-  '/admin/marketing/catalogo': typeof AuthenticatedAdminMarketingCatalogoRoute
-  '/admin/marketing/conteudo': typeof AuthenticatedAdminMarketingConteudoRoute
-  '/admin/marketing/crm-email': typeof AuthenticatedAdminMarketingCrmEmailRoute
-  '/admin/marketing/inteligencia': typeof AuthenticatedAdminMarketingInteligenciaRoute
-  '/admin/marketing/kpis': typeof AuthenticatedAdminMarketingKpisRoute
-  '/admin/marketing/mercado': typeof AuthenticatedAdminMarketingMercadoRoute
-  '/admin/marketing/painel': typeof AuthenticatedAdminMarketingPainelRoute
-  '/admin/marketing/precos': typeof AuthenticatedAdminMarketingPrecosRoute
   '/admin/pedidos/$orderId': typeof AuthenticatedAdminPedidosOrderIdRoute
   '/admin/produtos/custos': typeof AuthenticatedAdminProdutosCustosRoute
   '/admin/produtos/faixa-calc': typeof AuthenticatedAdminProdutosFaixaCalcRoute
@@ -1433,38 +636,20 @@ export interface FileRoutesByFullPath {
   '/admin/produtos/importar': typeof AuthenticatedAdminProdutosImportarRoute
   '/admin/produtos/pacotes': typeof AuthenticatedAdminProdutosPacotesRoute
   '/admin/produtos/tamanhos': typeof AuthenticatedAdminProdutosTamanhosRoute
-  '/ads/campaigns/$id': typeof AuthenticatedAdsCampaignsIdRoute
   '/api/desktop/products/$id': typeof ApiDesktopProductsIdRoute
   '/api/desktop/quotes/$id': typeof ApiDesktopQuotesIdRoute
   '/api/public/hooks/admin-push': typeof ApiPublicHooksAdminPushRoute
   '/api/public/hooks/auth-email': typeof ApiPublicHooksAuthEmailRoute
-  '/api/public/hooks/auto-instagram-post': typeof ApiPublicHooksAutoInstagramPostRoute
   '/api/public/hooks/email-events': typeof ApiPublicHooksEmailEventsRoute
-  '/api/public/hooks/enrich-pending-leads': typeof ApiPublicHooksEnrichPendingLeadsRoute
-  '/api/public/hooks/ig-sync': typeof ApiPublicHooksIgSyncRoute
-  '/api/public/hooks/ig-webhook': typeof ApiPublicHooksIgWebhookRoute
-  '/api/public/hooks/martial-arts-daily-sweep': typeof ApiPublicHooksMartialArtsDailySweepRoute
   '/api/public/hooks/melhor-envio': typeof ApiPublicHooksMelhorEnvioRoute
   '/api/public/hooks/mercadopago': typeof ApiPublicHooksMercadopagoRoute
-  '/api/public/hooks/publish-scheduled-posts': typeof ApiPublicHooksPublishScheduledPostsRoute
-  '/api/public/hooks/run-ads-optimization': typeof ApiPublicHooksRunAdsOptimizationRoute
-  '/api/public/hooks/scale-winners': typeof ApiPublicHooksScaleWinnersRoute
-  '/api/public/hooks/sync-ads-insights': typeof ApiPublicHooksSyncAdsInsightsRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
-  '/api/public/meta/callback': typeof ApiPublicMetaCallbackRoute
-  '/api/public/meta/webhook': typeof ApiPublicMetaWebhookRoute
   '/api/public/sales/chat': typeof ApiPublicSalesChatRoute
   '/api/public/sales/messages': typeof ApiPublicSalesMessagesRoute
-  '/admin/ads/': typeof AuthenticatedAdminAdsIndexRoute
-  '/admin/anuncios/': typeof AuthenticatedAdminAnunciosIndexRoute
   '/admin/clientes/': typeof AuthenticatedAdminClientesIndexRoute
   '/admin/fiscal/': typeof AuthenticatedAdminFiscalIndexRoute
-  '/admin/instagram/': typeof AuthenticatedAdminInstagramIndexRoute
-  '/admin/leads/': typeof AuthenticatedAdminLeadsIndexRoute
-  '/admin/marketing/': typeof AuthenticatedAdminMarketingIndexRoute
   '/admin/pedidos/': typeof AuthenticatedAdminPedidosIndexRoute
   '/admin/produtos/': typeof AuthenticatedAdminProdutosIndexRoute
-  '/admin/anuncios/campanhas/$id': typeof AuthenticatedAdminAnunciosCampanhasIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -1475,15 +660,12 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/ads': typeof AuthenticatedAdsRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/growth': typeof AuthenticatedGrowthRouteWithChildren
-  '/instagram': typeof AuthenticatedInstagramRouteWithChildren
   '/logs': typeof AuthenticatedLogsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/users': typeof AuthenticatedUsersRoute
-  '/api/generate-ad-image': typeof ApiGenerateAdImageRoute
   '/loja/atacado': typeof LojaAtacadoRoute
   '/loja/carrinho': typeof LojaCarrinhoRoute
   '/loja/checkout': typeof LojaCheckoutRoute
@@ -1493,7 +675,6 @@ export interface FileRoutesByTo {
   '/admin/atacado': typeof AuthenticatedAdminAtacadoRoute
   '/admin/atendimento': typeof AuthenticatedAdminAtendimentoRoute
   '/admin/comercial': typeof AuthenticatedAdminComercialRoute
-  '/admin/conexoes': typeof AuthenticatedAdminConexoesRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/crm': typeof AuthenticatedAdminCrmRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
@@ -1505,45 +686,10 @@ export interface FileRoutesByTo {
   '/admin/orcamentos': typeof AuthenticatedAdminOrcamentosRoute
   '/admin/perfil': typeof AuthenticatedAdminPerfilRoute
   '/admin/producao': typeof AuthenticatedAdminProducaoRoute
-  '/admin/prospect': typeof AuthenticatedAdminProspectRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
-  '/ads/alerts': typeof AuthenticatedAdsAlertsRoute
-  '/ads/campaigns': typeof AuthenticatedAdsCampaignsRouteWithChildren
-  '/ads/connections': typeof AuthenticatedAdsConnectionsRoute
-  '/ads/copies': typeof AuthenticatedAdsCopiesRoute
-  '/ads/creatives': typeof AuthenticatedAdsCreativesRoute
-  '/ads/dashboard': typeof AuthenticatedAdsDashboardRoute
-  '/ads/new': typeof AuthenticatedAdsNewRoute
-  '/ads/optimization': typeof AuthenticatedAdsOptimizationRoute
-  '/ads/scale': typeof AuthenticatedAdsScaleRoute
   '/growth/crm': typeof AuthenticatedGrowthCrmRoute
   '/growth/customers': typeof AuthenticatedGrowthCustomersRoute
-  '/growth/insights': typeof AuthenticatedGrowthInsightsRoute
-  '/growth/intelligence': typeof AuthenticatedGrowthIntelligenceRoute
-  '/growth/kpis': typeof AuthenticatedGrowthKpisRoute
-  '/growth/market': typeof AuthenticatedGrowthMarketRoute
-  '/instagram/account': typeof AuthenticatedInstagramAccountRoute
-  '/instagram/admin': typeof AuthenticatedInstagramAdminRoute
-  '/instagram/automations': typeof AuthenticatedInstagramAutomationsRoute
-  '/instagram/comments': typeof AuthenticatedInstagramCommentsRoute
-  '/instagram/crm': typeof AuthenticatedInstagramCrmRoute
-  '/instagram/dashboard': typeof AuthenticatedInstagramDashboardRoute
-  '/instagram/inbox': typeof AuthenticatedInstagramInboxRoute
-  '/market/catalog': typeof AuthenticatedMarketCatalogRoute
-  '/market/connections': typeof AuthenticatedMarketConnectionsRoute
-  '/market/content': typeof AuthenticatedMarketContentRoute
-  '/market/crm': typeof AuthenticatedMarketCrmRoute
-  '/market/overview': typeof AuthenticatedMarketOverviewRoute
-  '/market/pricing': typeof AuthenticatedMarketPricingRoute
-  '/prospect/$id': typeof AuthenticatedProspectIdRoute
-  '/prospect/leads': typeof AuthenticatedProspectLeadsRoute
-  '/prospect/logs': typeof AuthenticatedProspectLogsRoute
-  '/prospect/macro': typeof AuthenticatedProspectMacroRoute
-  '/prospect/pipeline': typeof AuthenticatedProspectPipelineRoute
-  '/prospect/qualified': typeof AuthenticatedProspectQualifiedRoute
-  '/prospect/search': typeof AuthenticatedProspectSearchRoute
-  '/prospect/settings': typeof AuthenticatedProspectSettingsRoute
   '/store/chat': typeof AuthenticatedStoreChatRoute
   '/store/customers': typeof AuthenticatedStoreCustomersRoute
   '/store/faixa-calc': typeof AuthenticatedStoreFaixaCalcRoute
@@ -1564,51 +710,10 @@ export interface FileRoutesByTo {
   '/loja/pedido/$id': typeof LojaPedidoIdRoute
   '/loja/produto/$slug': typeof LojaProdutoSlugRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
-  '/market': typeof AuthenticatedMarketIndexRoute
-  '/prospect': typeof AuthenticatedProspectIndexRoute
   '/store': typeof AuthenticatedStoreIndexRoute
   '/loja/conta': typeof LojaContaIndexRoute
-  '/admin/ads/anuncios': typeof AuthenticatedAdminAdsAnunciosRoute
-  '/admin/ads/campanhas': typeof AuthenticatedAdminAdsCampanhasRoute
-  '/admin/ads/conjuntos': typeof AuthenticatedAdminAdsConjuntosRoute
-  '/admin/ads/criativos': typeof AuthenticatedAdminAdsCriativosRoute
-  '/admin/ads/gerador-ia': typeof AuthenticatedAdminAdsGeradorIaRoute
-  '/admin/ads/historico': typeof AuthenticatedAdminAdsHistoricoRoute
-  '/admin/ads/midias': typeof AuthenticatedAdminAdsMidiasRoute
-  '/admin/ads/pixel': typeof AuthenticatedAdminAdsPixelRoute
-  '/admin/ads/publicos': typeof AuthenticatedAdminAdsPublicosRoute
-  '/admin/ads/relatorios': typeof AuthenticatedAdminAdsRelatoriosRoute
-  '/admin/anuncios/alertas': typeof AuthenticatedAdminAnunciosAlertasRoute
-  '/admin/anuncios/campanhas': typeof AuthenticatedAdminAnunciosCampanhasRouteWithChildren
-  '/admin/anuncios/conexoes': typeof AuthenticatedAdminAnunciosConexoesRoute
-  '/admin/anuncios/copies': typeof AuthenticatedAdminAnunciosCopiesRoute
-  '/admin/anuncios/criativos': typeof AuthenticatedAdminAnunciosCriativosRoute
-  '/admin/anuncios/escala': typeof AuthenticatedAdminAnunciosEscalaRoute
-  '/admin/anuncios/nova': typeof AuthenticatedAdminAnunciosNovaRoute
-  '/admin/anuncios/otimizacao': typeof AuthenticatedAdminAnunciosOtimizacaoRoute
   '/admin/clientes/$customerId': typeof AuthenticatedAdminClientesCustomerIdRoute
   '/admin/fiscal/pedidos': typeof AuthenticatedAdminFiscalPedidosRoute
-  '/admin/instagram/admin': typeof AuthenticatedAdminInstagramAdminRoute
-  '/admin/instagram/automacoes': typeof AuthenticatedAdminInstagramAutomacoesRoute
-  '/admin/instagram/comentarios': typeof AuthenticatedAdminInstagramComentariosRoute
-  '/admin/instagram/conta': typeof AuthenticatedAdminInstagramContaRoute
-  '/admin/instagram/crm': typeof AuthenticatedAdminInstagramCrmRoute
-  '/admin/instagram/inbox': typeof AuthenticatedAdminInstagramInboxRoute
-  '/admin/leads/$id': typeof AuthenticatedAdminLeadsIdRoute
-  '/admin/leads/busca': typeof AuthenticatedAdminLeadsBuscaRoute
-  '/admin/leads/configuracoes': typeof AuthenticatedAdminLeadsConfiguracoesRoute
-  '/admin/leads/logs': typeof AuthenticatedAdminLeadsLogsRoute
-  '/admin/leads/macro': typeof AuthenticatedAdminLeadsMacroRoute
-  '/admin/leads/pipeline': typeof AuthenticatedAdminLeadsPipelineRoute
-  '/admin/leads/qualificados': typeof AuthenticatedAdminLeadsQualificadosRoute
-  '/admin/marketing/catalogo': typeof AuthenticatedAdminMarketingCatalogoRoute
-  '/admin/marketing/conteudo': typeof AuthenticatedAdminMarketingConteudoRoute
-  '/admin/marketing/crm-email': typeof AuthenticatedAdminMarketingCrmEmailRoute
-  '/admin/marketing/inteligencia': typeof AuthenticatedAdminMarketingInteligenciaRoute
-  '/admin/marketing/kpis': typeof AuthenticatedAdminMarketingKpisRoute
-  '/admin/marketing/mercado': typeof AuthenticatedAdminMarketingMercadoRoute
-  '/admin/marketing/painel': typeof AuthenticatedAdminMarketingPainelRoute
-  '/admin/marketing/precos': typeof AuthenticatedAdminMarketingPrecosRoute
   '/admin/pedidos/$orderId': typeof AuthenticatedAdminPedidosOrderIdRoute
   '/admin/produtos/custos': typeof AuthenticatedAdminProdutosCustosRoute
   '/admin/produtos/faixa-calc': typeof AuthenticatedAdminProdutosFaixaCalcRoute
@@ -1616,38 +721,20 @@ export interface FileRoutesByTo {
   '/admin/produtos/importar': typeof AuthenticatedAdminProdutosImportarRoute
   '/admin/produtos/pacotes': typeof AuthenticatedAdminProdutosPacotesRoute
   '/admin/produtos/tamanhos': typeof AuthenticatedAdminProdutosTamanhosRoute
-  '/ads/campaigns/$id': typeof AuthenticatedAdsCampaignsIdRoute
   '/api/desktop/products/$id': typeof ApiDesktopProductsIdRoute
   '/api/desktop/quotes/$id': typeof ApiDesktopQuotesIdRoute
   '/api/public/hooks/admin-push': typeof ApiPublicHooksAdminPushRoute
   '/api/public/hooks/auth-email': typeof ApiPublicHooksAuthEmailRoute
-  '/api/public/hooks/auto-instagram-post': typeof ApiPublicHooksAutoInstagramPostRoute
   '/api/public/hooks/email-events': typeof ApiPublicHooksEmailEventsRoute
-  '/api/public/hooks/enrich-pending-leads': typeof ApiPublicHooksEnrichPendingLeadsRoute
-  '/api/public/hooks/ig-sync': typeof ApiPublicHooksIgSyncRoute
-  '/api/public/hooks/ig-webhook': typeof ApiPublicHooksIgWebhookRoute
-  '/api/public/hooks/martial-arts-daily-sweep': typeof ApiPublicHooksMartialArtsDailySweepRoute
   '/api/public/hooks/melhor-envio': typeof ApiPublicHooksMelhorEnvioRoute
   '/api/public/hooks/mercadopago': typeof ApiPublicHooksMercadopagoRoute
-  '/api/public/hooks/publish-scheduled-posts': typeof ApiPublicHooksPublishScheduledPostsRoute
-  '/api/public/hooks/run-ads-optimization': typeof ApiPublicHooksRunAdsOptimizationRoute
-  '/api/public/hooks/scale-winners': typeof ApiPublicHooksScaleWinnersRoute
-  '/api/public/hooks/sync-ads-insights': typeof ApiPublicHooksSyncAdsInsightsRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
-  '/api/public/meta/callback': typeof ApiPublicMetaCallbackRoute
-  '/api/public/meta/webhook': typeof ApiPublicMetaWebhookRoute
   '/api/public/sales/chat': typeof ApiPublicSalesChatRoute
   '/api/public/sales/messages': typeof ApiPublicSalesMessagesRoute
-  '/admin/ads': typeof AuthenticatedAdminAdsIndexRoute
-  '/admin/anuncios': typeof AuthenticatedAdminAnunciosIndexRoute
   '/admin/clientes': typeof AuthenticatedAdminClientesIndexRoute
   '/admin/fiscal': typeof AuthenticatedAdminFiscalIndexRoute
-  '/admin/instagram': typeof AuthenticatedAdminInstagramIndexRoute
-  '/admin/leads': typeof AuthenticatedAdminLeadsIndexRoute
-  '/admin/marketing': typeof AuthenticatedAdminMarketingIndexRoute
   '/admin/pedidos': typeof AuthenticatedAdminPedidosIndexRoute
   '/admin/produtos': typeof AuthenticatedAdminProdutosIndexRoute
-  '/admin/anuncios/campanhas/$id': typeof AuthenticatedAdminAnunciosCampanhasIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1661,82 +748,37 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
-  '/_authenticated/ads': typeof AuthenticatedAdsRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/growth': typeof AuthenticatedGrowthRouteWithChildren
-  '/_authenticated/instagram': typeof AuthenticatedInstagramRouteWithChildren
   '/_authenticated/logs': typeof AuthenticatedLogsRoute
-  '/_authenticated/market': typeof AuthenticatedMarketRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
-  '/_authenticated/prospect': typeof AuthenticatedProspectRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/store': typeof AuthenticatedStoreRouteWithChildren
   '/_authenticated/users': typeof AuthenticatedUsersRoute
-  '/api/generate-ad-image': typeof ApiGenerateAdImageRoute
   '/loja/atacado': typeof LojaAtacadoRoute
   '/loja/carrinho': typeof LojaCarrinhoRoute
   '/loja/checkout': typeof LojaCheckoutRoute
   '/loja/entrar': typeof LojaEntrarRoute
   '/loja/guia-kimono': typeof LojaGuiaKimonoRoute
   '/loja/': typeof LojaIndexRoute
-  '/_authenticated/admin/ads': typeof AuthenticatedAdminAdsRouteWithChildren
-  '/_authenticated/admin/anuncios': typeof AuthenticatedAdminAnunciosRouteWithChildren
   '/_authenticated/admin/atacado': typeof AuthenticatedAdminAtacadoRoute
   '/_authenticated/admin/atendimento': typeof AuthenticatedAdminAtendimentoRoute
   '/_authenticated/admin/comercial': typeof AuthenticatedAdminComercialRoute
-  '/_authenticated/admin/conexoes': typeof AuthenticatedAdminConexoesRoute
   '/_authenticated/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/admin/crm': typeof AuthenticatedAdminCrmRoute
   '/_authenticated/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/_authenticated/admin/envio': typeof AuthenticatedAdminEnvioRoute
   '/_authenticated/admin/envios': typeof AuthenticatedAdminEnviosRoute
-  '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRouteWithChildren
   '/_authenticated/admin/logs': typeof AuthenticatedAdminLogsRoute
   '/_authenticated/admin/loja': typeof AuthenticatedAdminLojaRoute
-  '/_authenticated/admin/marketing': typeof AuthenticatedAdminMarketingRouteWithChildren
   '/_authenticated/admin/notificacoes': typeof AuthenticatedAdminNotificacoesRoute
   '/_authenticated/admin/orcamentos': typeof AuthenticatedAdminOrcamentosRoute
   '/_authenticated/admin/perfil': typeof AuthenticatedAdminPerfilRoute
   '/_authenticated/admin/producao': typeof AuthenticatedAdminProducaoRoute
-  '/_authenticated/admin/prospect': typeof AuthenticatedAdminProspectRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
-  '/_authenticated/ads/alerts': typeof AuthenticatedAdsAlertsRoute
-  '/_authenticated/ads/campaigns': typeof AuthenticatedAdsCampaignsRouteWithChildren
-  '/_authenticated/ads/connections': typeof AuthenticatedAdsConnectionsRoute
-  '/_authenticated/ads/copies': typeof AuthenticatedAdsCopiesRoute
-  '/_authenticated/ads/creatives': typeof AuthenticatedAdsCreativesRoute
-  '/_authenticated/ads/dashboard': typeof AuthenticatedAdsDashboardRoute
-  '/_authenticated/ads/new': typeof AuthenticatedAdsNewRoute
-  '/_authenticated/ads/optimization': typeof AuthenticatedAdsOptimizationRoute
-  '/_authenticated/ads/scale': typeof AuthenticatedAdsScaleRoute
   '/_authenticated/growth/crm': typeof AuthenticatedGrowthCrmRoute
   '/_authenticated/growth/customers': typeof AuthenticatedGrowthCustomersRoute
-  '/_authenticated/growth/insights': typeof AuthenticatedGrowthInsightsRoute
-  '/_authenticated/growth/intelligence': typeof AuthenticatedGrowthIntelligenceRoute
-  '/_authenticated/growth/kpis': typeof AuthenticatedGrowthKpisRoute
-  '/_authenticated/growth/market': typeof AuthenticatedGrowthMarketRoute
-  '/_authenticated/instagram/account': typeof AuthenticatedInstagramAccountRoute
-  '/_authenticated/instagram/admin': typeof AuthenticatedInstagramAdminRoute
-  '/_authenticated/instagram/automations': typeof AuthenticatedInstagramAutomationsRoute
-  '/_authenticated/instagram/comments': typeof AuthenticatedInstagramCommentsRoute
-  '/_authenticated/instagram/crm': typeof AuthenticatedInstagramCrmRoute
-  '/_authenticated/instagram/dashboard': typeof AuthenticatedInstagramDashboardRoute
-  '/_authenticated/instagram/inbox': typeof AuthenticatedInstagramInboxRoute
-  '/_authenticated/market/catalog': typeof AuthenticatedMarketCatalogRoute
-  '/_authenticated/market/connections': typeof AuthenticatedMarketConnectionsRoute
-  '/_authenticated/market/content': typeof AuthenticatedMarketContentRoute
-  '/_authenticated/market/crm': typeof AuthenticatedMarketCrmRoute
-  '/_authenticated/market/overview': typeof AuthenticatedMarketOverviewRoute
-  '/_authenticated/market/pricing': typeof AuthenticatedMarketPricingRoute
-  '/_authenticated/prospect/$id': typeof AuthenticatedProspectIdRoute
-  '/_authenticated/prospect/leads': typeof AuthenticatedProspectLeadsRoute
-  '/_authenticated/prospect/logs': typeof AuthenticatedProspectLogsRoute
-  '/_authenticated/prospect/macro': typeof AuthenticatedProspectMacroRoute
-  '/_authenticated/prospect/pipeline': typeof AuthenticatedProspectPipelineRoute
-  '/_authenticated/prospect/qualified': typeof AuthenticatedProspectQualifiedRoute
-  '/_authenticated/prospect/search': typeof AuthenticatedProspectSearchRoute
-  '/_authenticated/prospect/settings': typeof AuthenticatedProspectSettingsRoute
   '/_authenticated/store/chat': typeof AuthenticatedStoreChatRoute
   '/_authenticated/store/customers': typeof AuthenticatedStoreCustomersRoute
   '/_authenticated/store/faixa-calc': typeof AuthenticatedStoreFaixaCalcRoute
@@ -1757,51 +799,10 @@ export interface FileRoutesById {
   '/loja/pedido/$id': typeof LojaPedidoIdRoute
   '/loja/produto/$slug': typeof LojaProdutoSlugRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
-  '/_authenticated/market/': typeof AuthenticatedMarketIndexRoute
-  '/_authenticated/prospect/': typeof AuthenticatedProspectIndexRoute
   '/_authenticated/store/': typeof AuthenticatedStoreIndexRoute
   '/loja/conta/': typeof LojaContaIndexRoute
-  '/_authenticated/admin/ads/anuncios': typeof AuthenticatedAdminAdsAnunciosRoute
-  '/_authenticated/admin/ads/campanhas': typeof AuthenticatedAdminAdsCampanhasRoute
-  '/_authenticated/admin/ads/conjuntos': typeof AuthenticatedAdminAdsConjuntosRoute
-  '/_authenticated/admin/ads/criativos': typeof AuthenticatedAdminAdsCriativosRoute
-  '/_authenticated/admin/ads/gerador-ia': typeof AuthenticatedAdminAdsGeradorIaRoute
-  '/_authenticated/admin/ads/historico': typeof AuthenticatedAdminAdsHistoricoRoute
-  '/_authenticated/admin/ads/midias': typeof AuthenticatedAdminAdsMidiasRoute
-  '/_authenticated/admin/ads/pixel': typeof AuthenticatedAdminAdsPixelRoute
-  '/_authenticated/admin/ads/publicos': typeof AuthenticatedAdminAdsPublicosRoute
-  '/_authenticated/admin/ads/relatorios': typeof AuthenticatedAdminAdsRelatoriosRoute
-  '/_authenticated/admin/anuncios/alertas': typeof AuthenticatedAdminAnunciosAlertasRoute
-  '/_authenticated/admin/anuncios/campanhas': typeof AuthenticatedAdminAnunciosCampanhasRouteWithChildren
-  '/_authenticated/admin/anuncios/conexoes': typeof AuthenticatedAdminAnunciosConexoesRoute
-  '/_authenticated/admin/anuncios/copies': typeof AuthenticatedAdminAnunciosCopiesRoute
-  '/_authenticated/admin/anuncios/criativos': typeof AuthenticatedAdminAnunciosCriativosRoute
-  '/_authenticated/admin/anuncios/escala': typeof AuthenticatedAdminAnunciosEscalaRoute
-  '/_authenticated/admin/anuncios/nova': typeof AuthenticatedAdminAnunciosNovaRoute
-  '/_authenticated/admin/anuncios/otimizacao': typeof AuthenticatedAdminAnunciosOtimizacaoRoute
   '/_authenticated/admin/clientes/$customerId': typeof AuthenticatedAdminClientesCustomerIdRoute
   '/_authenticated/admin/fiscal/pedidos': typeof AuthenticatedAdminFiscalPedidosRoute
-  '/_authenticated/admin/instagram/admin': typeof AuthenticatedAdminInstagramAdminRoute
-  '/_authenticated/admin/instagram/automacoes': typeof AuthenticatedAdminInstagramAutomacoesRoute
-  '/_authenticated/admin/instagram/comentarios': typeof AuthenticatedAdminInstagramComentariosRoute
-  '/_authenticated/admin/instagram/conta': typeof AuthenticatedAdminInstagramContaRoute
-  '/_authenticated/admin/instagram/crm': typeof AuthenticatedAdminInstagramCrmRoute
-  '/_authenticated/admin/instagram/inbox': typeof AuthenticatedAdminInstagramInboxRoute
-  '/_authenticated/admin/leads/$id': typeof AuthenticatedAdminLeadsIdRoute
-  '/_authenticated/admin/leads/busca': typeof AuthenticatedAdminLeadsBuscaRoute
-  '/_authenticated/admin/leads/configuracoes': typeof AuthenticatedAdminLeadsConfiguracoesRoute
-  '/_authenticated/admin/leads/logs': typeof AuthenticatedAdminLeadsLogsRoute
-  '/_authenticated/admin/leads/macro': typeof AuthenticatedAdminLeadsMacroRoute
-  '/_authenticated/admin/leads/pipeline': typeof AuthenticatedAdminLeadsPipelineRoute
-  '/_authenticated/admin/leads/qualificados': typeof AuthenticatedAdminLeadsQualificadosRoute
-  '/_authenticated/admin/marketing/catalogo': typeof AuthenticatedAdminMarketingCatalogoRoute
-  '/_authenticated/admin/marketing/conteudo': typeof AuthenticatedAdminMarketingConteudoRoute
-  '/_authenticated/admin/marketing/crm-email': typeof AuthenticatedAdminMarketingCrmEmailRoute
-  '/_authenticated/admin/marketing/inteligencia': typeof AuthenticatedAdminMarketingInteligenciaRoute
-  '/_authenticated/admin/marketing/kpis': typeof AuthenticatedAdminMarketingKpisRoute
-  '/_authenticated/admin/marketing/mercado': typeof AuthenticatedAdminMarketingMercadoRoute
-  '/_authenticated/admin/marketing/painel': typeof AuthenticatedAdminMarketingPainelRoute
-  '/_authenticated/admin/marketing/precos': typeof AuthenticatedAdminMarketingPrecosRoute
   '/_authenticated/admin/pedidos/$orderId': typeof AuthenticatedAdminPedidosOrderIdRoute
   '/_authenticated/admin/produtos/custos': typeof AuthenticatedAdminProdutosCustosRoute
   '/_authenticated/admin/produtos/faixa-calc': typeof AuthenticatedAdminProdutosFaixaCalcRoute
@@ -1809,38 +810,20 @@ export interface FileRoutesById {
   '/_authenticated/admin/produtos/importar': typeof AuthenticatedAdminProdutosImportarRoute
   '/_authenticated/admin/produtos/pacotes': typeof AuthenticatedAdminProdutosPacotesRoute
   '/_authenticated/admin/produtos/tamanhos': typeof AuthenticatedAdminProdutosTamanhosRoute
-  '/_authenticated/ads/campaigns/$id': typeof AuthenticatedAdsCampaignsIdRoute
   '/api/desktop/products/$id': typeof ApiDesktopProductsIdRoute
   '/api/desktop/quotes/$id': typeof ApiDesktopQuotesIdRoute
   '/api/public/hooks/admin-push': typeof ApiPublicHooksAdminPushRoute
   '/api/public/hooks/auth-email': typeof ApiPublicHooksAuthEmailRoute
-  '/api/public/hooks/auto-instagram-post': typeof ApiPublicHooksAutoInstagramPostRoute
   '/api/public/hooks/email-events': typeof ApiPublicHooksEmailEventsRoute
-  '/api/public/hooks/enrich-pending-leads': typeof ApiPublicHooksEnrichPendingLeadsRoute
-  '/api/public/hooks/ig-sync': typeof ApiPublicHooksIgSyncRoute
-  '/api/public/hooks/ig-webhook': typeof ApiPublicHooksIgWebhookRoute
-  '/api/public/hooks/martial-arts-daily-sweep': typeof ApiPublicHooksMartialArtsDailySweepRoute
   '/api/public/hooks/melhor-envio': typeof ApiPublicHooksMelhorEnvioRoute
   '/api/public/hooks/mercadopago': typeof ApiPublicHooksMercadopagoRoute
-  '/api/public/hooks/publish-scheduled-posts': typeof ApiPublicHooksPublishScheduledPostsRoute
-  '/api/public/hooks/run-ads-optimization': typeof ApiPublicHooksRunAdsOptimizationRoute
-  '/api/public/hooks/scale-winners': typeof ApiPublicHooksScaleWinnersRoute
-  '/api/public/hooks/sync-ads-insights': typeof ApiPublicHooksSyncAdsInsightsRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
-  '/api/public/meta/callback': typeof ApiPublicMetaCallbackRoute
-  '/api/public/meta/webhook': typeof ApiPublicMetaWebhookRoute
   '/api/public/sales/chat': typeof ApiPublicSalesChatRoute
   '/api/public/sales/messages': typeof ApiPublicSalesMessagesRoute
-  '/_authenticated/admin/ads/': typeof AuthenticatedAdminAdsIndexRoute
-  '/_authenticated/admin/anuncios/': typeof AuthenticatedAdminAnunciosIndexRoute
   '/_authenticated/admin/clientes/': typeof AuthenticatedAdminClientesIndexRoute
   '/_authenticated/admin/fiscal/': typeof AuthenticatedAdminFiscalIndexRoute
-  '/_authenticated/admin/instagram/': typeof AuthenticatedAdminInstagramIndexRoute
-  '/_authenticated/admin/leads/': typeof AuthenticatedAdminLeadsIndexRoute
-  '/_authenticated/admin/marketing/': typeof AuthenticatedAdminMarketingIndexRoute
   '/_authenticated/admin/pedidos/': typeof AuthenticatedAdminPedidosIndexRoute
   '/_authenticated/admin/produtos/': typeof AuthenticatedAdminProdutosIndexRoute
-  '/_authenticated/admin/anuncios/campanhas/$id': typeof AuthenticatedAdminAnunciosCampanhasIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1854,82 +837,37 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/admin'
-    | '/ads'
     | '/dashboard'
     | '/growth'
-    | '/instagram'
     | '/logs'
-    | '/market'
     | '/profile'
-    | '/prospect'
     | '/settings'
     | '/store'
     | '/users'
-    | '/api/generate-ad-image'
     | '/loja/atacado'
     | '/loja/carrinho'
     | '/loja/checkout'
     | '/loja/entrar'
     | '/loja/guia-kimono'
     | '/loja/'
-    | '/admin/ads'
-    | '/admin/anuncios'
     | '/admin/atacado'
     | '/admin/atendimento'
     | '/admin/comercial'
-    | '/admin/conexoes'
     | '/admin/configuracoes'
     | '/admin/crm'
     | '/admin/dashboard'
     | '/admin/envio'
     | '/admin/envios'
-    | '/admin/instagram'
     | '/admin/logs'
     | '/admin/loja'
-    | '/admin/marketing'
     | '/admin/notificacoes'
     | '/admin/orcamentos'
     | '/admin/perfil'
     | '/admin/producao'
-    | '/admin/prospect'
     | '/admin/usuarios'
     | '/admin/whatsapp'
-    | '/ads/alerts'
-    | '/ads/campaigns'
-    | '/ads/connections'
-    | '/ads/copies'
-    | '/ads/creatives'
-    | '/ads/dashboard'
-    | '/ads/new'
-    | '/ads/optimization'
-    | '/ads/scale'
     | '/growth/crm'
     | '/growth/customers'
-    | '/growth/insights'
-    | '/growth/intelligence'
-    | '/growth/kpis'
-    | '/growth/market'
-    | '/instagram/account'
-    | '/instagram/admin'
-    | '/instagram/automations'
-    | '/instagram/comments'
-    | '/instagram/crm'
-    | '/instagram/dashboard'
-    | '/instagram/inbox'
-    | '/market/catalog'
-    | '/market/connections'
-    | '/market/content'
-    | '/market/crm'
-    | '/market/overview'
-    | '/market/pricing'
-    | '/prospect/$id'
-    | '/prospect/leads'
-    | '/prospect/logs'
-    | '/prospect/macro'
-    | '/prospect/pipeline'
-    | '/prospect/qualified'
-    | '/prospect/search'
-    | '/prospect/settings'
     | '/store/chat'
     | '/store/customers'
     | '/store/faixa-calc'
@@ -1950,51 +888,10 @@ export interface FileRouteTypes {
     | '/loja/pedido/$id'
     | '/loja/produto/$slug'
     | '/admin/'
-    | '/market/'
-    | '/prospect/'
     | '/store/'
     | '/loja/conta/'
-    | '/admin/ads/anuncios'
-    | '/admin/ads/campanhas'
-    | '/admin/ads/conjuntos'
-    | '/admin/ads/criativos'
-    | '/admin/ads/gerador-ia'
-    | '/admin/ads/historico'
-    | '/admin/ads/midias'
-    | '/admin/ads/pixel'
-    | '/admin/ads/publicos'
-    | '/admin/ads/relatorios'
-    | '/admin/anuncios/alertas'
-    | '/admin/anuncios/campanhas'
-    | '/admin/anuncios/conexoes'
-    | '/admin/anuncios/copies'
-    | '/admin/anuncios/criativos'
-    | '/admin/anuncios/escala'
-    | '/admin/anuncios/nova'
-    | '/admin/anuncios/otimizacao'
     | '/admin/clientes/$customerId'
     | '/admin/fiscal/pedidos'
-    | '/admin/instagram/admin'
-    | '/admin/instagram/automacoes'
-    | '/admin/instagram/comentarios'
-    | '/admin/instagram/conta'
-    | '/admin/instagram/crm'
-    | '/admin/instagram/inbox'
-    | '/admin/leads/$id'
-    | '/admin/leads/busca'
-    | '/admin/leads/configuracoes'
-    | '/admin/leads/logs'
-    | '/admin/leads/macro'
-    | '/admin/leads/pipeline'
-    | '/admin/leads/qualificados'
-    | '/admin/marketing/catalogo'
-    | '/admin/marketing/conteudo'
-    | '/admin/marketing/crm-email'
-    | '/admin/marketing/inteligencia'
-    | '/admin/marketing/kpis'
-    | '/admin/marketing/mercado'
-    | '/admin/marketing/painel'
-    | '/admin/marketing/precos'
     | '/admin/pedidos/$orderId'
     | '/admin/produtos/custos'
     | '/admin/produtos/faixa-calc'
@@ -2002,38 +899,20 @@ export interface FileRouteTypes {
     | '/admin/produtos/importar'
     | '/admin/produtos/pacotes'
     | '/admin/produtos/tamanhos'
-    | '/ads/campaigns/$id'
     | '/api/desktop/products/$id'
     | '/api/desktop/quotes/$id'
     | '/api/public/hooks/admin-push'
     | '/api/public/hooks/auth-email'
-    | '/api/public/hooks/auto-instagram-post'
     | '/api/public/hooks/email-events'
-    | '/api/public/hooks/enrich-pending-leads'
-    | '/api/public/hooks/ig-sync'
-    | '/api/public/hooks/ig-webhook'
-    | '/api/public/hooks/martial-arts-daily-sweep'
     | '/api/public/hooks/melhor-envio'
     | '/api/public/hooks/mercadopago'
-    | '/api/public/hooks/publish-scheduled-posts'
-    | '/api/public/hooks/run-ads-optimization'
-    | '/api/public/hooks/scale-winners'
-    | '/api/public/hooks/sync-ads-insights'
     | '/api/public/hooks/whatsapp'
-    | '/api/public/meta/callback'
-    | '/api/public/meta/webhook'
     | '/api/public/sales/chat'
     | '/api/public/sales/messages'
-    | '/admin/ads/'
-    | '/admin/anuncios/'
     | '/admin/clientes/'
     | '/admin/fiscal/'
-    | '/admin/instagram/'
-    | '/admin/leads/'
-    | '/admin/marketing/'
     | '/admin/pedidos/'
     | '/admin/produtos/'
-    | '/admin/anuncios/campanhas/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -2044,15 +923,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sitemap.xml'
     | '/terms'
-    | '/ads'
     | '/dashboard'
     | '/growth'
-    | '/instagram'
     | '/logs'
     | '/profile'
     | '/settings'
     | '/users'
-    | '/api/generate-ad-image'
     | '/loja/atacado'
     | '/loja/carrinho'
     | '/loja/checkout'
@@ -2062,7 +938,6 @@ export interface FileRouteTypes {
     | '/admin/atacado'
     | '/admin/atendimento'
     | '/admin/comercial'
-    | '/admin/conexoes'
     | '/admin/configuracoes'
     | '/admin/crm'
     | '/admin/dashboard'
@@ -2074,45 +949,10 @@ export interface FileRouteTypes {
     | '/admin/orcamentos'
     | '/admin/perfil'
     | '/admin/producao'
-    | '/admin/prospect'
     | '/admin/usuarios'
     | '/admin/whatsapp'
-    | '/ads/alerts'
-    | '/ads/campaigns'
-    | '/ads/connections'
-    | '/ads/copies'
-    | '/ads/creatives'
-    | '/ads/dashboard'
-    | '/ads/new'
-    | '/ads/optimization'
-    | '/ads/scale'
     | '/growth/crm'
     | '/growth/customers'
-    | '/growth/insights'
-    | '/growth/intelligence'
-    | '/growth/kpis'
-    | '/growth/market'
-    | '/instagram/account'
-    | '/instagram/admin'
-    | '/instagram/automations'
-    | '/instagram/comments'
-    | '/instagram/crm'
-    | '/instagram/dashboard'
-    | '/instagram/inbox'
-    | '/market/catalog'
-    | '/market/connections'
-    | '/market/content'
-    | '/market/crm'
-    | '/market/overview'
-    | '/market/pricing'
-    | '/prospect/$id'
-    | '/prospect/leads'
-    | '/prospect/logs'
-    | '/prospect/macro'
-    | '/prospect/pipeline'
-    | '/prospect/qualified'
-    | '/prospect/search'
-    | '/prospect/settings'
     | '/store/chat'
     | '/store/customers'
     | '/store/faixa-calc'
@@ -2133,51 +973,10 @@ export interface FileRouteTypes {
     | '/loja/pedido/$id'
     | '/loja/produto/$slug'
     | '/admin'
-    | '/market'
-    | '/prospect'
     | '/store'
     | '/loja/conta'
-    | '/admin/ads/anuncios'
-    | '/admin/ads/campanhas'
-    | '/admin/ads/conjuntos'
-    | '/admin/ads/criativos'
-    | '/admin/ads/gerador-ia'
-    | '/admin/ads/historico'
-    | '/admin/ads/midias'
-    | '/admin/ads/pixel'
-    | '/admin/ads/publicos'
-    | '/admin/ads/relatorios'
-    | '/admin/anuncios/alertas'
-    | '/admin/anuncios/campanhas'
-    | '/admin/anuncios/conexoes'
-    | '/admin/anuncios/copies'
-    | '/admin/anuncios/criativos'
-    | '/admin/anuncios/escala'
-    | '/admin/anuncios/nova'
-    | '/admin/anuncios/otimizacao'
     | '/admin/clientes/$customerId'
     | '/admin/fiscal/pedidos'
-    | '/admin/instagram/admin'
-    | '/admin/instagram/automacoes'
-    | '/admin/instagram/comentarios'
-    | '/admin/instagram/conta'
-    | '/admin/instagram/crm'
-    | '/admin/instagram/inbox'
-    | '/admin/leads/$id'
-    | '/admin/leads/busca'
-    | '/admin/leads/configuracoes'
-    | '/admin/leads/logs'
-    | '/admin/leads/macro'
-    | '/admin/leads/pipeline'
-    | '/admin/leads/qualificados'
-    | '/admin/marketing/catalogo'
-    | '/admin/marketing/conteudo'
-    | '/admin/marketing/crm-email'
-    | '/admin/marketing/inteligencia'
-    | '/admin/marketing/kpis'
-    | '/admin/marketing/mercado'
-    | '/admin/marketing/painel'
-    | '/admin/marketing/precos'
     | '/admin/pedidos/$orderId'
     | '/admin/produtos/custos'
     | '/admin/produtos/faixa-calc'
@@ -2185,38 +984,20 @@ export interface FileRouteTypes {
     | '/admin/produtos/importar'
     | '/admin/produtos/pacotes'
     | '/admin/produtos/tamanhos'
-    | '/ads/campaigns/$id'
     | '/api/desktop/products/$id'
     | '/api/desktop/quotes/$id'
     | '/api/public/hooks/admin-push'
     | '/api/public/hooks/auth-email'
-    | '/api/public/hooks/auto-instagram-post'
     | '/api/public/hooks/email-events'
-    | '/api/public/hooks/enrich-pending-leads'
-    | '/api/public/hooks/ig-sync'
-    | '/api/public/hooks/ig-webhook'
-    | '/api/public/hooks/martial-arts-daily-sweep'
     | '/api/public/hooks/melhor-envio'
     | '/api/public/hooks/mercadopago'
-    | '/api/public/hooks/publish-scheduled-posts'
-    | '/api/public/hooks/run-ads-optimization'
-    | '/api/public/hooks/scale-winners'
-    | '/api/public/hooks/sync-ads-insights'
     | '/api/public/hooks/whatsapp'
-    | '/api/public/meta/callback'
-    | '/api/public/meta/webhook'
     | '/api/public/sales/chat'
     | '/api/public/sales/messages'
-    | '/admin/ads'
-    | '/admin/anuncios'
     | '/admin/clientes'
     | '/admin/fiscal'
-    | '/admin/instagram'
-    | '/admin/leads'
-    | '/admin/marketing'
     | '/admin/pedidos'
     | '/admin/produtos'
-    | '/admin/anuncios/campanhas/$id'
   id:
     | '__root__'
     | '/'
@@ -2229,82 +1010,37 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/_authenticated/admin'
-    | '/_authenticated/ads'
     | '/_authenticated/dashboard'
     | '/_authenticated/growth'
-    | '/_authenticated/instagram'
     | '/_authenticated/logs'
-    | '/_authenticated/market'
     | '/_authenticated/profile'
-    | '/_authenticated/prospect'
     | '/_authenticated/settings'
     | '/_authenticated/store'
     | '/_authenticated/users'
-    | '/api/generate-ad-image'
     | '/loja/atacado'
     | '/loja/carrinho'
     | '/loja/checkout'
     | '/loja/entrar'
     | '/loja/guia-kimono'
     | '/loja/'
-    | '/_authenticated/admin/ads'
-    | '/_authenticated/admin/anuncios'
     | '/_authenticated/admin/atacado'
     | '/_authenticated/admin/atendimento'
     | '/_authenticated/admin/comercial'
-    | '/_authenticated/admin/conexoes'
     | '/_authenticated/admin/configuracoes'
     | '/_authenticated/admin/crm'
     | '/_authenticated/admin/dashboard'
     | '/_authenticated/admin/envio'
     | '/_authenticated/admin/envios'
-    | '/_authenticated/admin/instagram'
     | '/_authenticated/admin/logs'
     | '/_authenticated/admin/loja'
-    | '/_authenticated/admin/marketing'
     | '/_authenticated/admin/notificacoes'
     | '/_authenticated/admin/orcamentos'
     | '/_authenticated/admin/perfil'
     | '/_authenticated/admin/producao'
-    | '/_authenticated/admin/prospect'
     | '/_authenticated/admin/usuarios'
     | '/_authenticated/admin/whatsapp'
-    | '/_authenticated/ads/alerts'
-    | '/_authenticated/ads/campaigns'
-    | '/_authenticated/ads/connections'
-    | '/_authenticated/ads/copies'
-    | '/_authenticated/ads/creatives'
-    | '/_authenticated/ads/dashboard'
-    | '/_authenticated/ads/new'
-    | '/_authenticated/ads/optimization'
-    | '/_authenticated/ads/scale'
     | '/_authenticated/growth/crm'
     | '/_authenticated/growth/customers'
-    | '/_authenticated/growth/insights'
-    | '/_authenticated/growth/intelligence'
-    | '/_authenticated/growth/kpis'
-    | '/_authenticated/growth/market'
-    | '/_authenticated/instagram/account'
-    | '/_authenticated/instagram/admin'
-    | '/_authenticated/instagram/automations'
-    | '/_authenticated/instagram/comments'
-    | '/_authenticated/instagram/crm'
-    | '/_authenticated/instagram/dashboard'
-    | '/_authenticated/instagram/inbox'
-    | '/_authenticated/market/catalog'
-    | '/_authenticated/market/connections'
-    | '/_authenticated/market/content'
-    | '/_authenticated/market/crm'
-    | '/_authenticated/market/overview'
-    | '/_authenticated/market/pricing'
-    | '/_authenticated/prospect/$id'
-    | '/_authenticated/prospect/leads'
-    | '/_authenticated/prospect/logs'
-    | '/_authenticated/prospect/macro'
-    | '/_authenticated/prospect/pipeline'
-    | '/_authenticated/prospect/qualified'
-    | '/_authenticated/prospect/search'
-    | '/_authenticated/prospect/settings'
     | '/_authenticated/store/chat'
     | '/_authenticated/store/customers'
     | '/_authenticated/store/faixa-calc'
@@ -2325,51 +1061,10 @@ export interface FileRouteTypes {
     | '/loja/pedido/$id'
     | '/loja/produto/$slug'
     | '/_authenticated/admin/'
-    | '/_authenticated/market/'
-    | '/_authenticated/prospect/'
     | '/_authenticated/store/'
     | '/loja/conta/'
-    | '/_authenticated/admin/ads/anuncios'
-    | '/_authenticated/admin/ads/campanhas'
-    | '/_authenticated/admin/ads/conjuntos'
-    | '/_authenticated/admin/ads/criativos'
-    | '/_authenticated/admin/ads/gerador-ia'
-    | '/_authenticated/admin/ads/historico'
-    | '/_authenticated/admin/ads/midias'
-    | '/_authenticated/admin/ads/pixel'
-    | '/_authenticated/admin/ads/publicos'
-    | '/_authenticated/admin/ads/relatorios'
-    | '/_authenticated/admin/anuncios/alertas'
-    | '/_authenticated/admin/anuncios/campanhas'
-    | '/_authenticated/admin/anuncios/conexoes'
-    | '/_authenticated/admin/anuncios/copies'
-    | '/_authenticated/admin/anuncios/criativos'
-    | '/_authenticated/admin/anuncios/escala'
-    | '/_authenticated/admin/anuncios/nova'
-    | '/_authenticated/admin/anuncios/otimizacao'
     | '/_authenticated/admin/clientes/$customerId'
     | '/_authenticated/admin/fiscal/pedidos'
-    | '/_authenticated/admin/instagram/admin'
-    | '/_authenticated/admin/instagram/automacoes'
-    | '/_authenticated/admin/instagram/comentarios'
-    | '/_authenticated/admin/instagram/conta'
-    | '/_authenticated/admin/instagram/crm'
-    | '/_authenticated/admin/instagram/inbox'
-    | '/_authenticated/admin/leads/$id'
-    | '/_authenticated/admin/leads/busca'
-    | '/_authenticated/admin/leads/configuracoes'
-    | '/_authenticated/admin/leads/logs'
-    | '/_authenticated/admin/leads/macro'
-    | '/_authenticated/admin/leads/pipeline'
-    | '/_authenticated/admin/leads/qualificados'
-    | '/_authenticated/admin/marketing/catalogo'
-    | '/_authenticated/admin/marketing/conteudo'
-    | '/_authenticated/admin/marketing/crm-email'
-    | '/_authenticated/admin/marketing/inteligencia'
-    | '/_authenticated/admin/marketing/kpis'
-    | '/_authenticated/admin/marketing/mercado'
-    | '/_authenticated/admin/marketing/painel'
-    | '/_authenticated/admin/marketing/precos'
     | '/_authenticated/admin/pedidos/$orderId'
     | '/_authenticated/admin/produtos/custos'
     | '/_authenticated/admin/produtos/faixa-calc'
@@ -2377,38 +1072,20 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/produtos/importar'
     | '/_authenticated/admin/produtos/pacotes'
     | '/_authenticated/admin/produtos/tamanhos'
-    | '/_authenticated/ads/campaigns/$id'
     | '/api/desktop/products/$id'
     | '/api/desktop/quotes/$id'
     | '/api/public/hooks/admin-push'
     | '/api/public/hooks/auth-email'
-    | '/api/public/hooks/auto-instagram-post'
     | '/api/public/hooks/email-events'
-    | '/api/public/hooks/enrich-pending-leads'
-    | '/api/public/hooks/ig-sync'
-    | '/api/public/hooks/ig-webhook'
-    | '/api/public/hooks/martial-arts-daily-sweep'
     | '/api/public/hooks/melhor-envio'
     | '/api/public/hooks/mercadopago'
-    | '/api/public/hooks/publish-scheduled-posts'
-    | '/api/public/hooks/run-ads-optimization'
-    | '/api/public/hooks/scale-winners'
-    | '/api/public/hooks/sync-ads-insights'
     | '/api/public/hooks/whatsapp'
-    | '/api/public/meta/callback'
-    | '/api/public/meta/webhook'
     | '/api/public/sales/chat'
     | '/api/public/sales/messages'
-    | '/_authenticated/admin/ads/'
-    | '/_authenticated/admin/anuncios/'
     | '/_authenticated/admin/clientes/'
     | '/_authenticated/admin/fiscal/'
-    | '/_authenticated/admin/instagram/'
-    | '/_authenticated/admin/leads/'
-    | '/_authenticated/admin/marketing/'
     | '/_authenticated/admin/pedidos/'
     | '/_authenticated/admin/produtos/'
-    | '/_authenticated/admin/anuncios/campanhas/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -2421,7 +1098,6 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
-  ApiGenerateAdImageRoute: typeof ApiGenerateAdImageRoute
   LojaAtacadoRoute: typeof LojaAtacadoRoute
   LojaCarrinhoRoute: typeof LojaCarrinhoRoute
   LojaCheckoutRoute: typeof LojaCheckoutRoute
@@ -2439,21 +1115,10 @@ export interface RootRouteChildren {
   LojaContaIndexRoute: typeof LojaContaIndexRoute
   ApiPublicHooksAdminPushRoute: typeof ApiPublicHooksAdminPushRoute
   ApiPublicHooksAuthEmailRoute: typeof ApiPublicHooksAuthEmailRoute
-  ApiPublicHooksAutoInstagramPostRoute: typeof ApiPublicHooksAutoInstagramPostRoute
   ApiPublicHooksEmailEventsRoute: typeof ApiPublicHooksEmailEventsRoute
-  ApiPublicHooksEnrichPendingLeadsRoute: typeof ApiPublicHooksEnrichPendingLeadsRoute
-  ApiPublicHooksIgSyncRoute: typeof ApiPublicHooksIgSyncRoute
-  ApiPublicHooksIgWebhookRoute: typeof ApiPublicHooksIgWebhookRoute
-  ApiPublicHooksMartialArtsDailySweepRoute: typeof ApiPublicHooksMartialArtsDailySweepRoute
   ApiPublicHooksMelhorEnvioRoute: typeof ApiPublicHooksMelhorEnvioRoute
   ApiPublicHooksMercadopagoRoute: typeof ApiPublicHooksMercadopagoRoute
-  ApiPublicHooksPublishScheduledPostsRoute: typeof ApiPublicHooksPublishScheduledPostsRoute
-  ApiPublicHooksRunAdsOptimizationRoute: typeof ApiPublicHooksRunAdsOptimizationRoute
-  ApiPublicHooksScaleWinnersRoute: typeof ApiPublicHooksScaleWinnersRoute
-  ApiPublicHooksSyncAdsInsightsRoute: typeof ApiPublicHooksSyncAdsInsightsRoute
   ApiPublicHooksWhatsappRoute: typeof ApiPublicHooksWhatsappRoute
-  ApiPublicMetaCallbackRoute: typeof ApiPublicMetaCallbackRoute
-  ApiPublicMetaWebhookRoute: typeof ApiPublicMetaWebhookRoute
   ApiPublicSalesChatRoute: typeof ApiPublicSalesChatRoute
   ApiPublicSalesMessagesRoute: typeof ApiPublicSalesMessagesRoute
 }
@@ -2530,13 +1195,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/ads': {
-      id: '/_authenticated/ads'
-      path: '/ads'
-      fullPath: '/ads'
-      preLoaderRoute: typeof AuthenticatedAdsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -2551,13 +1209,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGrowthRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/instagram': {
-      id: '/_authenticated/instagram'
-      path: '/instagram'
-      fullPath: '/instagram'
-      preLoaderRoute: typeof AuthenticatedInstagramRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/logs': {
       id: '/_authenticated/logs'
       path: '/logs'
@@ -2565,25 +1216,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLogsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/market': {
-      id: '/_authenticated/market'
-      path: '/market'
-      fullPath: '/market'
-      preLoaderRoute: typeof AuthenticatedMarketRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/prospect': {
-      id: '/_authenticated/prospect'
-      path: '/prospect'
-      fullPath: '/prospect'
-      preLoaderRoute: typeof AuthenticatedProspectRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings': {
@@ -2606,13 +1243,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/users'
       preLoaderRoute: typeof AuthenticatedUsersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/api/generate-ad-image': {
-      id: '/api/generate-ad-image'
-      path: '/api/generate-ad-image'
-      fullPath: '/api/generate-ad-image'
-      preLoaderRoute: typeof ApiGenerateAdImageRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/loja/': {
       id: '/loja/'
@@ -2663,20 +1293,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/ads': {
-      id: '/_authenticated/admin/ads'
-      path: '/ads'
-      fullPath: '/admin/ads'
-      preLoaderRoute: typeof AuthenticatedAdminAdsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/anuncios': {
-      id: '/_authenticated/admin/anuncios'
-      path: '/anuncios'
-      fullPath: '/admin/anuncios'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/atacado': {
       id: '/_authenticated/admin/atacado'
       path: '/atacado'
@@ -2696,13 +1312,6 @@ declare module '@tanstack/react-router' {
       path: '/comercial'
       fullPath: '/admin/comercial'
       preLoaderRoute: typeof AuthenticatedAdminComercialRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/conexoes': {
-      id: '/_authenticated/admin/conexoes'
-      path: '/conexoes'
-      fullPath: '/admin/conexoes'
-      preLoaderRoute: typeof AuthenticatedAdminConexoesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/configuracoes': {
@@ -2740,13 +1349,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminEnviosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/instagram': {
-      id: '/_authenticated/admin/instagram'
-      path: '/instagram'
-      fullPath: '/admin/instagram'
-      preLoaderRoute: typeof AuthenticatedAdminInstagramRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/logs': {
       id: '/_authenticated/admin/logs'
       path: '/logs'
@@ -2759,13 +1361,6 @@ declare module '@tanstack/react-router' {
       path: '/loja'
       fullPath: '/admin/loja'
       preLoaderRoute: typeof AuthenticatedAdminLojaRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/marketing': {
-      id: '/_authenticated/admin/marketing'
-      path: '/marketing'
-      fullPath: '/admin/marketing'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/notificacoes': {
@@ -2796,13 +1391,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProducaoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/prospect': {
-      id: '/_authenticated/admin/prospect'
-      path: '/prospect'
-      fullPath: '/admin/prospect'
-      preLoaderRoute: typeof AuthenticatedAdminProspectRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/usuarios': {
       id: '/_authenticated/admin/usuarios'
       path: '/usuarios'
@@ -2817,69 +1405,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminWhatsappRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/ads/alerts': {
-      id: '/_authenticated/ads/alerts'
-      path: '/alerts'
-      fullPath: '/ads/alerts'
-      preLoaderRoute: typeof AuthenticatedAdsAlertsRouteImport
-      parentRoute: typeof AuthenticatedAdsRoute
-    }
-    '/_authenticated/ads/campaigns': {
-      id: '/_authenticated/ads/campaigns'
-      path: '/campaigns'
-      fullPath: '/ads/campaigns'
-      preLoaderRoute: typeof AuthenticatedAdsCampaignsRouteImport
-      parentRoute: typeof AuthenticatedAdsRoute
-    }
-    '/_authenticated/ads/connections': {
-      id: '/_authenticated/ads/connections'
-      path: '/connections'
-      fullPath: '/ads/connections'
-      preLoaderRoute: typeof AuthenticatedAdsConnectionsRouteImport
-      parentRoute: typeof AuthenticatedAdsRoute
-    }
-    '/_authenticated/ads/copies': {
-      id: '/_authenticated/ads/copies'
-      path: '/copies'
-      fullPath: '/ads/copies'
-      preLoaderRoute: typeof AuthenticatedAdsCopiesRouteImport
-      parentRoute: typeof AuthenticatedAdsRoute
-    }
-    '/_authenticated/ads/creatives': {
-      id: '/_authenticated/ads/creatives'
-      path: '/creatives'
-      fullPath: '/ads/creatives'
-      preLoaderRoute: typeof AuthenticatedAdsCreativesRouteImport
-      parentRoute: typeof AuthenticatedAdsRoute
-    }
-    '/_authenticated/ads/dashboard': {
-      id: '/_authenticated/ads/dashboard'
-      path: '/dashboard'
-      fullPath: '/ads/dashboard'
-      preLoaderRoute: typeof AuthenticatedAdsDashboardRouteImport
-      parentRoute: typeof AuthenticatedAdsRoute
-    }
-    '/_authenticated/ads/new': {
-      id: '/_authenticated/ads/new'
-      path: '/new'
-      fullPath: '/ads/new'
-      preLoaderRoute: typeof AuthenticatedAdsNewRouteImport
-      parentRoute: typeof AuthenticatedAdsRoute
-    }
-    '/_authenticated/ads/optimization': {
-      id: '/_authenticated/ads/optimization'
-      path: '/optimization'
-      fullPath: '/ads/optimization'
-      preLoaderRoute: typeof AuthenticatedAdsOptimizationRouteImport
-      parentRoute: typeof AuthenticatedAdsRoute
-    }
-    '/_authenticated/ads/scale': {
-      id: '/_authenticated/ads/scale'
-      path: '/scale'
-      fullPath: '/ads/scale'
-      preLoaderRoute: typeof AuthenticatedAdsScaleRouteImport
-      parentRoute: typeof AuthenticatedAdsRoute
-    }
     '/_authenticated/growth/crm': {
       id: '/_authenticated/growth/crm'
       path: '/crm'
@@ -2893,195 +1418,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/growth/customers'
       preLoaderRoute: typeof AuthenticatedGrowthCustomersRouteImport
       parentRoute: typeof AuthenticatedGrowthRoute
-    }
-    '/_authenticated/growth/insights': {
-      id: '/_authenticated/growth/insights'
-      path: '/insights'
-      fullPath: '/growth/insights'
-      preLoaderRoute: typeof AuthenticatedGrowthInsightsRouteImport
-      parentRoute: typeof AuthenticatedGrowthRoute
-    }
-    '/_authenticated/growth/intelligence': {
-      id: '/_authenticated/growth/intelligence'
-      path: '/intelligence'
-      fullPath: '/growth/intelligence'
-      preLoaderRoute: typeof AuthenticatedGrowthIntelligenceRouteImport
-      parentRoute: typeof AuthenticatedGrowthRoute
-    }
-    '/_authenticated/growth/kpis': {
-      id: '/_authenticated/growth/kpis'
-      path: '/kpis'
-      fullPath: '/growth/kpis'
-      preLoaderRoute: typeof AuthenticatedGrowthKpisRouteImport
-      parentRoute: typeof AuthenticatedGrowthRoute
-    }
-    '/_authenticated/growth/market': {
-      id: '/_authenticated/growth/market'
-      path: '/market'
-      fullPath: '/growth/market'
-      preLoaderRoute: typeof AuthenticatedGrowthMarketRouteImport
-      parentRoute: typeof AuthenticatedGrowthRoute
-    }
-    '/_authenticated/instagram/account': {
-      id: '/_authenticated/instagram/account'
-      path: '/account'
-      fullPath: '/instagram/account'
-      preLoaderRoute: typeof AuthenticatedInstagramAccountRouteImport
-      parentRoute: typeof AuthenticatedInstagramRoute
-    }
-    '/_authenticated/instagram/admin': {
-      id: '/_authenticated/instagram/admin'
-      path: '/admin'
-      fullPath: '/instagram/admin'
-      preLoaderRoute: typeof AuthenticatedInstagramAdminRouteImport
-      parentRoute: typeof AuthenticatedInstagramRoute
-    }
-    '/_authenticated/instagram/automations': {
-      id: '/_authenticated/instagram/automations'
-      path: '/automations'
-      fullPath: '/instagram/automations'
-      preLoaderRoute: typeof AuthenticatedInstagramAutomationsRouteImport
-      parentRoute: typeof AuthenticatedInstagramRoute
-    }
-    '/_authenticated/instagram/comments': {
-      id: '/_authenticated/instagram/comments'
-      path: '/comments'
-      fullPath: '/instagram/comments'
-      preLoaderRoute: typeof AuthenticatedInstagramCommentsRouteImport
-      parentRoute: typeof AuthenticatedInstagramRoute
-    }
-    '/_authenticated/instagram/crm': {
-      id: '/_authenticated/instagram/crm'
-      path: '/crm'
-      fullPath: '/instagram/crm'
-      preLoaderRoute: typeof AuthenticatedInstagramCrmRouteImport
-      parentRoute: typeof AuthenticatedInstagramRoute
-    }
-    '/_authenticated/instagram/dashboard': {
-      id: '/_authenticated/instagram/dashboard'
-      path: '/dashboard'
-      fullPath: '/instagram/dashboard'
-      preLoaderRoute: typeof AuthenticatedInstagramDashboardRouteImport
-      parentRoute: typeof AuthenticatedInstagramRoute
-    }
-    '/_authenticated/instagram/inbox': {
-      id: '/_authenticated/instagram/inbox'
-      path: '/inbox'
-      fullPath: '/instagram/inbox'
-      preLoaderRoute: typeof AuthenticatedInstagramInboxRouteImport
-      parentRoute: typeof AuthenticatedInstagramRoute
-    }
-    '/_authenticated/market/': {
-      id: '/_authenticated/market/'
-      path: '/'
-      fullPath: '/market/'
-      preLoaderRoute: typeof AuthenticatedMarketIndexRouteImport
-      parentRoute: typeof AuthenticatedMarketRoute
-    }
-    '/_authenticated/market/catalog': {
-      id: '/_authenticated/market/catalog'
-      path: '/catalog'
-      fullPath: '/market/catalog'
-      preLoaderRoute: typeof AuthenticatedMarketCatalogRouteImport
-      parentRoute: typeof AuthenticatedMarketRoute
-    }
-    '/_authenticated/market/connections': {
-      id: '/_authenticated/market/connections'
-      path: '/connections'
-      fullPath: '/market/connections'
-      preLoaderRoute: typeof AuthenticatedMarketConnectionsRouteImport
-      parentRoute: typeof AuthenticatedMarketRoute
-    }
-    '/_authenticated/market/content': {
-      id: '/_authenticated/market/content'
-      path: '/content'
-      fullPath: '/market/content'
-      preLoaderRoute: typeof AuthenticatedMarketContentRouteImport
-      parentRoute: typeof AuthenticatedMarketRoute
-    }
-    '/_authenticated/market/crm': {
-      id: '/_authenticated/market/crm'
-      path: '/crm'
-      fullPath: '/market/crm'
-      preLoaderRoute: typeof AuthenticatedMarketCrmRouteImport
-      parentRoute: typeof AuthenticatedMarketRoute
-    }
-    '/_authenticated/market/overview': {
-      id: '/_authenticated/market/overview'
-      path: '/overview'
-      fullPath: '/market/overview'
-      preLoaderRoute: typeof AuthenticatedMarketOverviewRouteImport
-      parentRoute: typeof AuthenticatedMarketRoute
-    }
-    '/_authenticated/market/pricing': {
-      id: '/_authenticated/market/pricing'
-      path: '/pricing'
-      fullPath: '/market/pricing'
-      preLoaderRoute: typeof AuthenticatedMarketPricingRouteImport
-      parentRoute: typeof AuthenticatedMarketRoute
-    }
-    '/_authenticated/prospect/': {
-      id: '/_authenticated/prospect/'
-      path: '/'
-      fullPath: '/prospect/'
-      preLoaderRoute: typeof AuthenticatedProspectIndexRouteImport
-      parentRoute: typeof AuthenticatedProspectRoute
-    }
-    '/_authenticated/prospect/$id': {
-      id: '/_authenticated/prospect/$id'
-      path: '/$id'
-      fullPath: '/prospect/$id'
-      preLoaderRoute: typeof AuthenticatedProspectIdRouteImport
-      parentRoute: typeof AuthenticatedProspectRoute
-    }
-    '/_authenticated/prospect/leads': {
-      id: '/_authenticated/prospect/leads'
-      path: '/leads'
-      fullPath: '/prospect/leads'
-      preLoaderRoute: typeof AuthenticatedProspectLeadsRouteImport
-      parentRoute: typeof AuthenticatedProspectRoute
-    }
-    '/_authenticated/prospect/logs': {
-      id: '/_authenticated/prospect/logs'
-      path: '/logs'
-      fullPath: '/prospect/logs'
-      preLoaderRoute: typeof AuthenticatedProspectLogsRouteImport
-      parentRoute: typeof AuthenticatedProspectRoute
-    }
-    '/_authenticated/prospect/macro': {
-      id: '/_authenticated/prospect/macro'
-      path: '/macro'
-      fullPath: '/prospect/macro'
-      preLoaderRoute: typeof AuthenticatedProspectMacroRouteImport
-      parentRoute: typeof AuthenticatedProspectRoute
-    }
-    '/_authenticated/prospect/pipeline': {
-      id: '/_authenticated/prospect/pipeline'
-      path: '/pipeline'
-      fullPath: '/prospect/pipeline'
-      preLoaderRoute: typeof AuthenticatedProspectPipelineRouteImport
-      parentRoute: typeof AuthenticatedProspectRoute
-    }
-    '/_authenticated/prospect/qualified': {
-      id: '/_authenticated/prospect/qualified'
-      path: '/qualified'
-      fullPath: '/prospect/qualified'
-      preLoaderRoute: typeof AuthenticatedProspectQualifiedRouteImport
-      parentRoute: typeof AuthenticatedProspectRoute
-    }
-    '/_authenticated/prospect/search': {
-      id: '/_authenticated/prospect/search'
-      path: '/search'
-      fullPath: '/prospect/search'
-      preLoaderRoute: typeof AuthenticatedProspectSearchRouteImport
-      parentRoute: typeof AuthenticatedProspectRoute
-    }
-    '/_authenticated/prospect/settings': {
-      id: '/_authenticated/prospect/settings'
-      path: '/settings'
-      fullPath: '/prospect/settings'
-      preLoaderRoute: typeof AuthenticatedProspectSettingsRouteImport
-      parentRoute: typeof AuthenticatedProspectRoute
     }
     '/_authenticated/store/': {
       id: '/_authenticated/store/'
@@ -3230,146 +1566,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LojaProdutoSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/admin/ads/': {
-      id: '/_authenticated/admin/ads/'
-      path: '/'
-      fullPath: '/admin/ads/'
-      preLoaderRoute: typeof AuthenticatedAdminAdsIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/anuncios': {
-      id: '/_authenticated/admin/ads/anuncios'
-      path: '/anuncios'
-      fullPath: '/admin/ads/anuncios'
-      preLoaderRoute: typeof AuthenticatedAdminAdsAnunciosRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/campanhas': {
-      id: '/_authenticated/admin/ads/campanhas'
-      path: '/campanhas'
-      fullPath: '/admin/ads/campanhas'
-      preLoaderRoute: typeof AuthenticatedAdminAdsCampanhasRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/conjuntos': {
-      id: '/_authenticated/admin/ads/conjuntos'
-      path: '/conjuntos'
-      fullPath: '/admin/ads/conjuntos'
-      preLoaderRoute: typeof AuthenticatedAdminAdsConjuntosRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/criativos': {
-      id: '/_authenticated/admin/ads/criativos'
-      path: '/criativos'
-      fullPath: '/admin/ads/criativos'
-      preLoaderRoute: typeof AuthenticatedAdminAdsCriativosRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/gerador-ia': {
-      id: '/_authenticated/admin/ads/gerador-ia'
-      path: '/gerador-ia'
-      fullPath: '/admin/ads/gerador-ia'
-      preLoaderRoute: typeof AuthenticatedAdminAdsGeradorIaRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/historico': {
-      id: '/_authenticated/admin/ads/historico'
-      path: '/historico'
-      fullPath: '/admin/ads/historico'
-      preLoaderRoute: typeof AuthenticatedAdminAdsHistoricoRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/midias': {
-      id: '/_authenticated/admin/ads/midias'
-      path: '/midias'
-      fullPath: '/admin/ads/midias'
-      preLoaderRoute: typeof AuthenticatedAdminAdsMidiasRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/pixel': {
-      id: '/_authenticated/admin/ads/pixel'
-      path: '/pixel'
-      fullPath: '/admin/ads/pixel'
-      preLoaderRoute: typeof AuthenticatedAdminAdsPixelRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/publicos': {
-      id: '/_authenticated/admin/ads/publicos'
-      path: '/publicos'
-      fullPath: '/admin/ads/publicos'
-      preLoaderRoute: typeof AuthenticatedAdminAdsPublicosRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/ads/relatorios': {
-      id: '/_authenticated/admin/ads/relatorios'
-      path: '/relatorios'
-      fullPath: '/admin/ads/relatorios'
-      preLoaderRoute: typeof AuthenticatedAdminAdsRelatoriosRouteImport
-      parentRoute: typeof AuthenticatedAdminAdsRoute
-    }
-    '/_authenticated/admin/anuncios/': {
-      id: '/_authenticated/admin/anuncios/'
-      path: '/'
-      fullPath: '/admin/anuncios/'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosRoute
-    }
-    '/_authenticated/admin/anuncios/alertas': {
-      id: '/_authenticated/admin/anuncios/alertas'
-      path: '/alertas'
-      fullPath: '/admin/anuncios/alertas'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosAlertasRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosRoute
-    }
-    '/_authenticated/admin/anuncios/campanhas': {
-      id: '/_authenticated/admin/anuncios/campanhas'
-      path: '/campanhas'
-      fullPath: '/admin/anuncios/campanhas'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosCampanhasRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosRoute
-    }
-    '/_authenticated/admin/anuncios/conexoes': {
-      id: '/_authenticated/admin/anuncios/conexoes'
-      path: '/conexoes'
-      fullPath: '/admin/anuncios/conexoes'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosConexoesRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosRoute
-    }
-    '/_authenticated/admin/anuncios/copies': {
-      id: '/_authenticated/admin/anuncios/copies'
-      path: '/copies'
-      fullPath: '/admin/anuncios/copies'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosCopiesRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosRoute
-    }
-    '/_authenticated/admin/anuncios/criativos': {
-      id: '/_authenticated/admin/anuncios/criativos'
-      path: '/criativos'
-      fullPath: '/admin/anuncios/criativos'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosCriativosRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosRoute
-    }
-    '/_authenticated/admin/anuncios/escala': {
-      id: '/_authenticated/admin/anuncios/escala'
-      path: '/escala'
-      fullPath: '/admin/anuncios/escala'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosEscalaRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosRoute
-    }
-    '/_authenticated/admin/anuncios/nova': {
-      id: '/_authenticated/admin/anuncios/nova'
-      path: '/nova'
-      fullPath: '/admin/anuncios/nova'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosNovaRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosRoute
-    }
-    '/_authenticated/admin/anuncios/otimizacao': {
-      id: '/_authenticated/admin/anuncios/otimizacao'
-      path: '/otimizacao'
-      fullPath: '/admin/anuncios/otimizacao'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosOtimizacaoRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosRoute
-    }
     '/_authenticated/admin/clientes/': {
       id: '/_authenticated/admin/clientes/'
       path: '/clientes'
@@ -3397,174 +1593,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/fiscal/pedidos'
       preLoaderRoute: typeof AuthenticatedAdminFiscalPedidosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/instagram/': {
-      id: '/_authenticated/admin/instagram/'
-      path: '/'
-      fullPath: '/admin/instagram/'
-      preLoaderRoute: typeof AuthenticatedAdminInstagramIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminInstagramRoute
-    }
-    '/_authenticated/admin/instagram/admin': {
-      id: '/_authenticated/admin/instagram/admin'
-      path: '/admin'
-      fullPath: '/admin/instagram/admin'
-      preLoaderRoute: typeof AuthenticatedAdminInstagramAdminRouteImport
-      parentRoute: typeof AuthenticatedAdminInstagramRoute
-    }
-    '/_authenticated/admin/instagram/automacoes': {
-      id: '/_authenticated/admin/instagram/automacoes'
-      path: '/automacoes'
-      fullPath: '/admin/instagram/automacoes'
-      preLoaderRoute: typeof AuthenticatedAdminInstagramAutomacoesRouteImport
-      parentRoute: typeof AuthenticatedAdminInstagramRoute
-    }
-    '/_authenticated/admin/instagram/comentarios': {
-      id: '/_authenticated/admin/instagram/comentarios'
-      path: '/comentarios'
-      fullPath: '/admin/instagram/comentarios'
-      preLoaderRoute: typeof AuthenticatedAdminInstagramComentariosRouteImport
-      parentRoute: typeof AuthenticatedAdminInstagramRoute
-    }
-    '/_authenticated/admin/instagram/conta': {
-      id: '/_authenticated/admin/instagram/conta'
-      path: '/conta'
-      fullPath: '/admin/instagram/conta'
-      preLoaderRoute: typeof AuthenticatedAdminInstagramContaRouteImport
-      parentRoute: typeof AuthenticatedAdminInstagramRoute
-    }
-    '/_authenticated/admin/instagram/crm': {
-      id: '/_authenticated/admin/instagram/crm'
-      path: '/crm'
-      fullPath: '/admin/instagram/crm'
-      preLoaderRoute: typeof AuthenticatedAdminInstagramCrmRouteImport
-      parentRoute: typeof AuthenticatedAdminInstagramRoute
-    }
-    '/_authenticated/admin/instagram/inbox': {
-      id: '/_authenticated/admin/instagram/inbox'
-      path: '/inbox'
-      fullPath: '/admin/instagram/inbox'
-      preLoaderRoute: typeof AuthenticatedAdminInstagramInboxRouteImport
-      parentRoute: typeof AuthenticatedAdminInstagramRoute
-    }
-    '/_authenticated/admin/leads/': {
-      id: '/_authenticated/admin/leads/'
-      path: '/leads'
-      fullPath: '/admin/leads/'
-      preLoaderRoute: typeof AuthenticatedAdminLeadsIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/leads/$id': {
-      id: '/_authenticated/admin/leads/$id'
-      path: '/leads/$id'
-      fullPath: '/admin/leads/$id'
-      preLoaderRoute: typeof AuthenticatedAdminLeadsIdRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/leads/busca': {
-      id: '/_authenticated/admin/leads/busca'
-      path: '/leads/busca'
-      fullPath: '/admin/leads/busca'
-      preLoaderRoute: typeof AuthenticatedAdminLeadsBuscaRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/leads/configuracoes': {
-      id: '/_authenticated/admin/leads/configuracoes'
-      path: '/leads/configuracoes'
-      fullPath: '/admin/leads/configuracoes'
-      preLoaderRoute: typeof AuthenticatedAdminLeadsConfiguracoesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/leads/logs': {
-      id: '/_authenticated/admin/leads/logs'
-      path: '/leads/logs'
-      fullPath: '/admin/leads/logs'
-      preLoaderRoute: typeof AuthenticatedAdminLeadsLogsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/leads/macro': {
-      id: '/_authenticated/admin/leads/macro'
-      path: '/leads/macro'
-      fullPath: '/admin/leads/macro'
-      preLoaderRoute: typeof AuthenticatedAdminLeadsMacroRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/leads/pipeline': {
-      id: '/_authenticated/admin/leads/pipeline'
-      path: '/leads/pipeline'
-      fullPath: '/admin/leads/pipeline'
-      preLoaderRoute: typeof AuthenticatedAdminLeadsPipelineRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/leads/qualificados': {
-      id: '/_authenticated/admin/leads/qualificados'
-      path: '/leads/qualificados'
-      fullPath: '/admin/leads/qualificados'
-      preLoaderRoute: typeof AuthenticatedAdminLeadsQualificadosRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/marketing/': {
-      id: '/_authenticated/admin/marketing/'
-      path: '/'
-      fullPath: '/admin/marketing/'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminMarketingRoute
-    }
-    '/_authenticated/admin/marketing/catalogo': {
-      id: '/_authenticated/admin/marketing/catalogo'
-      path: '/catalogo'
-      fullPath: '/admin/marketing/catalogo'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingCatalogoRouteImport
-      parentRoute: typeof AuthenticatedAdminMarketingRoute
-    }
-    '/_authenticated/admin/marketing/conteudo': {
-      id: '/_authenticated/admin/marketing/conteudo'
-      path: '/conteudo'
-      fullPath: '/admin/marketing/conteudo'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingConteudoRouteImport
-      parentRoute: typeof AuthenticatedAdminMarketingRoute
-    }
-    '/_authenticated/admin/marketing/crm-email': {
-      id: '/_authenticated/admin/marketing/crm-email'
-      path: '/crm-email'
-      fullPath: '/admin/marketing/crm-email'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingCrmEmailRouteImport
-      parentRoute: typeof AuthenticatedAdminMarketingRoute
-    }
-    '/_authenticated/admin/marketing/inteligencia': {
-      id: '/_authenticated/admin/marketing/inteligencia'
-      path: '/inteligencia'
-      fullPath: '/admin/marketing/inteligencia'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingInteligenciaRouteImport
-      parentRoute: typeof AuthenticatedAdminMarketingRoute
-    }
-    '/_authenticated/admin/marketing/kpis': {
-      id: '/_authenticated/admin/marketing/kpis'
-      path: '/kpis'
-      fullPath: '/admin/marketing/kpis'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingKpisRouteImport
-      parentRoute: typeof AuthenticatedAdminMarketingRoute
-    }
-    '/_authenticated/admin/marketing/mercado': {
-      id: '/_authenticated/admin/marketing/mercado'
-      path: '/mercado'
-      fullPath: '/admin/marketing/mercado'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingMercadoRouteImport
-      parentRoute: typeof AuthenticatedAdminMarketingRoute
-    }
-    '/_authenticated/admin/marketing/painel': {
-      id: '/_authenticated/admin/marketing/painel'
-      path: '/painel'
-      fullPath: '/admin/marketing/painel'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingPainelRouteImport
-      parentRoute: typeof AuthenticatedAdminMarketingRoute
-    }
-    '/_authenticated/admin/marketing/precos': {
-      id: '/_authenticated/admin/marketing/precos'
-      path: '/precos'
-      fullPath: '/admin/marketing/precos'
-      preLoaderRoute: typeof AuthenticatedAdminMarketingPrecosRouteImport
-      parentRoute: typeof AuthenticatedAdminMarketingRoute
     }
     '/_authenticated/admin/pedidos/': {
       id: '/_authenticated/admin/pedidos/'
@@ -3629,13 +1657,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProdutosTamanhosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/ads/campaigns/$id': {
-      id: '/_authenticated/ads/campaigns/$id'
-      path: '/$id'
-      fullPath: '/ads/campaigns/$id'
-      preLoaderRoute: typeof AuthenticatedAdsCampaignsIdRouteImport
-      parentRoute: typeof AuthenticatedAdsCampaignsRoute
-    }
     '/api/desktop/products/$id': {
       id: '/api/desktop/products/$id'
       path: '/$id'
@@ -3664,46 +1685,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksAuthEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/auto-instagram-post': {
-      id: '/api/public/hooks/auto-instagram-post'
-      path: '/api/public/hooks/auto-instagram-post'
-      fullPath: '/api/public/hooks/auto-instagram-post'
-      preLoaderRoute: typeof ApiPublicHooksAutoInstagramPostRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/hooks/email-events': {
       id: '/api/public/hooks/email-events'
       path: '/api/public/hooks/email-events'
       fullPath: '/api/public/hooks/email-events'
       preLoaderRoute: typeof ApiPublicHooksEmailEventsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/enrich-pending-leads': {
-      id: '/api/public/hooks/enrich-pending-leads'
-      path: '/api/public/hooks/enrich-pending-leads'
-      fullPath: '/api/public/hooks/enrich-pending-leads'
-      preLoaderRoute: typeof ApiPublicHooksEnrichPendingLeadsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/ig-sync': {
-      id: '/api/public/hooks/ig-sync'
-      path: '/api/public/hooks/ig-sync'
-      fullPath: '/api/public/hooks/ig-sync'
-      preLoaderRoute: typeof ApiPublicHooksIgSyncRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/ig-webhook': {
-      id: '/api/public/hooks/ig-webhook'
-      path: '/api/public/hooks/ig-webhook'
-      fullPath: '/api/public/hooks/ig-webhook'
-      preLoaderRoute: typeof ApiPublicHooksIgWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/martial-arts-daily-sweep': {
-      id: '/api/public/hooks/martial-arts-daily-sweep'
-      path: '/api/public/hooks/martial-arts-daily-sweep'
-      fullPath: '/api/public/hooks/martial-arts-daily-sweep'
-      preLoaderRoute: typeof ApiPublicHooksMartialArtsDailySweepRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/melhor-envio': {
@@ -3720,53 +1706,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksMercadopagoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/publish-scheduled-posts': {
-      id: '/api/public/hooks/publish-scheduled-posts'
-      path: '/api/public/hooks/publish-scheduled-posts'
-      fullPath: '/api/public/hooks/publish-scheduled-posts'
-      preLoaderRoute: typeof ApiPublicHooksPublishScheduledPostsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/run-ads-optimization': {
-      id: '/api/public/hooks/run-ads-optimization'
-      path: '/api/public/hooks/run-ads-optimization'
-      fullPath: '/api/public/hooks/run-ads-optimization'
-      preLoaderRoute: typeof ApiPublicHooksRunAdsOptimizationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/scale-winners': {
-      id: '/api/public/hooks/scale-winners'
-      path: '/api/public/hooks/scale-winners'
-      fullPath: '/api/public/hooks/scale-winners'
-      preLoaderRoute: typeof ApiPublicHooksScaleWinnersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/sync-ads-insights': {
-      id: '/api/public/hooks/sync-ads-insights'
-      path: '/api/public/hooks/sync-ads-insights'
-      fullPath: '/api/public/hooks/sync-ads-insights'
-      preLoaderRoute: typeof ApiPublicHooksSyncAdsInsightsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/hooks/whatsapp': {
       id: '/api/public/hooks/whatsapp'
       path: '/api/public/hooks/whatsapp'
       fullPath: '/api/public/hooks/whatsapp'
       preLoaderRoute: typeof ApiPublicHooksWhatsappRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/meta/callback': {
-      id: '/api/public/meta/callback'
-      path: '/api/public/meta/callback'
-      fullPath: '/api/public/meta/callback'
-      preLoaderRoute: typeof ApiPublicMetaCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/meta/webhook': {
-      id: '/api/public/meta/webhook'
-      path: '/api/public/meta/webhook'
-      fullPath: '/api/public/meta/webhook'
-      preLoaderRoute: typeof ApiPublicMetaWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/sales/chat': {
@@ -3783,204 +1727,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSalesMessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/admin/anuncios/campanhas/$id': {
-      id: '/_authenticated/admin/anuncios/campanhas/$id'
-      path: '/$id'
-      fullPath: '/admin/anuncios/campanhas/$id'
-      preLoaderRoute: typeof AuthenticatedAdminAnunciosCampanhasIdRouteImport
-      parentRoute: typeof AuthenticatedAdminAnunciosCampanhasRoute
-    }
   }
 }
-
-interface AuthenticatedAdminAdsRouteChildren {
-  AuthenticatedAdminAdsAnunciosRoute: typeof AuthenticatedAdminAdsAnunciosRoute
-  AuthenticatedAdminAdsCampanhasRoute: typeof AuthenticatedAdminAdsCampanhasRoute
-  AuthenticatedAdminAdsConjuntosRoute: typeof AuthenticatedAdminAdsConjuntosRoute
-  AuthenticatedAdminAdsCriativosRoute: typeof AuthenticatedAdminAdsCriativosRoute
-  AuthenticatedAdminAdsGeradorIaRoute: typeof AuthenticatedAdminAdsGeradorIaRoute
-  AuthenticatedAdminAdsHistoricoRoute: typeof AuthenticatedAdminAdsHistoricoRoute
-  AuthenticatedAdminAdsMidiasRoute: typeof AuthenticatedAdminAdsMidiasRoute
-  AuthenticatedAdminAdsPixelRoute: typeof AuthenticatedAdminAdsPixelRoute
-  AuthenticatedAdminAdsPublicosRoute: typeof AuthenticatedAdminAdsPublicosRoute
-  AuthenticatedAdminAdsRelatoriosRoute: typeof AuthenticatedAdminAdsRelatoriosRoute
-  AuthenticatedAdminAdsIndexRoute: typeof AuthenticatedAdminAdsIndexRoute
-}
-
-const AuthenticatedAdminAdsRouteChildren: AuthenticatedAdminAdsRouteChildren = {
-  AuthenticatedAdminAdsAnunciosRoute: AuthenticatedAdminAdsAnunciosRoute,
-  AuthenticatedAdminAdsCampanhasRoute: AuthenticatedAdminAdsCampanhasRoute,
-  AuthenticatedAdminAdsConjuntosRoute: AuthenticatedAdminAdsConjuntosRoute,
-  AuthenticatedAdminAdsCriativosRoute: AuthenticatedAdminAdsCriativosRoute,
-  AuthenticatedAdminAdsGeradorIaRoute: AuthenticatedAdminAdsGeradorIaRoute,
-  AuthenticatedAdminAdsHistoricoRoute: AuthenticatedAdminAdsHistoricoRoute,
-  AuthenticatedAdminAdsMidiasRoute: AuthenticatedAdminAdsMidiasRoute,
-  AuthenticatedAdminAdsPixelRoute: AuthenticatedAdminAdsPixelRoute,
-  AuthenticatedAdminAdsPublicosRoute: AuthenticatedAdminAdsPublicosRoute,
-  AuthenticatedAdminAdsRelatoriosRoute: AuthenticatedAdminAdsRelatoriosRoute,
-  AuthenticatedAdminAdsIndexRoute: AuthenticatedAdminAdsIndexRoute,
-}
-
-const AuthenticatedAdminAdsRouteWithChildren =
-  AuthenticatedAdminAdsRoute._addFileChildren(
-    AuthenticatedAdminAdsRouteChildren,
-  )
-
-interface AuthenticatedAdminAnunciosCampanhasRouteChildren {
-  AuthenticatedAdminAnunciosCampanhasIdRoute: typeof AuthenticatedAdminAnunciosCampanhasIdRoute
-}
-
-const AuthenticatedAdminAnunciosCampanhasRouteChildren: AuthenticatedAdminAnunciosCampanhasRouteChildren =
-  {
-    AuthenticatedAdminAnunciosCampanhasIdRoute:
-      AuthenticatedAdminAnunciosCampanhasIdRoute,
-  }
-
-const AuthenticatedAdminAnunciosCampanhasRouteWithChildren =
-  AuthenticatedAdminAnunciosCampanhasRoute._addFileChildren(
-    AuthenticatedAdminAnunciosCampanhasRouteChildren,
-  )
-
-interface AuthenticatedAdminAnunciosRouteChildren {
-  AuthenticatedAdminAnunciosAlertasRoute: typeof AuthenticatedAdminAnunciosAlertasRoute
-  AuthenticatedAdminAnunciosCampanhasRoute: typeof AuthenticatedAdminAnunciosCampanhasRouteWithChildren
-  AuthenticatedAdminAnunciosConexoesRoute: typeof AuthenticatedAdminAnunciosConexoesRoute
-  AuthenticatedAdminAnunciosCopiesRoute: typeof AuthenticatedAdminAnunciosCopiesRoute
-  AuthenticatedAdminAnunciosCriativosRoute: typeof AuthenticatedAdminAnunciosCriativosRoute
-  AuthenticatedAdminAnunciosEscalaRoute: typeof AuthenticatedAdminAnunciosEscalaRoute
-  AuthenticatedAdminAnunciosNovaRoute: typeof AuthenticatedAdminAnunciosNovaRoute
-  AuthenticatedAdminAnunciosOtimizacaoRoute: typeof AuthenticatedAdminAnunciosOtimizacaoRoute
-  AuthenticatedAdminAnunciosIndexRoute: typeof AuthenticatedAdminAnunciosIndexRoute
-}
-
-const AuthenticatedAdminAnunciosRouteChildren: AuthenticatedAdminAnunciosRouteChildren =
-  {
-    AuthenticatedAdminAnunciosAlertasRoute:
-      AuthenticatedAdminAnunciosAlertasRoute,
-    AuthenticatedAdminAnunciosCampanhasRoute:
-      AuthenticatedAdminAnunciosCampanhasRouteWithChildren,
-    AuthenticatedAdminAnunciosConexoesRoute:
-      AuthenticatedAdminAnunciosConexoesRoute,
-    AuthenticatedAdminAnunciosCopiesRoute:
-      AuthenticatedAdminAnunciosCopiesRoute,
-    AuthenticatedAdminAnunciosCriativosRoute:
-      AuthenticatedAdminAnunciosCriativosRoute,
-    AuthenticatedAdminAnunciosEscalaRoute:
-      AuthenticatedAdminAnunciosEscalaRoute,
-    AuthenticatedAdminAnunciosNovaRoute: AuthenticatedAdminAnunciosNovaRoute,
-    AuthenticatedAdminAnunciosOtimizacaoRoute:
-      AuthenticatedAdminAnunciosOtimizacaoRoute,
-    AuthenticatedAdminAnunciosIndexRoute: AuthenticatedAdminAnunciosIndexRoute,
-  }
-
-const AuthenticatedAdminAnunciosRouteWithChildren =
-  AuthenticatedAdminAnunciosRoute._addFileChildren(
-    AuthenticatedAdminAnunciosRouteChildren,
-  )
-
-interface AuthenticatedAdminInstagramRouteChildren {
-  AuthenticatedAdminInstagramAdminRoute: typeof AuthenticatedAdminInstagramAdminRoute
-  AuthenticatedAdminInstagramAutomacoesRoute: typeof AuthenticatedAdminInstagramAutomacoesRoute
-  AuthenticatedAdminInstagramComentariosRoute: typeof AuthenticatedAdminInstagramComentariosRoute
-  AuthenticatedAdminInstagramContaRoute: typeof AuthenticatedAdminInstagramContaRoute
-  AuthenticatedAdminInstagramCrmRoute: typeof AuthenticatedAdminInstagramCrmRoute
-  AuthenticatedAdminInstagramInboxRoute: typeof AuthenticatedAdminInstagramInboxRoute
-  AuthenticatedAdminInstagramIndexRoute: typeof AuthenticatedAdminInstagramIndexRoute
-}
-
-const AuthenticatedAdminInstagramRouteChildren: AuthenticatedAdminInstagramRouteChildren =
-  {
-    AuthenticatedAdminInstagramAdminRoute:
-      AuthenticatedAdminInstagramAdminRoute,
-    AuthenticatedAdminInstagramAutomacoesRoute:
-      AuthenticatedAdminInstagramAutomacoesRoute,
-    AuthenticatedAdminInstagramComentariosRoute:
-      AuthenticatedAdminInstagramComentariosRoute,
-    AuthenticatedAdminInstagramContaRoute:
-      AuthenticatedAdminInstagramContaRoute,
-    AuthenticatedAdminInstagramCrmRoute: AuthenticatedAdminInstagramCrmRoute,
-    AuthenticatedAdminInstagramInboxRoute:
-      AuthenticatedAdminInstagramInboxRoute,
-    AuthenticatedAdminInstagramIndexRoute:
-      AuthenticatedAdminInstagramIndexRoute,
-  }
-
-const AuthenticatedAdminInstagramRouteWithChildren =
-  AuthenticatedAdminInstagramRoute._addFileChildren(
-    AuthenticatedAdminInstagramRouteChildren,
-  )
-
-interface AuthenticatedAdminMarketingRouteChildren {
-  AuthenticatedAdminMarketingCatalogoRoute: typeof AuthenticatedAdminMarketingCatalogoRoute
-  AuthenticatedAdminMarketingConteudoRoute: typeof AuthenticatedAdminMarketingConteudoRoute
-  AuthenticatedAdminMarketingCrmEmailRoute: typeof AuthenticatedAdminMarketingCrmEmailRoute
-  AuthenticatedAdminMarketingInteligenciaRoute: typeof AuthenticatedAdminMarketingInteligenciaRoute
-  AuthenticatedAdminMarketingKpisRoute: typeof AuthenticatedAdminMarketingKpisRoute
-  AuthenticatedAdminMarketingMercadoRoute: typeof AuthenticatedAdminMarketingMercadoRoute
-  AuthenticatedAdminMarketingPainelRoute: typeof AuthenticatedAdminMarketingPainelRoute
-  AuthenticatedAdminMarketingPrecosRoute: typeof AuthenticatedAdminMarketingPrecosRoute
-  AuthenticatedAdminMarketingIndexRoute: typeof AuthenticatedAdminMarketingIndexRoute
-}
-
-const AuthenticatedAdminMarketingRouteChildren: AuthenticatedAdminMarketingRouteChildren =
-  {
-    AuthenticatedAdminMarketingCatalogoRoute:
-      AuthenticatedAdminMarketingCatalogoRoute,
-    AuthenticatedAdminMarketingConteudoRoute:
-      AuthenticatedAdminMarketingConteudoRoute,
-    AuthenticatedAdminMarketingCrmEmailRoute:
-      AuthenticatedAdminMarketingCrmEmailRoute,
-    AuthenticatedAdminMarketingInteligenciaRoute:
-      AuthenticatedAdminMarketingInteligenciaRoute,
-    AuthenticatedAdminMarketingKpisRoute: AuthenticatedAdminMarketingKpisRoute,
-    AuthenticatedAdminMarketingMercadoRoute:
-      AuthenticatedAdminMarketingMercadoRoute,
-    AuthenticatedAdminMarketingPainelRoute:
-      AuthenticatedAdminMarketingPainelRoute,
-    AuthenticatedAdminMarketingPrecosRoute:
-      AuthenticatedAdminMarketingPrecosRoute,
-    AuthenticatedAdminMarketingIndexRoute:
-      AuthenticatedAdminMarketingIndexRoute,
-  }
-
-const AuthenticatedAdminMarketingRouteWithChildren =
-  AuthenticatedAdminMarketingRoute._addFileChildren(
-    AuthenticatedAdminMarketingRouteChildren,
-  )
 
 interface AuthenticatedAdminRouteChildren {
-  AuthenticatedAdminAdsRoute: typeof AuthenticatedAdminAdsRouteWithChildren
-  AuthenticatedAdminAnunciosRoute: typeof AuthenticatedAdminAnunciosRouteWithChildren
   AuthenticatedAdminAtacadoRoute: typeof AuthenticatedAdminAtacadoRoute
   AuthenticatedAdminAtendimentoRoute: typeof AuthenticatedAdminAtendimentoRoute
   AuthenticatedAdminComercialRoute: typeof AuthenticatedAdminComercialRoute
-  AuthenticatedAdminConexoesRoute: typeof AuthenticatedAdminConexoesRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminCrmRoute: typeof AuthenticatedAdminCrmRoute
   AuthenticatedAdminDashboardRoute: typeof AuthenticatedAdminDashboardRoute
   AuthenticatedAdminEnvioRoute: typeof AuthenticatedAdminEnvioRoute
   AuthenticatedAdminEnviosRoute: typeof AuthenticatedAdminEnviosRoute
-  AuthenticatedAdminInstagramRoute: typeof AuthenticatedAdminInstagramRouteWithChildren
   AuthenticatedAdminLogsRoute: typeof AuthenticatedAdminLogsRoute
   AuthenticatedAdminLojaRoute: typeof AuthenticatedAdminLojaRoute
-  AuthenticatedAdminMarketingRoute: typeof AuthenticatedAdminMarketingRouteWithChildren
   AuthenticatedAdminNotificacoesRoute: typeof AuthenticatedAdminNotificacoesRoute
   AuthenticatedAdminOrcamentosRoute: typeof AuthenticatedAdminOrcamentosRoute
   AuthenticatedAdminPerfilRoute: typeof AuthenticatedAdminPerfilRoute
   AuthenticatedAdminProducaoRoute: typeof AuthenticatedAdminProducaoRoute
-  AuthenticatedAdminProspectRoute: typeof AuthenticatedAdminProspectRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminWhatsappRoute: typeof AuthenticatedAdminWhatsappRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminClientesCustomerIdRoute: typeof AuthenticatedAdminClientesCustomerIdRoute
   AuthenticatedAdminFiscalPedidosRoute: typeof AuthenticatedAdminFiscalPedidosRoute
-  AuthenticatedAdminLeadsIdRoute: typeof AuthenticatedAdminLeadsIdRoute
-  AuthenticatedAdminLeadsBuscaRoute: typeof AuthenticatedAdminLeadsBuscaRoute
-  AuthenticatedAdminLeadsConfiguracoesRoute: typeof AuthenticatedAdminLeadsConfiguracoesRoute
-  AuthenticatedAdminLeadsLogsRoute: typeof AuthenticatedAdminLeadsLogsRoute
-  AuthenticatedAdminLeadsMacroRoute: typeof AuthenticatedAdminLeadsMacroRoute
-  AuthenticatedAdminLeadsPipelineRoute: typeof AuthenticatedAdminLeadsPipelineRoute
-  AuthenticatedAdminLeadsQualificadosRoute: typeof AuthenticatedAdminLeadsQualificadosRoute
   AuthenticatedAdminPedidosOrderIdRoute: typeof AuthenticatedAdminPedidosOrderIdRoute
   AuthenticatedAdminProdutosCustosRoute: typeof AuthenticatedAdminProdutosCustosRoute
   AuthenticatedAdminProdutosFaixaCalcRoute: typeof AuthenticatedAdminProdutosFaixaCalcRoute
@@ -3990,49 +1759,31 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminProdutosTamanhosRoute: typeof AuthenticatedAdminProdutosTamanhosRoute
   AuthenticatedAdminClientesIndexRoute: typeof AuthenticatedAdminClientesIndexRoute
   AuthenticatedAdminFiscalIndexRoute: typeof AuthenticatedAdminFiscalIndexRoute
-  AuthenticatedAdminLeadsIndexRoute: typeof AuthenticatedAdminLeadsIndexRoute
   AuthenticatedAdminPedidosIndexRoute: typeof AuthenticatedAdminPedidosIndexRoute
   AuthenticatedAdminProdutosIndexRoute: typeof AuthenticatedAdminProdutosIndexRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
-  AuthenticatedAdminAdsRoute: AuthenticatedAdminAdsRouteWithChildren,
-  AuthenticatedAdminAnunciosRoute: AuthenticatedAdminAnunciosRouteWithChildren,
   AuthenticatedAdminAtacadoRoute: AuthenticatedAdminAtacadoRoute,
   AuthenticatedAdminAtendimentoRoute: AuthenticatedAdminAtendimentoRoute,
   AuthenticatedAdminComercialRoute: AuthenticatedAdminComercialRoute,
-  AuthenticatedAdminConexoesRoute: AuthenticatedAdminConexoesRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
   AuthenticatedAdminCrmRoute: AuthenticatedAdminCrmRoute,
   AuthenticatedAdminDashboardRoute: AuthenticatedAdminDashboardRoute,
   AuthenticatedAdminEnvioRoute: AuthenticatedAdminEnvioRoute,
   AuthenticatedAdminEnviosRoute: AuthenticatedAdminEnviosRoute,
-  AuthenticatedAdminInstagramRoute:
-    AuthenticatedAdminInstagramRouteWithChildren,
   AuthenticatedAdminLogsRoute: AuthenticatedAdminLogsRoute,
   AuthenticatedAdminLojaRoute: AuthenticatedAdminLojaRoute,
-  AuthenticatedAdminMarketingRoute:
-    AuthenticatedAdminMarketingRouteWithChildren,
   AuthenticatedAdminNotificacoesRoute: AuthenticatedAdminNotificacoesRoute,
   AuthenticatedAdminOrcamentosRoute: AuthenticatedAdminOrcamentosRoute,
   AuthenticatedAdminPerfilRoute: AuthenticatedAdminPerfilRoute,
   AuthenticatedAdminProducaoRoute: AuthenticatedAdminProducaoRoute,
-  AuthenticatedAdminProspectRoute: AuthenticatedAdminProspectRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
   AuthenticatedAdminWhatsappRoute: AuthenticatedAdminWhatsappRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminClientesCustomerIdRoute:
     AuthenticatedAdminClientesCustomerIdRoute,
   AuthenticatedAdminFiscalPedidosRoute: AuthenticatedAdminFiscalPedidosRoute,
-  AuthenticatedAdminLeadsIdRoute: AuthenticatedAdminLeadsIdRoute,
-  AuthenticatedAdminLeadsBuscaRoute: AuthenticatedAdminLeadsBuscaRoute,
-  AuthenticatedAdminLeadsConfiguracoesRoute:
-    AuthenticatedAdminLeadsConfiguracoesRoute,
-  AuthenticatedAdminLeadsLogsRoute: AuthenticatedAdminLeadsLogsRoute,
-  AuthenticatedAdminLeadsMacroRoute: AuthenticatedAdminLeadsMacroRoute,
-  AuthenticatedAdminLeadsPipelineRoute: AuthenticatedAdminLeadsPipelineRoute,
-  AuthenticatedAdminLeadsQualificadosRoute:
-    AuthenticatedAdminLeadsQualificadosRoute,
   AuthenticatedAdminPedidosOrderIdRoute: AuthenticatedAdminPedidosOrderIdRoute,
   AuthenticatedAdminProdutosCustosRoute: AuthenticatedAdminProdutosCustosRoute,
   AuthenticatedAdminProdutosFaixaCalcRoute:
@@ -4047,7 +1798,6 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
     AuthenticatedAdminProdutosTamanhosRoute,
   AuthenticatedAdminClientesIndexRoute: AuthenticatedAdminClientesIndexRoute,
   AuthenticatedAdminFiscalIndexRoute: AuthenticatedAdminFiscalIndexRoute,
-  AuthenticatedAdminLeadsIndexRoute: AuthenticatedAdminLeadsIndexRoute,
   AuthenticatedAdminPedidosIndexRoute: AuthenticatedAdminPedidosIndexRoute,
   AuthenticatedAdminProdutosIndexRoute: AuthenticatedAdminProdutosIndexRoute,
 }
@@ -4055,146 +1805,18 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
 const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
-interface AuthenticatedAdsCampaignsRouteChildren {
-  AuthenticatedAdsCampaignsIdRoute: typeof AuthenticatedAdsCampaignsIdRoute
-}
-
-const AuthenticatedAdsCampaignsRouteChildren: AuthenticatedAdsCampaignsRouteChildren =
-  {
-    AuthenticatedAdsCampaignsIdRoute: AuthenticatedAdsCampaignsIdRoute,
-  }
-
-const AuthenticatedAdsCampaignsRouteWithChildren =
-  AuthenticatedAdsCampaignsRoute._addFileChildren(
-    AuthenticatedAdsCampaignsRouteChildren,
-  )
-
-interface AuthenticatedAdsRouteChildren {
-  AuthenticatedAdsAlertsRoute: typeof AuthenticatedAdsAlertsRoute
-  AuthenticatedAdsCampaignsRoute: typeof AuthenticatedAdsCampaignsRouteWithChildren
-  AuthenticatedAdsConnectionsRoute: typeof AuthenticatedAdsConnectionsRoute
-  AuthenticatedAdsCopiesRoute: typeof AuthenticatedAdsCopiesRoute
-  AuthenticatedAdsCreativesRoute: typeof AuthenticatedAdsCreativesRoute
-  AuthenticatedAdsDashboardRoute: typeof AuthenticatedAdsDashboardRoute
-  AuthenticatedAdsNewRoute: typeof AuthenticatedAdsNewRoute
-  AuthenticatedAdsOptimizationRoute: typeof AuthenticatedAdsOptimizationRoute
-  AuthenticatedAdsScaleRoute: typeof AuthenticatedAdsScaleRoute
-}
-
-const AuthenticatedAdsRouteChildren: AuthenticatedAdsRouteChildren = {
-  AuthenticatedAdsAlertsRoute: AuthenticatedAdsAlertsRoute,
-  AuthenticatedAdsCampaignsRoute: AuthenticatedAdsCampaignsRouteWithChildren,
-  AuthenticatedAdsConnectionsRoute: AuthenticatedAdsConnectionsRoute,
-  AuthenticatedAdsCopiesRoute: AuthenticatedAdsCopiesRoute,
-  AuthenticatedAdsCreativesRoute: AuthenticatedAdsCreativesRoute,
-  AuthenticatedAdsDashboardRoute: AuthenticatedAdsDashboardRoute,
-  AuthenticatedAdsNewRoute: AuthenticatedAdsNewRoute,
-  AuthenticatedAdsOptimizationRoute: AuthenticatedAdsOptimizationRoute,
-  AuthenticatedAdsScaleRoute: AuthenticatedAdsScaleRoute,
-}
-
-const AuthenticatedAdsRouteWithChildren =
-  AuthenticatedAdsRoute._addFileChildren(AuthenticatedAdsRouteChildren)
-
 interface AuthenticatedGrowthRouteChildren {
   AuthenticatedGrowthCrmRoute: typeof AuthenticatedGrowthCrmRoute
   AuthenticatedGrowthCustomersRoute: typeof AuthenticatedGrowthCustomersRoute
-  AuthenticatedGrowthInsightsRoute: typeof AuthenticatedGrowthInsightsRoute
-  AuthenticatedGrowthIntelligenceRoute: typeof AuthenticatedGrowthIntelligenceRoute
-  AuthenticatedGrowthKpisRoute: typeof AuthenticatedGrowthKpisRoute
-  AuthenticatedGrowthMarketRoute: typeof AuthenticatedGrowthMarketRoute
 }
 
 const AuthenticatedGrowthRouteChildren: AuthenticatedGrowthRouteChildren = {
   AuthenticatedGrowthCrmRoute: AuthenticatedGrowthCrmRoute,
   AuthenticatedGrowthCustomersRoute: AuthenticatedGrowthCustomersRoute,
-  AuthenticatedGrowthInsightsRoute: AuthenticatedGrowthInsightsRoute,
-  AuthenticatedGrowthIntelligenceRoute: AuthenticatedGrowthIntelligenceRoute,
-  AuthenticatedGrowthKpisRoute: AuthenticatedGrowthKpisRoute,
-  AuthenticatedGrowthMarketRoute: AuthenticatedGrowthMarketRoute,
 }
 
 const AuthenticatedGrowthRouteWithChildren =
   AuthenticatedGrowthRoute._addFileChildren(AuthenticatedGrowthRouteChildren)
-
-interface AuthenticatedInstagramRouteChildren {
-  AuthenticatedInstagramAccountRoute: typeof AuthenticatedInstagramAccountRoute
-  AuthenticatedInstagramAdminRoute: typeof AuthenticatedInstagramAdminRoute
-  AuthenticatedInstagramAutomationsRoute: typeof AuthenticatedInstagramAutomationsRoute
-  AuthenticatedInstagramCommentsRoute: typeof AuthenticatedInstagramCommentsRoute
-  AuthenticatedInstagramCrmRoute: typeof AuthenticatedInstagramCrmRoute
-  AuthenticatedInstagramDashboardRoute: typeof AuthenticatedInstagramDashboardRoute
-  AuthenticatedInstagramInboxRoute: typeof AuthenticatedInstagramInboxRoute
-}
-
-const AuthenticatedInstagramRouteChildren: AuthenticatedInstagramRouteChildren =
-  {
-    AuthenticatedInstagramAccountRoute: AuthenticatedInstagramAccountRoute,
-    AuthenticatedInstagramAdminRoute: AuthenticatedInstagramAdminRoute,
-    AuthenticatedInstagramAutomationsRoute:
-      AuthenticatedInstagramAutomationsRoute,
-    AuthenticatedInstagramCommentsRoute: AuthenticatedInstagramCommentsRoute,
-    AuthenticatedInstagramCrmRoute: AuthenticatedInstagramCrmRoute,
-    AuthenticatedInstagramDashboardRoute: AuthenticatedInstagramDashboardRoute,
-    AuthenticatedInstagramInboxRoute: AuthenticatedInstagramInboxRoute,
-  }
-
-const AuthenticatedInstagramRouteWithChildren =
-  AuthenticatedInstagramRoute._addFileChildren(
-    AuthenticatedInstagramRouteChildren,
-  )
-
-interface AuthenticatedMarketRouteChildren {
-  AuthenticatedMarketCatalogRoute: typeof AuthenticatedMarketCatalogRoute
-  AuthenticatedMarketConnectionsRoute: typeof AuthenticatedMarketConnectionsRoute
-  AuthenticatedMarketContentRoute: typeof AuthenticatedMarketContentRoute
-  AuthenticatedMarketCrmRoute: typeof AuthenticatedMarketCrmRoute
-  AuthenticatedMarketOverviewRoute: typeof AuthenticatedMarketOverviewRoute
-  AuthenticatedMarketPricingRoute: typeof AuthenticatedMarketPricingRoute
-  AuthenticatedMarketIndexRoute: typeof AuthenticatedMarketIndexRoute
-}
-
-const AuthenticatedMarketRouteChildren: AuthenticatedMarketRouteChildren = {
-  AuthenticatedMarketCatalogRoute: AuthenticatedMarketCatalogRoute,
-  AuthenticatedMarketConnectionsRoute: AuthenticatedMarketConnectionsRoute,
-  AuthenticatedMarketContentRoute: AuthenticatedMarketContentRoute,
-  AuthenticatedMarketCrmRoute: AuthenticatedMarketCrmRoute,
-  AuthenticatedMarketOverviewRoute: AuthenticatedMarketOverviewRoute,
-  AuthenticatedMarketPricingRoute: AuthenticatedMarketPricingRoute,
-  AuthenticatedMarketIndexRoute: AuthenticatedMarketIndexRoute,
-}
-
-const AuthenticatedMarketRouteWithChildren =
-  AuthenticatedMarketRoute._addFileChildren(AuthenticatedMarketRouteChildren)
-
-interface AuthenticatedProspectRouteChildren {
-  AuthenticatedProspectIdRoute: typeof AuthenticatedProspectIdRoute
-  AuthenticatedProspectLeadsRoute: typeof AuthenticatedProspectLeadsRoute
-  AuthenticatedProspectLogsRoute: typeof AuthenticatedProspectLogsRoute
-  AuthenticatedProspectMacroRoute: typeof AuthenticatedProspectMacroRoute
-  AuthenticatedProspectPipelineRoute: typeof AuthenticatedProspectPipelineRoute
-  AuthenticatedProspectQualifiedRoute: typeof AuthenticatedProspectQualifiedRoute
-  AuthenticatedProspectSearchRoute: typeof AuthenticatedProspectSearchRoute
-  AuthenticatedProspectSettingsRoute: typeof AuthenticatedProspectSettingsRoute
-  AuthenticatedProspectIndexRoute: typeof AuthenticatedProspectIndexRoute
-}
-
-const AuthenticatedProspectRouteChildren: AuthenticatedProspectRouteChildren = {
-  AuthenticatedProspectIdRoute: AuthenticatedProspectIdRoute,
-  AuthenticatedProspectLeadsRoute: AuthenticatedProspectLeadsRoute,
-  AuthenticatedProspectLogsRoute: AuthenticatedProspectLogsRoute,
-  AuthenticatedProspectMacroRoute: AuthenticatedProspectMacroRoute,
-  AuthenticatedProspectPipelineRoute: AuthenticatedProspectPipelineRoute,
-  AuthenticatedProspectQualifiedRoute: AuthenticatedProspectQualifiedRoute,
-  AuthenticatedProspectSearchRoute: AuthenticatedProspectSearchRoute,
-  AuthenticatedProspectSettingsRoute: AuthenticatedProspectSettingsRoute,
-  AuthenticatedProspectIndexRoute: AuthenticatedProspectIndexRoute,
-}
-
-const AuthenticatedProspectRouteWithChildren =
-  AuthenticatedProspectRoute._addFileChildren(
-    AuthenticatedProspectRouteChildren,
-  )
 
 interface AuthenticatedStoreRouteChildren {
   AuthenticatedStoreChatRoute: typeof AuthenticatedStoreChatRoute
@@ -4231,14 +1853,10 @@ const AuthenticatedStoreRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
-  AuthenticatedAdsRoute: typeof AuthenticatedAdsRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedGrowthRoute: typeof AuthenticatedGrowthRouteWithChildren
-  AuthenticatedInstagramRoute: typeof AuthenticatedInstagramRouteWithChildren
   AuthenticatedLogsRoute: typeof AuthenticatedLogsRoute
-  AuthenticatedMarketRoute: typeof AuthenticatedMarketRouteWithChildren
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
-  AuthenticatedProspectRoute: typeof AuthenticatedProspectRouteWithChildren
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedStoreRoute: typeof AuthenticatedStoreRouteWithChildren
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
@@ -4246,14 +1864,10 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
-  AuthenticatedAdsRoute: AuthenticatedAdsRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedGrowthRoute: AuthenticatedGrowthRouteWithChildren,
-  AuthenticatedInstagramRoute: AuthenticatedInstagramRouteWithChildren,
   AuthenticatedLogsRoute: AuthenticatedLogsRoute,
-  AuthenticatedMarketRoute: AuthenticatedMarketRouteWithChildren,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
-  AuthenticatedProspectRoute: AuthenticatedProspectRouteWithChildren,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedStoreRoute: AuthenticatedStoreRouteWithChildren,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
@@ -4294,7 +1908,6 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
-  ApiGenerateAdImageRoute: ApiGenerateAdImageRoute,
   LojaAtacadoRoute: LojaAtacadoRoute,
   LojaCarrinhoRoute: LojaCarrinhoRoute,
   LojaCheckoutRoute: LojaCheckoutRoute,
@@ -4312,23 +1925,10 @@ const rootRouteChildren: RootRouteChildren = {
   LojaContaIndexRoute: LojaContaIndexRoute,
   ApiPublicHooksAdminPushRoute: ApiPublicHooksAdminPushRoute,
   ApiPublicHooksAuthEmailRoute: ApiPublicHooksAuthEmailRoute,
-  ApiPublicHooksAutoInstagramPostRoute: ApiPublicHooksAutoInstagramPostRoute,
   ApiPublicHooksEmailEventsRoute: ApiPublicHooksEmailEventsRoute,
-  ApiPublicHooksEnrichPendingLeadsRoute: ApiPublicHooksEnrichPendingLeadsRoute,
-  ApiPublicHooksIgSyncRoute: ApiPublicHooksIgSyncRoute,
-  ApiPublicHooksIgWebhookRoute: ApiPublicHooksIgWebhookRoute,
-  ApiPublicHooksMartialArtsDailySweepRoute:
-    ApiPublicHooksMartialArtsDailySweepRoute,
   ApiPublicHooksMelhorEnvioRoute: ApiPublicHooksMelhorEnvioRoute,
   ApiPublicHooksMercadopagoRoute: ApiPublicHooksMercadopagoRoute,
-  ApiPublicHooksPublishScheduledPostsRoute:
-    ApiPublicHooksPublishScheduledPostsRoute,
-  ApiPublicHooksRunAdsOptimizationRoute: ApiPublicHooksRunAdsOptimizationRoute,
-  ApiPublicHooksScaleWinnersRoute: ApiPublicHooksScaleWinnersRoute,
-  ApiPublicHooksSyncAdsInsightsRoute: ApiPublicHooksSyncAdsInsightsRoute,
   ApiPublicHooksWhatsappRoute: ApiPublicHooksWhatsappRoute,
-  ApiPublicMetaCallbackRoute: ApiPublicMetaCallbackRoute,
-  ApiPublicMetaWebhookRoute: ApiPublicMetaWebhookRoute,
   ApiPublicSalesChatRoute: ApiPublicSalesChatRoute,
   ApiPublicSalesMessagesRoute: ApiPublicSalesMessagesRoute,
 }

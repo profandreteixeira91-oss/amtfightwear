@@ -21,8 +21,6 @@ export type CommercialTaskType =
   | "envio_sem_entrega"
   | "pos_venda"
   | "chat_site"
-  | "instagram"
-  | "prospeccao"
   | "oportunidade"
   | "whatsapp_sem_resposta"
   | "whatsapp_retorno";
@@ -51,13 +49,10 @@ export type CommercialTask = {
 
 export type CommercialCenter = {
   tasks: CommercialTask[];
-  /** Prospecções a retomar além das listadas (a lista mostra as de maior pontuação). */
-  prospectsHidden: number;
   generatedAt: string;
 };
 
 const DAY = 86400000;
-const PROSPECT_LIMIT = 15;
 const first = (name: string | null | undefined) => (name ?? "").trim().split(/\s+/)[0] || "";
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const daysSince = (iso: string | null | undefined) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / DAY) : 0);
@@ -68,7 +63,7 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
   const today = todayISO();
   const tasks: CommercialTask[] = [];
 
-  const [quotesRes, ordersRes, jobsRes, chatsRes, igRes, prospectsRes, wholesaleRes, dealsRes] = await Promise.all([
+  const [quotesRes, ordersRes, jobsRes, chatsRes, dealsRes] = await Promise.all([
     db
       .from("store_quotes")
       .select("id, quote_number, status, customer_name, customer_company, customer_phone, total, valid_until, created_at, updated_at")
@@ -83,22 +78,11 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
       .select("id, customer_name, customer_phone, last_message_at, created_at")
       .eq("status", "human"),
     db
-      .from("ig_conversations")
-      .select("id, participant_name, participant_username, unread_count, last_message_at, last_message_preview, created_at")
-      .gt("unread_count", 0),
-    db
-      .from("prospect_companies")
-      .select("id, name, phone, city, state, score, last_contacted_at, updated_at, created_at")
-      .eq("pipeline_stage", "contato_iniciado")
-      .order("score", { ascending: false }),
-    // Condição de atacado vem da configuração da loja (nunca fixada aqui).
-    db.from("app_settings").select("value").eq("key", "wholesale_settings").maybeSingle(),
-    db
       .from("crm_deals")
       .select("id, title, stage, value, next_action, next_action_at, stage_changed_at, created_at, customer_id")
       .not("stage", "in", "(ganho,perdido)"),
   ]);
-  for (const r of [quotesRes, ordersRes, jobsRes, chatsRes, igRes, prospectsRes, wholesaleRes, dealsRes]) {
+  for (const r of [quotesRes, ordersRes, jobsRes, chatsRes, dealsRes]) {
     if (r.error) throw new Error(r.error.message);
   }
   const quotes = quotesRes.data ?? [];
@@ -312,23 +296,6 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
       amount: null,
     });
   }
-  for (const c of igRes.data ?? []) {
-    tasks.push({
-      id: `instagram:${c.id}`,
-      type: "instagram",
-      priority: "alta",
-      title: `${c.unread_count} mensagem(ns) no Instagram sem resposta`,
-      customer: c.participant_name || (c.participant_username ? `@${c.participant_username}` : null),
-      phone: null,
-      reference: c.last_message_preview ? `“${c.last_message_preview.slice(0, 60)}”` : null,
-      href: "/admin/instagram/inbox",
-      created_at: c.created_at,
-      due: dayISO(c.last_message_at ?? c.created_at),
-      next_action: "Responder pelo Inbox do Instagram (a janela de resposta é de 24 h).",
-      message: null,
-      amount: null,
-    });
-  }
 
   // ---------------- Oportunidades do Pipeline ----------------
   const deals = dealsRes.data ?? [];
@@ -372,31 +339,6 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
     }
   }
 
-  // ---------------- Prospecção: contatos iniciados há 3+ dias ----------------
-  const ws = (wholesaleRes.data?.value ?? {}) as { enabled?: boolean; default_discount_percent?: number; min_qty_per_subcategory?: number };
-  const wholesaleLine =
-    ws.enabled !== false && ws.default_discount_percent && ws.min_qty_per_subcategory
-      ? `temos condições especiais de atacado para academias (${ws.default_discount_percent}% a partir de ${ws.min_qty_per_subcategory} peças por modelo)`
-      : "temos condições especiais para academias";
-  const stale = (prospectsRes.data ?? []).filter((p) => daysSince(p.last_contacted_at ?? p.updated_at ?? p.created_at) >= 3);
-  for (const p of stale.slice(0, PROSPECT_LIMIT)) {
-    const last = p.last_contacted_at ?? p.updated_at ?? p.created_at;
-    tasks.push({
-      id: `prospeccao:${p.id}`,
-      type: "prospeccao",
-      priority: "baixa",
-      title: `Retomar contato com ${p.name}`,
-      customer: p.name,
-      phone: p.phone,
-      reference: [p.city, p.state].filter(Boolean).join("/") || null,
-      href: `/admin/leads/${p.id}`,
-      created_at: p.created_at,
-      due: plusDays(last, 3),
-      next_action: `Último contato há ${daysSince(last)} dia(s): retomar a conversa e oferecer o catálogo de atacado.`,
-      message: `Olá! Aqui é da AMT Fight Wear. Retomando nosso contato: ${wholesaleLine}. Posso te enviar o catálogo?`,
-      amount: null,
-    });
-  }
 
   // ---------------- WhatsApp (caixa de entrada do admin) ----------------
   // Sem a tabela (migration da caixa de entrada ainda não aplicada) esta parte só é pulada.
@@ -459,5 +401,5 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
     }
   }
 
-  return { tasks, prospectsHidden: Math.max(0, stale.length - PROSPECT_LIMIT), generatedAt: new Date().toISOString() };
+  return { tasks, generatedAt: new Date().toISOString() };
 }

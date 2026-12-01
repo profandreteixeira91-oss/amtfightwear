@@ -53,7 +53,7 @@ import {
   orderStatusLabel,
 } from "@/lib/store/order-status";
 import { formatBRDateTime } from "@/lib/dates";
-import { whatsappLink } from "@/features/prospect/utils";
+import { whatsappLink } from "@/lib/whatsapp/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   Truck,

@@ -79,7 +79,7 @@ import amtLogo from "@/assets/amt-logo.jpg";
  * Casca da Central da loja AMT Fight Wear.
  *
  * Sidebar vermelha (texto branco) com os módulos da loja; seções com várias
- * telas (Catálogo, Fiscal, Marketing, Configurações) mostram as subpáginas
+ * telas (Catálogo, Fiscal, Envios, Configurações) mostram as subpáginas
  * como abas no topo do conteúdo, em vez de alongar o menu.
  */
 export function AdminShell({
@@ -205,72 +205,6 @@ const NAV: NavGroup[] = [
     ],
   },
   {
-    label: "Marketing",
-    items: [
-      {
-        title: "Anúncios",
-        url: "/admin/anuncios",
-        icon: Megaphone,
-        tabs: [
-          { title: "Painel", url: "/admin/anuncios" },
-          { title: "Nova campanha com IA", url: "/admin/anuncios/nova" },
-          { title: "Campanhas IA", url: "/admin/anuncios/campanhas" },
-          { title: "Gerenciador Meta", url: "/admin/ads" },
-          { title: "Criativos", url: "/admin/anuncios/criativos" },
-          { title: "Copies", url: "/admin/anuncios/copies" },
-          { title: "Otimização", url: "/admin/anuncios/otimizacao" },
-          { title: "Escala", url: "/admin/anuncios/escala" },
-          { title: "Alertas", url: "/admin/anuncios/alertas" },
-          { title: "Conexão Meta", url: "/admin/anuncios/conexoes" },
-        ],
-      },
-      {
-        title: "Marketing",
-        url: "/admin/marketing/painel",
-        icon: Sparkles,
-        tabs: [
-          { title: "Painel", url: "/admin/marketing/painel" },
-          { title: "Insights IA", url: "/admin/marketing" },
-          { title: "Inteligência comercial", url: "/admin/marketing/inteligencia" },
-          { title: "KPIs", url: "/admin/marketing/kpis" },
-          { title: "Mercado", url: "/admin/marketing/mercado" },
-          { title: "Preços", url: "/admin/marketing/precos" },
-          { title: "Conteúdo IA", url: "/admin/marketing/conteudo" },
-          { title: "Catálogo", url: "/admin/marketing/catalogo" },
-        ],
-      },
-      {
-        title: "Instagram",
-        url: "/admin/instagram",
-        icon: Instagram,
-        tabs: [
-          { title: "Visão geral", url: "/admin/instagram" },
-          { title: "Inbox", url: "/admin/instagram/inbox" },
-          { title: "CRM", url: "/admin/instagram/crm" },
-          { title: "Comentários", url: "/admin/instagram/comentarios" },
-          { title: "Automações", url: "/admin/instagram/automacoes" },
-          { title: "Conta", url: "/admin/instagram/conta" },
-          { title: "Webhook e logs", url: "/admin/instagram/admin" },
-        ],
-      },
-      {
-        title: "Prospecção",
-        url: "/admin/leads",
-        icon: Target,
-        tabs: [
-          { title: "Leads", url: "/admin/leads" },
-          { title: "Funil", url: "/admin/leads/pipeline" },
-          { title: "Central de prospecção", url: "/admin/prospect" },
-          { title: "Radar", url: "/admin/leads/busca" },
-          { title: "Qualificados", url: "/admin/leads/qualificados" },
-          { title: "Segmentos e Macro DM", url: "/admin/leads/macro" },
-          { title: "Logs", url: "/admin/leads/logs" },
-          { title: "Configurações", url: "/admin/leads/configuracoes" },
-        ],
-      },
-    ],
-  },
-  {
     label: "Sistema",
     items: [
       {
@@ -280,7 +214,6 @@ const NAV: NavGroup[] = [
         tabs: [
           { title: "Ajustes", url: "/admin/configuracoes" },
           { title: "Equipe", url: "/admin/usuarios" },
-          { title: "Conexões e APIs", url: "/admin/conexoes" },
           { title: "Notificações", url: "/admin/notificacoes" },
           { title: "Logs e segurança", url: "/admin/logs" },
           { title: "Meu perfil", url: "/admin/perfil" },

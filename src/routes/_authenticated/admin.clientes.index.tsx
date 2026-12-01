@@ -24,7 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { whatsappLink } from "@/features/prospect/utils";
+import { whatsappLink } from "@/lib/whatsapp/link";
 import { formatBRL } from "@/lib/store/cart-store";
 import { formatBR } from "@/lib/dates";
 import { ADMIN_REFRESH } from "@/lib/admin-refresh";
