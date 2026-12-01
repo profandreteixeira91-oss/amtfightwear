@@ -3,7 +3,6 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
-  useRouter,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -14,6 +13,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ScreenRouteError } from "@/components/common/route-error";
 
 function NotFoundComponent() {
   return (
@@ -34,47 +34,6 @@ function NotFoundComponent() {
           >
             Ir para o Dashboard
           </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
-  console.error(error);
-  const router = useRouter();
-  useEffect(() => {
-    console.error("[root error boundary]", error);
-  }, [error]);
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <div className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-destructive">
-          Ops — algo saiu do trilho
-        </div>
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Não conseguimos carregar esta tela
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Tente novamente. Se o problema persistir, volte ao dashboard.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Tentar novamente
-          </button>
-          <a
-            href="/admin"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Voltar ao dashboard
-          </a>
         </div>
       </div>
     </div>
@@ -127,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
+  errorComponent: ScreenRouteError,
 });
 
 // Captura o prompt de instalação do PWA cedo, antes da hidratação.
