@@ -48,6 +48,7 @@ import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminCrmRouteImport } from './routes/_authenticated/admin.crm'
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin.dashboard'
 import { Route as AuthenticatedAdminEnvioRouteImport } from './routes/_authenticated/admin.envio'
+import { Route as AuthenticatedAdminEnviosRouteImport } from './routes/_authenticated/admin.envios'
 import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authenticated/admin.instagram'
 import { Route as AuthenticatedAdminLogsRouteImport } from './routes/_authenticated/admin.logs'
 import { Route as AuthenticatedAdminLojaRouteImport } from './routes/_authenticated/admin.loja'
@@ -400,6 +401,12 @@ const AuthenticatedAdminEnvioRoute = AuthenticatedAdminEnvioRouteImport.update({
   path: '/envio',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminEnviosRoute =
+  AuthenticatedAdminEnviosRouteImport.update({
+    id: '/envios',
+    path: '/envios',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminInstagramRoute =
   AuthenticatedAdminInstagramRouteImport.update({
     id: '/instagram',
@@ -1306,6 +1313,7 @@ export interface FileRoutesByFullPath {
   '/admin/crm': typeof AuthenticatedAdminCrmRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/admin/envio': typeof AuthenticatedAdminEnvioRoute
+  '/admin/envios': typeof AuthenticatedAdminEnviosRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRouteWithChildren
   '/admin/logs': typeof AuthenticatedAdminLogsRoute
   '/admin/loja': typeof AuthenticatedAdminLojaRoute
@@ -1490,6 +1498,7 @@ export interface FileRoutesByTo {
   '/admin/crm': typeof AuthenticatedAdminCrmRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/admin/envio': typeof AuthenticatedAdminEnvioRoute
+  '/admin/envios': typeof AuthenticatedAdminEnviosRoute
   '/admin/logs': typeof AuthenticatedAdminLogsRoute
   '/admin/loja': typeof AuthenticatedAdminLojaRoute
   '/admin/notificacoes': typeof AuthenticatedAdminNotificacoesRoute
@@ -1680,6 +1689,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/crm': typeof AuthenticatedAdminCrmRoute
   '/_authenticated/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/_authenticated/admin/envio': typeof AuthenticatedAdminEnvioRoute
+  '/_authenticated/admin/envios': typeof AuthenticatedAdminEnviosRoute
   '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRouteWithChildren
   '/_authenticated/admin/logs': typeof AuthenticatedAdminLogsRoute
   '/_authenticated/admin/loja': typeof AuthenticatedAdminLojaRoute
@@ -1872,6 +1882,7 @@ export interface FileRouteTypes {
     | '/admin/crm'
     | '/admin/dashboard'
     | '/admin/envio'
+    | '/admin/envios'
     | '/admin/instagram'
     | '/admin/logs'
     | '/admin/loja'
@@ -2056,6 +2067,7 @@ export interface FileRouteTypes {
     | '/admin/crm'
     | '/admin/dashboard'
     | '/admin/envio'
+    | '/admin/envios'
     | '/admin/logs'
     | '/admin/loja'
     | '/admin/notificacoes'
@@ -2245,6 +2257,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/crm'
     | '/_authenticated/admin/dashboard'
     | '/_authenticated/admin/envio'
+    | '/_authenticated/admin/envios'
     | '/_authenticated/admin/instagram'
     | '/_authenticated/admin/logs'
     | '/_authenticated/admin/loja'
@@ -2718,6 +2731,13 @@ declare module '@tanstack/react-router' {
       path: '/envio'
       fullPath: '/admin/envio'
       preLoaderRoute: typeof AuthenticatedAdminEnvioRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/envios': {
+      id: '/_authenticated/admin/envios'
+      path: '/envios'
+      fullPath: '/admin/envios'
+      preLoaderRoute: typeof AuthenticatedAdminEnviosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/instagram': {
@@ -3939,6 +3959,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminCrmRoute: typeof AuthenticatedAdminCrmRoute
   AuthenticatedAdminDashboardRoute: typeof AuthenticatedAdminDashboardRoute
   AuthenticatedAdminEnvioRoute: typeof AuthenticatedAdminEnvioRoute
+  AuthenticatedAdminEnviosRoute: typeof AuthenticatedAdminEnviosRoute
   AuthenticatedAdminInstagramRoute: typeof AuthenticatedAdminInstagramRouteWithChildren
   AuthenticatedAdminLogsRoute: typeof AuthenticatedAdminLogsRoute
   AuthenticatedAdminLojaRoute: typeof AuthenticatedAdminLojaRoute
@@ -3985,6 +4006,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminCrmRoute: AuthenticatedAdminCrmRoute,
   AuthenticatedAdminDashboardRoute: AuthenticatedAdminDashboardRoute,
   AuthenticatedAdminEnvioRoute: AuthenticatedAdminEnvioRoute,
+  AuthenticatedAdminEnviosRoute: AuthenticatedAdminEnviosRoute,
   AuthenticatedAdminInstagramRoute:
     AuthenticatedAdminInstagramRouteWithChildren,
   AuthenticatedAdminLogsRoute: AuthenticatedAdminLogsRoute,

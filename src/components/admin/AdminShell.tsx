@@ -165,7 +165,15 @@ const NAV: NavGroup[] = [
       { title: "Atendimento", url: "/admin/atendimento", icon: MessageCircle, shortcut: "F5" },
       { title: "Clientes", url: "/admin/clientes", icon: UserSquare2 },
       { title: "Atacado", url: "/admin/atacado", icon: Boxes },
-      { title: "Envios", url: "/admin/envio", icon: Truck },
+      {
+        title: "Envios",
+        url: "/admin/envios",
+        icon: Truck,
+        tabs: [
+          { title: "Fila de envio", url: "/admin/envios" },
+          { title: "Configuração", url: "/admin/envio" },
+        ],
+      },
     ],
   },
   {

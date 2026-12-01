@@ -479,7 +479,7 @@ function AdminHome() {
               { title: "Novo produto", href: "/admin/produtos", icon: Package },
               { title: "Fila de produção", href: "/admin/producao", icon: Factory },
               { title: "Faturamento (NF-e)", href: "/admin/fiscal/pedidos", icon: CreditCard },
-              { title: "Envios", href: "/admin/envio", icon: Truck },
+              { title: "Envios", href: "/admin/envios", icon: Truck },
             ].map((s) => (
               <Link
                 key={s.title}

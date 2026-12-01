@@ -509,3 +509,64 @@ export const adminMelhorEnvioRemoveFromCart = createServerFn({ method: "POST" })
     await removeShippingFromCart(order);
     return { ok: true };
   });
+
+
+/**
+ * Fila de envios (/admin/envios): pedidos pagos e o que falta para cada um chegar ao cliente. Para os que estão
+ * no carrinho, traz o valor da etiqueta no Melhor Envio; item que expirou lá sem pagamento volta para "Contratar".
+ */
+export const adminShippingQueue = createServerFn({ method: "GET" })
+  .middleware([requireStoreOwner])
+  .handler(async () => {
+    const { shippingDb, loadShippingSettings, findShipment, forgetMissingCart, quoteIdOfOrder } = await import("./shipping-admin.server");
+    const { shippingStage } = await import("./shipping-flow");
+    const { normalizeRecipient } = await import("./shipping-preflight");
+    const db = await shippingDb();
+    const [{ data, error }, settings] = await Promise.all([
+      db.from("store_orders").select("*").is("archived_at", null).in("status", ["paid", "preparing", "processing", "shipped"]).order("created_at", { ascending: true }).limit(300),
+      loadShippingSettings(),
+    ]);
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []).map((order) => ({ order, stage: shippingStage(order) })).filter((r) => r.stage !== null);
+    // Valor de cada etiqueta no carrinho (uma consulta por envio, em paralelo).
+    const prices = new Map<string, { price: number | null; error?: string }>();
+    await Promise.all(
+      rows.filter((r) => r.stage === "cart").slice(0, 30).map(async ({ order }) => {
+        try {
+          const current = await findShipment(order, order.melhor_envio_env || settings.env);
+          if (!current && (await forgetMissingCart(order))) {
+            Object.assign(order, { melhor_envio_cart_id: null, melhor_envio_order_id: null, melhor_envio_status: null, melhor_envio_label_url: null });
+            return;
+          }
+          prices.set(order.id, { price: current?.price ?? null });
+        } catch (e) {
+          prices.set(order.id, { price: null, error: e instanceof Error ? e.message : "Não foi possível consultar." });
+        }
+      }),
+    );
+    return rows.map(({ order }) => {
+      const recipient = normalizeRecipient(order);
+      const meta = z.object({ quote_number: z.string().nullish() }).passthrough().safeParse(order.metadata);
+      return {
+        id: order.id,
+        order_number: order.order_number,
+        customer_name: order.customer_name,
+        city: [recipient.city, recipient.state_abbr].filter(Boolean).join("/"),
+        status: order.status,
+        stage: shippingStage(order)!,
+        created_at: order.created_at,
+        origin: quoteIdOfOrder(order) ? ("quote" as const) : ("store" as const),
+        quote_number: meta.success ? (meta.data.quote_number ?? null) : null,
+        service_name: order.melhor_envio_service_name || order.shipping_method || null,
+        charged_shipping: Number(order.shipping_cost ?? 0),
+        me_status: order.melhor_envio_status,
+        label_price: prices.get(order.id)?.price ?? null,
+        label_error: prices.get(order.id)?.error ?? null,
+        label_url: order.melhor_envio_label_url,
+        tracking: order.shipping_tracking,
+        has_me_shipment: Boolean(order.melhor_envio_cart_id || order.melhor_envio_order_id),
+      };
+    }).filter((r) => r.stage !== null);
+  });
+
+export type ShippingQueueRow = Awaited<ReturnType<typeof adminShippingQueue>>[number];

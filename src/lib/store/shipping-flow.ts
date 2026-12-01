@@ -38,3 +38,37 @@ export const SHIPPING_STATUS_LABEL: Record<string, string> = {
 
 export const shippingStatusLabel = (status: string | null | undefined) =>
   status ? (SHIPPING_STATUS_LABEL[status] ?? status) : "Não contratado";
+
+
+/** Etapas da fila de envios (/admin/envios), na ordem em que o pedido passa por elas. */
+export const SHIPPING_STAGES = ["contract", "cart", "print", "post", "transit"] as const;
+export type ShippingStage = (typeof SHIPPING_STAGES)[number];
+
+export const SHIPPING_STAGE_LABEL: Record<ShippingStage, string> = {
+  contract: "Contratar frete",
+  cart: "No carrinho",
+  print: "Imprimir etiqueta",
+  post: "Aguardando postagem",
+  transit: "Em trânsito",
+};
+
+const OPEN_ORDER_STATUSES = ["paid", "preparing", "processing"];
+
+/** Em que etapa do envio o pedido está (null: fora da fila, como entregue, cancelado ou ainda sem pagamento). */
+export function shippingStage(order: {
+  status: string | null;
+  melhor_envio_status: string | null;
+  melhor_envio_cart_id: string | null;
+  melhor_envio_order_id: string | null;
+  melhor_envio_label_url: string | null;
+  shipping_tracking: string | null;
+}): ShippingStage | null {
+  const me = order.melhor_envio_status || "";
+  if (me === "delivered" || order.status === "delivered") return null;
+  if (me === "posted" || order.status === "shipped") return "transit";
+  if (isShippingPaid(me)) return order.melhor_envio_label_url ? "post" : "print";
+  if (!OPEN_ORDER_STATUSES.includes(order.status || "")) return null;
+  if (order.melhor_envio_cart_id) return "cart";
+  if (order.melhor_envio_order_id || order.shipping_tracking?.trim()) return null;
+  return "contract";
+}

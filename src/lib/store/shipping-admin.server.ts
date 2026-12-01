@@ -70,6 +70,13 @@ export async function saveShippingOrder(id: string, patch: Database["public"]["T
 }
 
 /** Orçamento de origem do pedido (pedidos gerados de orçamento aprovado/pago). */
+export async function saveShippingOrders(ids: string[], patch: Database["public"]["Tables"]["store_orders"]["Update"]): Promise<void> {
+  if (!ids.length) return;
+  const db = await shippingDb();
+  const { error } = await db.from("store_orders").update(patch).in("id", ids);
+  if (error) throw new Error(error.message);
+}
+
 export function quoteIdOfOrder(order: Pick<ShippingOrder, "metadata">): string | null {
   const meta = z.object({ quote_id: z.string().uuid() }).safeParse(order.metadata);
   return meta.success ? meta.data.quote_id : null;
@@ -268,12 +275,14 @@ export async function printShipping(orders: ShippingOrder[]): Promise<string> {
   if (pending.length) await meRequest("/me/shipment/generate", env, { orders: pending });
   // Generation is asynchronous; persist each real status and allow safe retry, never fake success.
   const current = await Promise.all(orders.map((o) => shipmentStatus(o, env)));
-  for (const [index, order] of orders.entries()) {
-    await saveShippingOrder(order.id, { melhor_envio_status: current[index]?.status, melhor_envio_synced_at: new Date().toISOString() });
-  }
+  // Uma gravação por status (e não por pedido): a impressão em massa cabe no limite de chamadas do servidor.
+  const syncedAt = new Date().toISOString();
+  const byStatus = new Map<string, string[]>();
+  orders.forEach((order, index) => byStatus.set(current[index].status, [...(byStatus.get(current[index].status) ?? []), order.id]));
+  for (const [status, ids] of byStatus) await saveShippingOrders(ids, { melhor_envio_status: status, melhor_envio_synced_at: syncedAt });
   if (current.some((s) => s.status === "paid")) throw new Error("As etiquetas estão sendo preparadas. Aguarde alguns segundos e clique em imprimir novamente.");
   const url = labelUrl(await meRequest("/me/shipment/print", env, { mode: "public", orders: current.map((s) => s.id) }));
-  for (const order of orders) await saveShippingOrder(order.id, { melhor_envio_label_url: url });
+  await saveShippingOrders(orders.map((o) => o.id), { melhor_envio_label_url: url });
   return url;
 }
 
