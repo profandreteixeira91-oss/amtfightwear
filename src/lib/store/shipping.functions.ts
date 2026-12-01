@@ -422,7 +422,18 @@ export const adminMelhorEnvioSaveRecipient = createServerFn({ method: "POST" })
     if (order.melhor_envio_cart_id || order.melhor_envio_order_id || order.melhor_envio_operation_id) throw new Error("Não é possível alterar o destinatário após iniciar a contratação.");
     const { recipient: r } = data;
     const previous = z.record(z.string(), z.unknown()).safeParse(order.shipping_address);
-    await saveShippingOrder(order.id, { customer_name: r.name, customer_email: r.email, customer_phone: r.phone.replace(/\D/g, ""), customer_document: r.document.replace(/\D/g, ""), shipping_address: { ...(previous.success ? previous.data : {}), street: r.address, number: r.number, complement: r.complement, neighborhood: r.district, city: r.city, zip: r.postal_code.replace(/\D/g, ""), state: r.state_abbr } });
+    const address = { ...(previous.success ? previous.data : {}), street: r.address, number: r.number, complement: r.complement, neighborhood: r.district, city: r.city, zip: r.postal_code.replace(/\D/g, ""), state: r.state_abbr };
+    const contact = { customer_email: r.email, customer_phone: r.phone.replace(/\D/g, ""), customer_document: r.document.replace(/\D/g, "") };
+    await saveShippingOrder(order.id, { customer_name: r.name, ...contact, shipping_address: address });
+    // Pedido de orçamento: o orçamento é a fonte (NF-e e sincronização do pedido). Grava lá também, senão a
+    // próxima mudança de status do orçamento desfaz a correção.
+    const { quoteIdOfOrder, shippingDb } = await import("./shipping-admin.server");
+    const quoteId = quoteIdOfOrder(order);
+    if (quoteId) {
+      const db = await shippingDb();
+      const { error } = await db.from("store_quotes").update({ ...contact, customer_address: address }).eq("id", quoteId);
+      if (error) throw new Error("Destinatário salvo no pedido, mas não no orçamento de origem. Tente salvar de novo.");
+    }
     return { ok: true };
   });
 
@@ -439,5 +450,52 @@ export const adminMelhorEnvioSaveVolumes = createServerFn({ method: "POST" })
     const [order] = await loadShippingOrders([data.order_id]);
     if (!order) throw new Error("Pedido não encontrado.");
     await saveShippingVolumes(order, data.volumes);
+    return { ok: true };
+  });
+
+/**
+ * Situação do envio de um pedido, igual para a lista de pedidos e o detalhe: frete escolhido (loja) ou cobrado
+ * (orçamento), etapa no Melhor Envio, etiqueta, rastreio e NF-e que acompanha o envio.
+ */
+export const adminOrderShippingState = createServerFn({ method: "POST" })
+  .middleware([requireStoreOwner])
+  .validator((i: z.infer<typeof OrderIdInput>) => OrderIdInput.parse(i))
+  .handler(async ({ data }) => {
+    const { loadShippingOrders, authorizedNfe, quoteIdOfOrder } = await import("./shipping-admin.server");
+    const [order] = await loadShippingOrders([data.order_id]);
+    if (!order) throw new Error("Pedido não encontrado.");
+    const meta = z.object({ quote_number: z.string().nullish() }).passthrough().safeParse(order.metadata);
+    const quoteId = quoteIdOfOrder(order);
+    return {
+      id: order.id,
+      order_number: order.order_number,
+      status: order.status,
+      origin: quoteId ? ("quote" as const) : ("store" as const),
+      quote_number: meta.success ? (meta.data.quote_number ?? null) : null,
+      /** Serviço que o cliente escolheu no checkout da loja (orçamentos não têm). */
+      chosen: order.melhor_envio_service_id
+        ? { id: order.melhor_envio_service_id, name: order.shipping_method || order.melhor_envio_service_name || `Serviço #${order.melhor_envio_service_id}` }
+        : null,
+      charged_shipping: Number(order.shipping_cost ?? 0),
+      service_name: order.melhor_envio_service_name,
+      me_status: order.melhor_envio_status,
+      cart_id: order.melhor_envio_cart_id,
+      shipment_id: order.melhor_envio_order_id,
+      label_url: order.melhor_envio_label_url,
+      synced_at: order.melhor_envio_synced_at,
+      tracking: order.shipping_tracking,
+      nfe: await authorizedNfe(order).catch(() => null),
+    };
+  });
+
+/** Tira o envio do carrinho do Melhor Envio (antes de pagar), para escolher outro frete. */
+export const adminMelhorEnvioRemoveFromCart = createServerFn({ method: "POST" })
+  .middleware([requireStoreOwner])
+  .validator((i: z.infer<typeof OrderIdInput>) => OrderIdInput.parse(i))
+  .handler(async ({ data }) => {
+    const { loadShippingOrders, removeShippingFromCart } = await import("./shipping-admin.server");
+    const [order] = await loadShippingOrders([data.order_id]);
+    if (!order) throw new Error("Pedido não encontrado.");
+    await removeShippingFromCart(order);
     return { ok: true };
   });

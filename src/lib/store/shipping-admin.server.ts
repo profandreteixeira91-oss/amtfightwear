@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { buildShippingSender, SenderAddressesSchema, shippingDocument } from "./shipping-sender";
 import { assertCheckoutPaid, isShippingPaid, labelUrl } from "./shipping-flow";
@@ -9,12 +10,12 @@ const ShipmentSchema = z.object({ id: z.string(), status: z.string(), price: z.c
 
 class RejectedShippingRequest extends Error {}
 
-export async function meRequest(path: string, env: string, body?: unknown): Promise<unknown> {
+export async function meRequest(path: string, env: string, body?: unknown, method?: "DELETE"): Promise<unknown> {
   const token = process.env.MELHOR_ENVIO_TOKEN;
   if (!token) throw new Error("A conexão do Melhor Envio não está configurada.");
   const base = env === "sandbox" ? "https://sandbox.melhorenvio.com.br/api/v2" : "https://www.melhorenvio.com.br/api/v2";
   const response = await fetch(`${base}${path}`, {
-    method: body === undefined ? "GET" : "POST", signal: AbortSignal.timeout(25_000),
+    method: method ?? (body === undefined ? "GET" : "POST"), signal: AbortSignal.timeout(25_000),
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json", "User-Agent": process.env.MELHOR_ENVIO_USER_AGENT || "AMT Fight Wear (contato@amtfightwear.com.br)" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -55,6 +56,31 @@ export async function saveShippingOrder(id: string, patch: Database["public"]["T
   const db = await shippingDb();
   const { error } = await db.from("store_orders").update(patch).eq("id", id);
   if (error) throw new Error("Não foi possível salvar o envio. Atualize o rastreio antes de tentar novamente.");
+}
+
+/** Orçamento de origem do pedido (pedidos gerados de orçamento aprovado/pago). */
+export function quoteIdOfOrder(order: Pick<ShippingOrder, "metadata">): string | null {
+  const meta = z.object({ quote_id: z.string().uuid() }).safeParse(order.metadata);
+  return meta.success ? meta.data.quote_id : null;
+}
+
+/**
+ * NF-e autorizada em produção do pedido (ou do orçamento que o gerou). Com ela o envio vai como venda com nota
+ * (chave da NF-e no Melhor Envio); sem ela, com declaração de conteúdo.
+ */
+export async function authorizedNfe(order: Pick<ShippingOrder, "id" | "metadata">): Promise<{ number: number; access_key: string } | null> {
+  // provider/environment ainda não estão no types.ts gerado (mesmo caso do módulo fiscal): consulta sem tipos.
+  const db = (await shippingDb()) as unknown as SupabaseClient;
+  const quoteId = quoteIdOfOrder(order);
+  const { data, error } = await db.from("fiscal_invoices")
+    .select("invoice_number, access_key")
+    .eq("provider", "sefaz").eq("environment", "producao").eq("status", "authorized")
+    .or(quoteId ? `order_id.eq.${order.id},quote_id.eq.${quoteId}` : `order_id.eq.${order.id}`)
+    .order("created_at", { ascending: false }).limit(1);
+  if (error) throw new Error("Não foi possível conferir a NF-e do pedido.");
+  const row = data?.[0];
+  const key = String(row?.access_key ?? "").replace(/\D/g, "");
+  return row && key.length === 44 ? { number: Number(row.invoice_number), access_key: key } : null;
 }
 
 export async function claimShipping(order: ShippingOrder): Promise<string> {
@@ -115,6 +141,7 @@ export async function addShippingToCart(order: ShippingOrder, service: { service
   }));
   const preparation = await servicePreparation(service.service_id, from, settings.env);
   const insurance = Number(items.reduce((s, i) => s + Number(i.unit_price) * i.quantity, 0).toFixed(2));
+  const nfe = await authorizedNfe(order);
   const issues = packageIssues(preparation.service, volumes, insurance);
   if (issues.length) throw new Error(issues.join(" "));
   assertAgency(preparation.required, service.agency_id, preparation.agencies);
@@ -130,7 +157,7 @@ export async function addShippingToCart(order: ShippingOrder, service: { service
   response = z.object({ id: z.string(), protocol: z.string().nullish() }).parse(await meRequest("/me/cart", settings.env, {
     service: service.service_id, ...(service.agency_id ? { agency: service.agency_id } : {}), from, to,
     products: items.map((i) => ({ name: i.product_name.slice(0, 60), quantity: i.quantity, unitary_value: Number(i.unit_price) })), volumes,
-    options: { insurance_value: insurance, ...(service.agency_id ? { agency_id: service.agency_id } : {}), receipt: false, own_hand: false, reverse: false, non_commercial: true, platform: "AMT Fight Wear", tags: [{ tag: order.order_number, url: null }] },
+    options: { insurance_value: insurance, ...(service.agency_id ? { agency_id: service.agency_id } : {}), receipt: false, own_hand: false, reverse: false, ...(nfe ? { non_commercial: false, invoice: { key: nfe.access_key } } : { non_commercial: true }), platform: "AMT Fight Wear", tags: [{ tag: order.order_number, url: null }] },
   }));
   } catch (error) {
     if (error instanceof RejectedShippingRequest) await releaseShipping(order.id, claim);
@@ -139,6 +166,27 @@ export async function addShippingToCart(order: ShippingOrder, service: { service
   await saveShippingOrder(order.id, { melhor_envio_cart_id: response.id, melhor_envio_protocol: response.protocol || null, melhor_envio_service_id: service.service_id, melhor_envio_service_name: service.service_name || null, melhor_envio_status: "in_cart", melhor_envio_env: settings.env });
   await releaseShipping(order.id, claim);
   return { cart_id: response.id, protocol: response.protocol || null };
+}
+
+/**
+ * Tira o envio do carrinho do Melhor Envio enquanto ainda não foi pago, para trocar de transportadora, corrigir
+ * o destinatário ou a embalagem. Depois de pago, o cancelamento é com o Melhor Envio (estorno na carteira).
+ */
+export async function removeShippingFromCart(order: ShippingOrder): Promise<void> {
+  if (!order.melhor_envio_cart_id) return;
+  const settings = await loadShippingSettings();
+  const env = order.melhor_envio_env || settings.env;
+  const current = await shipmentStatus(order, env);
+  if (current.status !== "pending") throw new Error(`Este envio já está ${current.status} no Melhor Envio e não pode sair do carrinho. Atualize o rastreio.`);
+  const claim = await claimShipping(order);
+  try {
+    await meRequest(`/me/cart/${encodeURIComponent(order.melhor_envio_cart_id)}`, env, undefined, "DELETE");
+  } catch (error) {
+    if (error instanceof RejectedShippingRequest) await releaseShipping(order.id, claim);
+    throw error;
+  }
+  await saveShippingOrder(order.id, { melhor_envio_cart_id: null, melhor_envio_order_id: null, melhor_envio_protocol: null, melhor_envio_status: null, melhor_envio_env: null, melhor_envio_label_url: null, melhor_envio_synced_at: new Date().toISOString() });
+  await releaseShipping(order.id, claim);
 }
 
 export async function checkoutShipping(order: ShippingOrder): Promise<void> {
@@ -236,5 +284,6 @@ export async function prepareShipping(order: ShippingOrder, serviceId: number) {
     } catch { /* Already listed by recipientIssues. */ }
     issues.push(...packageIssues(preparation.service, volumes, items.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0)));
   } catch (error) { issues.push(error instanceof Error ? error.message : "Não foi possível validar o remetente e a transportadora."); }
-  return { recipient, volumes, issues, agency_required: preparation?.required ?? false, agencies: preparation?.agencies ?? [] };
+  const nfe = await authorizedNfe(order).catch(() => null);
+  return { recipient, volumes, issues, agency_required: preparation?.required ?? false, agencies: preparation?.agencies ?? [], nfe };
 }

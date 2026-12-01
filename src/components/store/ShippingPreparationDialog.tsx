@@ -53,6 +53,7 @@ function PreparationForm({ orderId, selection, onClose, onChange }: { orderId: s
   const data = query.data;
   return <div className="space-y-4">
     {data.issues.length > 0 ? <div role="alert" className="space-y-2 text-sm text-destructive"><ul className="list-inside list-disc">{data.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul><Button variant="link" asChild><Link to="/admin/envio">Configurar remetente</Link></Button></div> : <p className="text-sm text-muted-foreground">Dados do envio conferidos.</p>}
+    <p className="text-sm text-muted-foreground">{data.nfe ? `Vai com a NF-e nº ${data.nfe.number} (chave da nota no Melhor Envio).` : "Sem NF-e autorizada: vai com declaração de conteúdo."}</p>
     <div className="grid gap-3 sm:grid-cols-2">
       {fields.map(({ key, label }) => <div key={key}><Label htmlFor={`recipient-${orderId}-${key}`}>{label}</Label><Input id={`recipient-${orderId}-${key}`} disabled={busy} value={recipient[key]} onChange={(event) => setDraft({ ...recipient, [key]: key === "state_abbr" ? event.target.value.toUpperCase() : event.target.value })} /></div>)}
     </div>
@@ -74,8 +75,8 @@ function PreparationForm({ orderId, selection, onClose, onChange }: { orderId: s
       <Button variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button>
       <Button disabled={busy || query.isFetching || draft !== null || volumesDraft !== null || quoteInvalid || data.issues.length > 0 || (data.agency_required && !agency)} onClick={() => run(async () => {
         await add({ data: { order_id: orderId, service_id: selection.id, service_name: selection.name, ...(agency ? { agency_id: Number(agency) } : {}) } });
-        toast.success("Envio adicionado. O pagamento ainda não foi efetuado."); onChange(); onClose();
-      })}><Truck className="mr-2 h-4 w-4" />{busy ? "Processando…" : "Adicionar envio ao carrinho"}</Button>
+        toast.success("Envio no carrinho do Melhor Envio. Agora compre a etiqueta (passo 2)."); onChange(); onClose();
+      })}><Truck className="mr-2 h-4 w-4" />{busy ? "Processando…" : "Colocar no carrinho do Melhor Envio"}</Button>
     </div>
   </div>;
 }

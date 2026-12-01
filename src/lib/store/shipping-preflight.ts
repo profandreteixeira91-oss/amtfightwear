@@ -67,7 +67,7 @@ export function packageIssues(service: unknown, volumes: ShipmentVolume[], insur
   const restrictions = parsed.data.restrictions;
   const range = restrictions?.insurance_value;
   const maximum = range?.max_dec ?? range?.max;
-  if ((range?.min != null && insurance < range.min) || (maximum != null && insurance > maximum)) issues.push("Valor declarado fora do limite para envio sem nota fiscal. Selecione outro serviço.");
+  if ((range?.min != null && insurance < range.min) || (maximum != null && insurance > maximum)) issues.push("Valor declarado fora do limite desta transportadora. Selecione outro serviço.");
   const box = restrictions?.formats?.box;
   if (box) for (const [index, volume] of volumes.entries()) {
     for (const key of ["width", "height", "length", "weight"] as const) {

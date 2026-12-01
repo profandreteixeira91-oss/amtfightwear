@@ -8,20 +8,11 @@ import {
   adminDeleteStoreOrder,
 } from "@/lib/store/store.functions";
 
-import {
-  adminMelhorEnvioBalance,
-  adminMelhorEnvioQuoteOrder,
-  adminMelhorEnvioCheckout,
-  adminMelhorEnvioGenerate,
-  adminMelhorEnvioSyncTracking,
-} from "@/lib/store/shipping.functions";
+import { adminMelhorEnvioBalance } from "@/lib/store/shipping.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import {
-  ShippingPreparationDialog,
-  type ShippingSelection,
-} from "@/components/store/ShippingPreparationDialog";
-import { PAID_SHIPPING_STATUSES } from "@/lib/store/shipping-flow";
+import { OrderShippingPanel } from "@/components/store/OrderShippingPanel";
+import { shippingStatusLabel } from "@/lib/store/shipping-flow";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useConfirm } from "@/components/common/ConfirmDialog";
@@ -837,15 +828,7 @@ function AdminOrdersPage() {
 function ShippingCell({ order, onChange }: { order: Order; onChange: () => void }) {
   const [open, setOpen] = useState(false);
   const status = order.melhor_envio_status;
-  const label = status
-    ? ({
-        in_cart: "No carrinho",
-        paid: "Pago",
-        generated: "Etiqueta pronta",
-        posted: "Postado",
-        delivered: "Entregue",
-      }[status] ?? status)
-    : "—";
+  const label = status ? shippingStatusLabel(status) : order.melhor_envio_cart_id ? "No carrinho" : "—";
 
   return (
     <div className="flex items-center gap-2">
@@ -862,209 +845,17 @@ function ShippingCell({ order, onChange }: { order: Order; onChange: () => void 
             Gerenciar
           </Button>
         </DialogTrigger>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Envio — {order.order_number}</DialogTitle>
             <DialogDescription>
-              Melhor Envio: cotar, comprar, emitir etiqueta e rastrear.
+              Escolher o frete, comprar a etiqueta, imprimir e rastrear pelo Melhor Envio.
             </DialogDescription>
           </DialogHeader>
-          <ShippingPanel order={order} onChange={onChange} />
+          <OrderShippingPanel orderId={order.id} onChange={onChange} />
         </DialogContent>
       </Dialog>
     </div>
   );
 }
 
-function ShippingPanel({ order, onChange }: { order: Order; onChange: () => void }) {
-  const quote = useServerFn(adminMelhorEnvioQuoteOrder);
-  const [selection, setSelection] = useState<ShippingSelection | null>(null);
-  const checkout = useServerFn(adminMelhorEnvioCheckout);
-  const generate = useServerFn(adminMelhorEnvioGenerate);
-  const sync = useServerFn(adminMelhorEnvioSyncTracking);
-
-  const [busy, setBusy] = useState<string | null>(null);
-  const [options, setOptions] = useState<
-    Array<{
-      id: number;
-      name: string;
-      company: string;
-      price: number;
-      delivery_time: number | null;
-      error: string | null;
-    }>
-  >([]);
-
-  const run = async (key: string, fn: () => Promise<void>) => {
-    try {
-      setBusy(key);
-      await fn();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro");
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const doQuote = () =>
-    run("quote", async () => {
-      const opts = await quote({ data: { order_id: order.id } });
-      setOptions(opts);
-    });
-
-  const doAdd = (o: (typeof options)[number]) =>
-    setSelection({ id: o.id, name: `${o.company} ${o.name}` });
-
-  const doCheckout = () =>
-    run("checkout", async () => {
-      await checkout({ data: { order_ids: [order.id] } });
-      toast.success("Compra realizada (saldo debitado)");
-      onChange();
-    });
-
-  const doGenerate = () =>
-    run("gen", async () => {
-      await generate({ data: { order_ids: [order.id] } });
-      toast.success("Etiqueta pronta. Use Abrir PDF para imprimir.");
-      onChange();
-    });
-
-  const doSync = () =>
-    run("sync", async () => {
-      const r = await sync({ data: { order_ids: [order.id] } });
-      toast.success(`Rastreio atualizado (${r.updated})`);
-      onChange();
-    });
-
-  return (
-    <div className="space-y-4 text-sm">
-      <div className="grid gap-2 sm:grid-cols-2 rounded-md border bg-muted/40 p-3">
-        <InfoRow label="Serviço" value={order.melhor_envio_service_name ?? "—"} />
-        <InfoRow label="Status ME" value={order.melhor_envio_status ?? "—"} />
-        <InfoRow label="ID carrinho" value={order.melhor_envio_cart_id ?? "—"} mono />
-        <InfoRow label="Código de rastreio" value={order.shipping_tracking ?? "—"} mono />
-      </div>
-
-      <ShippingPreparationDialog
-        orderId={order.id}
-        selection={selection}
-        onClose={() => setSelection(null)}
-        onChange={onChange}
-      />
-      {!order.melhor_envio_cart_id && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="font-semibold">1. Cotar frete</div>
-            <Button size="sm" variant="outline" onClick={doQuote} disabled={busy !== null}>
-              <RefreshCw className="mr-1 h-3 w-3" />{" "}
-              {busy === "quote" ? "Cotando..." : "Cotar agora"}
-            </Button>
-          </div>
-          {options.length > 0 && (
-            <div className="rounded-md border divide-y">
-              {options.map((o) => (
-                <div key={o.id} className="flex items-center justify-between gap-3 p-2">
-                  <div className="min-w-0">
-                    <div className="font-medium">
-                      {o.company} · {o.name}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {o.error
-                        ? o.error
-                        : `${o.delivery_time ?? "?"} dias úteis · ${formatBRL(o.price)}`}
-                    </div>
-                  </div>
-                  <Button size="sm" onClick={() => doAdd(o)} disabled={!!o.error || busy !== null}>
-                    {busy === `add-${o.id}` ? "..." : "Escolher"}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {order.melhor_envio_cart_id &&
-        !PAID_SHIPPING_STATUSES.includes(order.melhor_envio_status ?? "") && (
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div>
-              <div className="font-semibold">2. Pagar frete com saldo Melhor Envio</div>
-              <div className="text-xs text-muted-foreground">
-                Serviço: {order.melhor_envio_service_name}
-              </div>
-            </div>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button size="sm" disabled={busy !== null}>
-                  {busy === "checkout" ? "Comprando..." : "Comprar"}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Pagar frete do pedido {order.order_number}?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    O valor de {order.melhor_envio_service_name ?? "frete"} será debitado do saldo
-                    da carteira Melhor Envio.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={doCheckout}>Confirmar pagamento</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
-        )}
-
-      {order.melhor_envio_status && PAID_SHIPPING_STATUSES.includes(order.melhor_envio_status) && (
-        <div className="flex items-center justify-between rounded-md border p-3">
-          <div>
-            <div className="font-semibold">3. Etiqueta</div>
-            <div className="text-xs text-muted-foreground">
-              {order.melhor_envio_label_url
-                ? "PDF disponível para impressão."
-                : "Preparar etiqueta para impressão."}
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={doGenerate} disabled={busy !== null}>
-              <Package className="mr-1 h-3 w-3" />{" "}
-              {order.melhor_envio_label_url ? "Atualizar impressão" : "Preparar impressão"}
-            </Button>
-            {order.melhor_envio_label_url && (
-              <Button size="sm" variant="secondary" asChild>
-                <a href={order.melhor_envio_label_url} target="_blank" rel="noreferrer">
-                  <ExternalLink className="mr-1 h-3 w-3" /> Abrir PDF
-                </a>
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {order.melhor_envio_cart_id && (
-        <div className="flex items-center justify-between rounded-md border p-3">
-          <div>
-            <div className="font-semibold">4. Rastreio</div>
-            <div className="text-xs text-muted-foreground">
-              {order.shipping_tracking ? `Código: ${order.shipping_tracking}` : "Sem código ainda."}
-            </div>
-          </div>
-          <Button size="sm" variant="outline" onClick={doSync} disabled={busy !== null}>
-            <RefreshCw className="mr-1 h-3 w-3" />{" "}
-            {busy === "sync" ? "Atualizando..." : "Atualizar"}
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div>
-      <div className="text-xs uppercase text-muted-foreground">{label}</div>
-      <div className={mono ? "font-mono text-xs" : "text-sm"}>{value}</div>
-    </div>
-  );
-}

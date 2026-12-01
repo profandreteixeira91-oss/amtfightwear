@@ -3,23 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ShippingPreparationDialog, type ShippingSelection } from "@/components/store/ShippingPreparationDialog";
-import { PAID_SHIPPING_STATUSES } from "@/lib/store/shipping-flow";
+import { OrderShippingPanel } from "@/components/store/OrderShippingPanel";
 import {
   adminGetOrderDetail,
   adminAddOrderNote,
   adminUpdateOrderFields,
 } from "@/lib/store/order-detail.functions";
 import { adminUpdateOrderStatus } from "@/lib/store/store.functions";
-import {
-  adminMelhorEnvioQuoteOrder,
-  adminMelhorEnvioCheckout,
-  adminMelhorEnvioGenerate,
-  adminMelhorEnvioSyncTracking,
-  adminMelhorEnvioPurchaseInfo,
-} from "@/lib/store/shipping.functions";
 import { adminSendTrackingWhatsApp } from "@/lib/store/whatsapp-admin.functions";
-import { MelhorEnvioBalanceDialog } from "@/components/store/MelhorEnvioBalanceDialog";
 import { PageShell } from "@/components/common/PageShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -362,13 +353,17 @@ function AdminOrderDetailPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Truck className="h-4 w-4" /> Envio (Melhor Envio)
+                <Truck className="h-4 w-4" /> Envio
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ShippingSection order={order} onChange={() => refetch()} />
-              <Separator className="my-4" />
-              <div className="flex flex-wrap items-end gap-2">
+              <OrderShippingPanel orderId={orderId} onChange={() => refetch()} />
+              {order.melhor_envio_cart_id || order.melhor_envio_order_id ? null : (
+              <details className="mt-4 rounded-md border p-3" open={Boolean(savedTracking)}>
+              <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                Envio fora do Melhor Envio (retirada ou entrega própria): informar rastreio manualmente
+              </summary>
+              <div className="mt-3 flex flex-wrap items-end gap-2">
                 <div className="min-w-[200px] flex-1">
                   <div className="mb-1 text-[11px] uppercase text-muted-foreground">Código de rastreio</div>
                   <Input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Ex.: AA123456789BR" />
@@ -397,6 +392,8 @@ function AdminOrderDetailPage() {
                     ? `Rastreio enviado ao cliente em ${dt(trackingSentAt)}.`
                     : "Este código ainda não foi enviado ao cliente."}
               </p>
+              </details>
+              )}
             </CardContent>
           </Card>
 
@@ -620,255 +617,3 @@ function AdminOrderDetailPage() {
   );
 }
 
-function ShippingSection({ order, onChange }: { order: AnyRec; onChange: () => void }) {
-  const quote = useServerFn(adminMelhorEnvioQuoteOrder);
-  const [selection, setSelection] = useState<ShippingSelection | null>(null);
-  const checkout = useServerFn(adminMelhorEnvioCheckout);
-  const [confirm, confirmDialog] = useConfirm();
-  const generate = useServerFn(adminMelhorEnvioGenerate);
-  const sync = useServerFn(adminMelhorEnvioSyncTracking);
-
-  const [busy, setBusy] = useState<string | null>(null);
-  const [options, setOptions] = useState<
-    Array<{ id: number; name: string; company: string; price: number; delivery_time: number | null; error: string | null }>
-  >([]);
-  const id = String(order.id);
-  const meStatus = String(order.melhor_envio_status ?? "");
-  const [showQuote, setShowQuote] = useState(false);
-  const chosenName = str(order.shipping_method) !== "—" ? String(order.shipping_method) : str(order.melhor_envio_service_name);
-  const chosenServiceId = Number(order.melhor_envio_service_id ?? 0) || null;
-  const chosenPrice = Number(order.shipping_cost ?? 0);
-  const awaitingPurchase = Boolean(order.melhor_envio_cart_id) && !PAID_SHIPPING_STATUSES.includes(meStatus);
-  const purchaseFn = useServerFn(adminMelhorEnvioPurchaseInfo);
-  const purchase = useQuery({
-    queryKey: ["admin", "store", "order", id, "me-purchase"],
-    queryFn: () => purchaseFn({ data: { order_id: id } }),
-    enabled: awaitingPurchase,
-    staleTime: 15_000,
-  });
-  const [topUp, setTopUp] = useState(false);
-  const shortfall =
-    purchase.data?.price != null ? Math.max(0, Math.round((purchase.data.price - purchase.data.balance) * 100) / 100) : 0;
-
-  const run = async (key: string, fn: () => Promise<void>) => {
-    try {
-      setBusy(key);
-      await fn();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro");
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  return (
-    <div className="space-y-4 text-sm">
-      {confirmDialog}
-      <div className="grid gap-3 rounded-md border bg-muted/40 p-3 sm:grid-cols-2">
-        <Field label="Serviço escolhido pelo cliente" value={chosenName} />
-        <Field label="Valor do frete" value={formatBRL(chosenPrice)} />
-        <Field label="Status Melhor Envio" value={str(order.melhor_envio_status)} />
-        <Field label="ID carrinho" value={str(order.melhor_envio_cart_id)} mono />
-        <Field label="ID envio" value={str(order.melhor_envio_order_id)} mono />
-        <Field label="Rastreio" value={str(order.shipping_tracking)} mono />
-        <Field label="Última sincronização" value={dt(order.melhor_envio_synced_at)} />
-      </div>
-
-      <ShippingPreparationDialog orderId={id} selection={selection} onClose={() => setSelection(null)} onChange={onChange} />
-      {!order.melhor_envio_cart_id && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
-            <div className="min-w-0">
-              <div className="text-xs uppercase text-muted-foreground">Frete escolhido pelo cliente</div>
-              <div className="font-semibold">{chosenName}</div>
-              <div className="text-xs text-muted-foreground">
-                {formatBRL(chosenPrice)}
-                {chosenServiceId ? ` · serviço Melhor Envio #${chosenServiceId}` : " · serviço não identificado"}
-              </div>
-            </div>
-            <Button
-              size="sm"
-              disabled={!chosenServiceId || busy !== null}
-              onClick={() => { if (chosenServiceId) setSelection({ id: chosenServiceId, name: chosenName }); }}
-            >
-              <Truck className="mr-1 h-3 w-3" />
-              {busy === "add-chosen" ? "Enviando…" : "Contratar este frete"}
-            </Button>
-          </div>
-
-          {!chosenServiceId && (
-            <div className="text-xs text-muted-foreground">
-              Este pedido foi criado antes do registro do serviço escolhido. Use a cotação para selecionar o
-              serviço equivalente.
-            </div>
-          )}
-
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              className="text-xs font-medium text-muted-foreground underline"
-              onClick={() => setShowQuote((v) => !v)}
-            >
-              {showQuote ? "Ocultar cotação manual" : "Cotação manual (opcional)"}
-            </button>
-            {showQuote && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy !== null}
-                onClick={() =>
-                  run("quote", async () => {
-                    const opts = await quote({ data: { order_id: id } });
-                    setOptions(opts);
-                  })
-                }
-              >
-                <RefreshCw className="mr-1 h-3 w-3" /> {busy === "quote" ? "Cotando…" : "Cotar agora"}
-              </Button>
-            )}
-          </div>
-          {showQuote && options.length > 0 && (
-            <div className="divide-y rounded-md border">
-              {options.map((o) => (
-                <div key={o.id} className="flex items-center justify-between gap-3 p-2">
-                  <div className="min-w-0">
-                    <div className="font-medium">
-                      {o.company} · {o.name}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {o.error ? o.error : `${o.delivery_time ?? "?"} dias úteis · ${formatBRL(o.price)}`}
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    disabled={!!o.error || busy !== null}
-                    onClick={() => setSelection({ id: o.id, name: `${o.company} ${o.name}` })}
-                  >
-                    Escolher
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {awaitingPurchase && (
-        <div className="space-y-3 rounded-md border p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="font-semibold">2. Comprar etiqueta</div>
-              <div className="text-xs text-muted-foreground">
-                {purchase.isPending
-                  ? "Consultando saldo…"
-                  : purchase.data
-                    ? `Etiqueta ${purchase.data.price != null ? formatBRL(purchase.data.price) : "—"} · saldo ${formatBRL(purchase.data.balance)}`
-                    : "Pagamento pela carteira Melhor Envio."}
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => setTopUp(true)}>
-                <Wallet className="mr-1 h-3 w-3" /> Adicionar saldo
-              </Button>
-              <Button
-                size="sm"
-                disabled={busy !== null || shortfall > 0}
-                onClick={() =>
-                  run("checkout", async () => {
-                    const ok = await confirm({
-                      title: "Comprar a etiqueta com o saldo Melhor Envio?",
-                      description: `${purchase.data?.price != null ? formatBRL(purchase.data.price) : "O valor do frete"} será debitado da carteira Melhor Envio e a etiqueta será gerada.`,
-                      confirmLabel: "Comprar etiqueta",
-                    });
-                    if (!ok) return;
-                    await checkout({ data: { order_ids: [id] } });
-                    toast.success("Etiqueta comprada");
-                    try {
-                      await generate({ data: { order_ids: [id] } });
-                      toast.success("Etiqueta pronta. Use Abrir PDF para imprimir.");
-                    } catch (e) {
-                      toast.info(e instanceof Error ? e.message : "Prepare a impressão em instantes.");
-                    }
-                    onChange();
-                  })
-                }
-              >
-                {busy === "checkout" ? "Comprando…" : "Comprar etiqueta"}
-              </Button>
-            </div>
-          </div>
-          {shortfall > 0 ? (
-            <div role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-              Saldo insuficiente: faltam {formatBRL(shortfall)}. Adicione saldo para comprar a etiqueta.
-            </div>
-          ) : null}
-          <MelhorEnvioBalanceDialog
-            open={topUp}
-            onOpenChange={setTopUp}
-            suggested={shortfall > 0 ? shortfall : undefined}
-            onPaid={() => purchase.refetch()}
-          />
-        </div>
-      )}
-
-      {PAID_SHIPPING_STATUSES.includes(meStatus) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
-          <div>
-            <div className="font-semibold">3. Etiqueta</div>
-            <div className="text-xs text-muted-foreground">
-              {order.melhor_envio_label_url ? "PDF disponível." : "Preparar etiqueta para impressão."}
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy !== null}
-              onClick={() =>
-                run("gen", async () => {
-                  await generate({ data: { order_ids: [id] } });
-                  toast.success("Etiqueta pronta. Use Abrir PDF para imprimir.");
-                  onChange();
-                })
-              }
-            >
-              <Package className="mr-1 h-3 w-3" /> {order.melhor_envio_label_url ? "Atualizar impressão" : "Preparar impressão"}
-            </Button>
-            {order.melhor_envio_label_url ? (
-              <Button size="sm" variant="secondary" asChild>
-                <a href={String(order.melhor_envio_label_url)} target="_blank" rel="noreferrer">
-                  <ExternalLink className="mr-1 h-3 w-3" /> Abrir PDF
-                </a>
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      )}
-
-      {order.melhor_envio_cart_id ? (
-        <div className="flex items-center justify-between rounded-md border p-3">
-          <div>
-            <div className="font-semibold">4. Rastreio</div>
-            <div className="text-xs text-muted-foreground">
-              {order.shipping_tracking ? `Código: ${String(order.shipping_tracking)}` : "Sem código ainda."}
-            </div>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy !== null}
-            onClick={() =>
-              run("sync", async () => {
-                const r = await sync({ data: { order_ids: [id] } });
-                toast.success(`Rastreio atualizado (${r.updated})`);
-                onChange();
-              })
-            }
-          >
-            <RefreshCw className="mr-1 h-3 w-3" /> {busy === "sync" ? "Atualizando…" : "Atualizar"}
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  );
-}

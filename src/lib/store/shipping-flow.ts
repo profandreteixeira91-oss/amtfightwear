@@ -20,3 +20,21 @@ export function labelUrl(value: unknown): string {
   }
   return url.href;
 }
+
+/** Etapas do Melhor Envio em português. */
+export const SHIPPING_STATUS_LABEL: Record<string, string> = {
+  in_cart: "No carrinho",
+  pending: "No carrinho",
+  paid: "Pago",
+  released: "Liberado",
+  generated: "Etiqueta pronta",
+  received: "Recebido",
+  posted: "Postado",
+  delivered: "Entregue",
+  canceled: "Cancelado",
+  expired: "Expirado",
+  undelivered: "Não entregue",
+};
+
+export const shippingStatusLabel = (status: string | null | undefined) =>
+  status ? (SHIPPING_STATUS_LABEL[status] ?? status) : "Não contratado";
