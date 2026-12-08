@@ -3,15 +3,11 @@ import * as React from "react";
 import {
   LayoutDashboard,
   Store,
-  Briefcase,
-  KanbanSquare,
   MessagesSquare,
   Package,
   ShoppingCart,
   UserSquare2,
-  MessageCircle,
   Truck,
-  TrendingUp,
   Instagram,
   Megaphone,
   Search,
@@ -149,20 +145,16 @@ const NAV: NavGroup[] = [
     label: "Visão geral",
     items: [
       { title: "Início", url: "/admin", icon: LayoutDashboard },
-      { title: "Analytics", url: "/admin/dashboard", icon: TrendingUp },
       { title: "Gestão da loja", url: "/admin/loja", icon: Store, shortcut: "F6" },
     ],
   },
   {
     label: "Vendas",
     items: [
-      { title: "Central Comercial", url: "/admin/comercial", icon: Briefcase },
-      { title: "WhatsApp", url: "/admin/whatsapp", icon: MessagesSquare },
-      { title: "Pipeline", url: "/admin/crm", icon: KanbanSquare },
+      { title: "WhatsApp", url: "/admin/whatsapp", icon: MessagesSquare, shortcut: "F5" },
       { title: "Pedidos", url: "/admin/pedidos", icon: ShoppingCart, shortcut: "F2" },
       { title: "Orçamentos", url: "/admin/orcamentos", icon: FileText, shortcut: "F3" },
       { title: "Produção", url: "/admin/producao", icon: Factory, shortcut: "F4" },
-      { title: "Atendimento", url: "/admin/atendimento", icon: MessageCircle, shortcut: "F5" },
       { title: "Clientes", url: "/admin/clientes", icon: UserSquare2 },
       { title: "Atacado", url: "/admin/atacado", icon: Boxes },
       {
@@ -225,7 +217,7 @@ const NAV: NavGroup[] = [
 
 const ALL_ITEMS = NAV.flatMap((g) => g.items.map((item) => ({ ...item, group: g.label })));
 
-/** F2 Pedidos · F3 Orçamentos · F4 Produção · F5 Atendimento · F6 Gestão da loja. */
+/** F2 Pedidos · F3 Orçamentos · F4 Produção · F5 WhatsApp · F6 Gestão da loja. */
 const SHORTCUTS = new Map(ALL_ITEMS.flatMap((i) => (i.shortcut ? [[i.shortcut, i] as const] : [])));
 
 /**
@@ -282,7 +274,6 @@ function useNavBadges(): Record<string, number> {
     "/admin/pedidos": data.orders.toShip,
     "/admin/orcamentos": data.quotes.sent,
     "/admin/producao": data.production.late,
-    "/admin/atendimento": data.chats.human,
     "/admin/whatsapp": data.chats.whatsappUnread,
   };
 }

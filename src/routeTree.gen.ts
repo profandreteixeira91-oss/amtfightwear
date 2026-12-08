@@ -34,10 +34,8 @@ import { Route as LojaEntrarRouteImport } from './routes/loja.entrar'
 import { Route as LojaGuiaKimonoRouteImport } from './routes/loja.guia-kimono'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAtacadoRouteImport } from './routes/_authenticated/admin.atacado'
-import { Route as AuthenticatedAdminAtendimentoRouteImport } from './routes/_authenticated/admin.atendimento'
 import { Route as AuthenticatedAdminComercialRouteImport } from './routes/_authenticated/admin.comercial'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/admin.configuracoes'
-import { Route as AuthenticatedAdminCrmRouteImport } from './routes/_authenticated/admin.crm'
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin.dashboard'
 import { Route as AuthenticatedAdminEnvioRouteImport } from './routes/_authenticated/admin.envio'
 import { Route as AuthenticatedAdminEnviosRouteImport } from './routes/_authenticated/admin.envios'
@@ -93,8 +91,6 @@ import { Route as ApiPublicHooksEmailEventsRouteImport } from './routes/api/publ
 import { Route as ApiPublicHooksMelhorEnvioRouteImport } from './routes/api/public/hooks/melhor-envio'
 import { Route as ApiPublicHooksMercadopagoRouteImport } from './routes/api/public/hooks/mercadopago'
 import { Route as ApiPublicHooksWhatsappRouteImport } from './routes/api/public/hooks/whatsapp'
-import { Route as ApiPublicSalesChatRouteImport } from './routes/api/public/sales/chat'
-import { Route as ApiPublicSalesMessagesRouteImport } from './routes/api/public/sales/messages'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -221,12 +217,6 @@ const AuthenticatedAdminAtacadoRoute =
     path: '/atacado',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminAtendimentoRoute =
-  AuthenticatedAdminAtendimentoRouteImport.update({
-    id: '/atendimento',
-    path: '/atendimento',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAdminComercialRoute =
   AuthenticatedAdminComercialRouteImport.update({
     id: '/comercial',
@@ -239,11 +229,6 @@ const AuthenticatedAdminConfiguracoesRoute =
     path: '/configuracoes',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminCrmRoute = AuthenticatedAdminCrmRouteImport.update({
-  id: '/crm',
-  path: '/crm',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
 const AuthenticatedAdminDashboardRoute =
   AuthenticatedAdminDashboardRouteImport.update({
     id: '/dashboard',
@@ -553,16 +538,6 @@ const ApiPublicHooksWhatsappRoute = ApiPublicHooksWhatsappRouteImport.update({
   path: '/api/public/hooks/whatsapp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicSalesChatRoute = ApiPublicSalesChatRouteImport.update({
-  id: '/api/public/sales/chat',
-  path: '/api/public/sales/chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicSalesMessagesRoute = ApiPublicSalesMessagesRouteImport.update({
-  id: '/api/public/sales/messages',
-  path: '/api/public/sales/messages',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -588,10 +563,8 @@ export interface FileRoutesByFullPath {
   '/loja/guia-kimono': typeof LojaGuiaKimonoRoute
   '/loja/': typeof LojaIndexRoute
   '/admin/atacado': typeof AuthenticatedAdminAtacadoRoute
-  '/admin/atendimento': typeof AuthenticatedAdminAtendimentoRoute
   '/admin/comercial': typeof AuthenticatedAdminComercialRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
-  '/admin/crm': typeof AuthenticatedAdminCrmRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/admin/envio': typeof AuthenticatedAdminEnvioRoute
   '/admin/envios': typeof AuthenticatedAdminEnviosRoute
@@ -644,8 +617,6 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/melhor-envio': typeof ApiPublicHooksMelhorEnvioRoute
   '/api/public/hooks/mercadopago': typeof ApiPublicHooksMercadopagoRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
-  '/api/public/sales/chat': typeof ApiPublicSalesChatRoute
-  '/api/public/sales/messages': typeof ApiPublicSalesMessagesRoute
   '/admin/clientes/': typeof AuthenticatedAdminClientesIndexRoute
   '/admin/fiscal/': typeof AuthenticatedAdminFiscalIndexRoute
   '/admin/pedidos/': typeof AuthenticatedAdminPedidosIndexRoute
@@ -673,10 +644,8 @@ export interface FileRoutesByTo {
   '/loja/guia-kimono': typeof LojaGuiaKimonoRoute
   '/loja': typeof LojaIndexRoute
   '/admin/atacado': typeof AuthenticatedAdminAtacadoRoute
-  '/admin/atendimento': typeof AuthenticatedAdminAtendimentoRoute
   '/admin/comercial': typeof AuthenticatedAdminComercialRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
-  '/admin/crm': typeof AuthenticatedAdminCrmRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/admin/envio': typeof AuthenticatedAdminEnvioRoute
   '/admin/envios': typeof AuthenticatedAdminEnviosRoute
@@ -729,8 +698,6 @@ export interface FileRoutesByTo {
   '/api/public/hooks/melhor-envio': typeof ApiPublicHooksMelhorEnvioRoute
   '/api/public/hooks/mercadopago': typeof ApiPublicHooksMercadopagoRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
-  '/api/public/sales/chat': typeof ApiPublicSalesChatRoute
-  '/api/public/sales/messages': typeof ApiPublicSalesMessagesRoute
   '/admin/clientes': typeof AuthenticatedAdminClientesIndexRoute
   '/admin/fiscal': typeof AuthenticatedAdminFiscalIndexRoute
   '/admin/pedidos': typeof AuthenticatedAdminPedidosIndexRoute
@@ -762,10 +729,8 @@ export interface FileRoutesById {
   '/loja/guia-kimono': typeof LojaGuiaKimonoRoute
   '/loja/': typeof LojaIndexRoute
   '/_authenticated/admin/atacado': typeof AuthenticatedAdminAtacadoRoute
-  '/_authenticated/admin/atendimento': typeof AuthenticatedAdminAtendimentoRoute
   '/_authenticated/admin/comercial': typeof AuthenticatedAdminComercialRoute
   '/_authenticated/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
-  '/_authenticated/admin/crm': typeof AuthenticatedAdminCrmRoute
   '/_authenticated/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/_authenticated/admin/envio': typeof AuthenticatedAdminEnvioRoute
   '/_authenticated/admin/envios': typeof AuthenticatedAdminEnviosRoute
@@ -818,8 +783,6 @@ export interface FileRoutesById {
   '/api/public/hooks/melhor-envio': typeof ApiPublicHooksMelhorEnvioRoute
   '/api/public/hooks/mercadopago': typeof ApiPublicHooksMercadopagoRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
-  '/api/public/sales/chat': typeof ApiPublicSalesChatRoute
-  '/api/public/sales/messages': typeof ApiPublicSalesMessagesRoute
   '/_authenticated/admin/clientes/': typeof AuthenticatedAdminClientesIndexRoute
   '/_authenticated/admin/fiscal/': typeof AuthenticatedAdminFiscalIndexRoute
   '/_authenticated/admin/pedidos/': typeof AuthenticatedAdminPedidosIndexRoute
@@ -851,10 +814,8 @@ export interface FileRouteTypes {
     | '/loja/guia-kimono'
     | '/loja/'
     | '/admin/atacado'
-    | '/admin/atendimento'
     | '/admin/comercial'
     | '/admin/configuracoes'
-    | '/admin/crm'
     | '/admin/dashboard'
     | '/admin/envio'
     | '/admin/envios'
@@ -907,8 +868,6 @@ export interface FileRouteTypes {
     | '/api/public/hooks/melhor-envio'
     | '/api/public/hooks/mercadopago'
     | '/api/public/hooks/whatsapp'
-    | '/api/public/sales/chat'
-    | '/api/public/sales/messages'
     | '/admin/clientes/'
     | '/admin/fiscal/'
     | '/admin/pedidos/'
@@ -936,10 +895,8 @@ export interface FileRouteTypes {
     | '/loja/guia-kimono'
     | '/loja'
     | '/admin/atacado'
-    | '/admin/atendimento'
     | '/admin/comercial'
     | '/admin/configuracoes'
-    | '/admin/crm'
     | '/admin/dashboard'
     | '/admin/envio'
     | '/admin/envios'
@@ -992,8 +949,6 @@ export interface FileRouteTypes {
     | '/api/public/hooks/melhor-envio'
     | '/api/public/hooks/mercadopago'
     | '/api/public/hooks/whatsapp'
-    | '/api/public/sales/chat'
-    | '/api/public/sales/messages'
     | '/admin/clientes'
     | '/admin/fiscal'
     | '/admin/pedidos'
@@ -1024,10 +979,8 @@ export interface FileRouteTypes {
     | '/loja/guia-kimono'
     | '/loja/'
     | '/_authenticated/admin/atacado'
-    | '/_authenticated/admin/atendimento'
     | '/_authenticated/admin/comercial'
     | '/_authenticated/admin/configuracoes'
-    | '/_authenticated/admin/crm'
     | '/_authenticated/admin/dashboard'
     | '/_authenticated/admin/envio'
     | '/_authenticated/admin/envios'
@@ -1080,8 +1033,6 @@ export interface FileRouteTypes {
     | '/api/public/hooks/melhor-envio'
     | '/api/public/hooks/mercadopago'
     | '/api/public/hooks/whatsapp'
-    | '/api/public/sales/chat'
-    | '/api/public/sales/messages'
     | '/_authenticated/admin/clientes/'
     | '/_authenticated/admin/fiscal/'
     | '/_authenticated/admin/pedidos/'
@@ -1119,8 +1070,6 @@ export interface RootRouteChildren {
   ApiPublicHooksMelhorEnvioRoute: typeof ApiPublicHooksMelhorEnvioRoute
   ApiPublicHooksMercadopagoRoute: typeof ApiPublicHooksMercadopagoRoute
   ApiPublicHooksWhatsappRoute: typeof ApiPublicHooksWhatsappRoute
-  ApiPublicSalesChatRoute: typeof ApiPublicSalesChatRoute
-  ApiPublicSalesMessagesRoute: typeof ApiPublicSalesMessagesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1300,13 +1249,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAtacadoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/atendimento': {
-      id: '/_authenticated/admin/atendimento'
-      path: '/atendimento'
-      fullPath: '/admin/atendimento'
-      preLoaderRoute: typeof AuthenticatedAdminAtendimentoRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/comercial': {
       id: '/_authenticated/admin/comercial'
       path: '/comercial'
@@ -1319,13 +1261,6 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/admin/configuracoes'
       preLoaderRoute: typeof AuthenticatedAdminConfiguracoesRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/crm': {
-      id: '/_authenticated/admin/crm'
-      path: '/crm'
-      fullPath: '/admin/crm'
-      preLoaderRoute: typeof AuthenticatedAdminCrmRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/dashboard': {
@@ -1713,29 +1648,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksWhatsappRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/sales/chat': {
-      id: '/api/public/sales/chat'
-      path: '/api/public/sales/chat'
-      fullPath: '/api/public/sales/chat'
-      preLoaderRoute: typeof ApiPublicSalesChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/sales/messages': {
-      id: '/api/public/sales/messages'
-      path: '/api/public/sales/messages'
-      fullPath: '/api/public/sales/messages'
-      preLoaderRoute: typeof ApiPublicSalesMessagesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAtacadoRoute: typeof AuthenticatedAdminAtacadoRoute
-  AuthenticatedAdminAtendimentoRoute: typeof AuthenticatedAdminAtendimentoRoute
   AuthenticatedAdminComercialRoute: typeof AuthenticatedAdminComercialRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
-  AuthenticatedAdminCrmRoute: typeof AuthenticatedAdminCrmRoute
   AuthenticatedAdminDashboardRoute: typeof AuthenticatedAdminDashboardRoute
   AuthenticatedAdminEnvioRoute: typeof AuthenticatedAdminEnvioRoute
   AuthenticatedAdminEnviosRoute: typeof AuthenticatedAdminEnviosRoute
@@ -1765,10 +1684,8 @@ interface AuthenticatedAdminRouteChildren {
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAtacadoRoute: AuthenticatedAdminAtacadoRoute,
-  AuthenticatedAdminAtendimentoRoute: AuthenticatedAdminAtendimentoRoute,
   AuthenticatedAdminComercialRoute: AuthenticatedAdminComercialRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
-  AuthenticatedAdminCrmRoute: AuthenticatedAdminCrmRoute,
   AuthenticatedAdminDashboardRoute: AuthenticatedAdminDashboardRoute,
   AuthenticatedAdminEnvioRoute: AuthenticatedAdminEnvioRoute,
   AuthenticatedAdminEnviosRoute: AuthenticatedAdminEnviosRoute,
@@ -1929,8 +1846,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksMelhorEnvioRoute: ApiPublicHooksMelhorEnvioRoute,
   ApiPublicHooksMercadopagoRoute: ApiPublicHooksMercadopagoRoute,
   ApiPublicHooksWhatsappRoute: ApiPublicHooksWhatsappRoute,
-  ApiPublicSalesChatRoute: ApiPublicSalesChatRoute,
-  ApiPublicSalesMessagesRoute: ApiPublicSalesMessagesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

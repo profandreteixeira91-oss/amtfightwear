@@ -5,7 +5,7 @@ import { StoreShell, ProductCard } from "@/components/store/StoreShell";
 import { getProductBySlug, listStoreCategories } from "@/lib/store/store.functions";
 import { useEffect, useRef, useState } from "react";
 import { useCart, formatBRL } from "@/lib/store/cart-store";
-import { ShoppingBag } from "lucide-react";
+import { Clock, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { ShippingCalculator } from "@/components/store/ShippingCalculator";
 import type { ShippingOption } from "@/lib/store/shipping.functions";
@@ -19,7 +19,13 @@ import { trackStoreEvent, toAnalyticsItem } from "@/lib/store/analytics";
 import { installmentValueFor, maxInstallmentsFor, pixPriceFor } from "@/lib/store/pricing";
 import { selectAvailableVariant } from "@/lib/store/variant-availability";
 import { formatProductName } from "@/lib/store/product-name";
-import { EMBROIDERY_MAX_LENGTH, normalizeEmbroideryName, requiresEmbroideryName } from "@/lib/store/personalization";
+import {
+  EMBROIDERED_BELT_PRODUCTION_DAYS,
+  EMBROIDERY_MAX_LENGTH,
+  isEmbroideredBelt,
+  normalizeEmbroideryName,
+  requiresEmbroideryName,
+} from "@/lib/store/personalization";
 
 export const Route = createFileRoute("/loja/produto/$slug")({
   loader: async ({ context, params }) => {
@@ -230,6 +236,7 @@ function ProductPage() {
   const pixPrice = formatBRL(pixPriceFor(price));
 
   const needsEmbroidery = requiresEmbroideryName(product.name);
+  const madeToOrder = isEmbroideredBelt(product.name);
   const displayName = formatProductName(product.name);
 
   const handleAddToCart = () => {
@@ -522,6 +529,18 @@ function ProductPage() {
               )}
 
             {showKimonoGuide && <KimonoGuideCallout variant="card" />}
+
+            {madeToOrder && (
+              <div className="flex items-start gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <p>
+                  <span className="font-semibold">Tempo de produção: até {EMBROIDERED_BELT_PRODUCTION_DAYS} dias úteis.</span>{" "}
+                  <span className="text-muted-foreground">
+                    O bordado é feito sob encomenda; o prazo do frete conta depois da produção.
+                  </span>
+                </p>
+              </div>
+            )}
 
             <ShippingCalculator
               items={[{ product_id: product.id, variant_id: variant?.id ?? null, quantity: qty, unit_price: Number(price) }]}

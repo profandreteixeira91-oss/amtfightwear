@@ -153,6 +153,7 @@ function ProductionQueuePage() {
   const [bulkStage, setBulkStage] = useState<string>(ALL);
   const [bulkAssignee, setBulkAssignee] = useState("");
   const [bulkDeadline, setBulkDeadline] = useState("");
+  const [notifyDeadline, setNotifyDeadline] = useState(false);
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["admin-production-jobs"] });
@@ -208,9 +209,12 @@ function ProductionQueuePage() {
       assignee?: string | null;
       deadline?: string | null;
       urgency?: Urgency;
+      notify?: boolean;
     }) => bulkFn({ data: v }),
-    onSuccess: () => {
+    onSuccess: (r) => {
       toast.success("Produção atualizada em massa");
+      if (r.notified) toast.success(`${r.notified} cliente(s) avisado(s) pelo WhatsApp`);
+      if (r.notifyFailed?.length) toast.error(`Não avisados: ${r.notifyFailed.join("; ")}`, { duration: 10000 });
       setSelected({});
       setBulkStage(ALL);
       setBulkAssignee("");
@@ -624,11 +628,25 @@ function ProductionQueuePage() {
                 <Input type="date" value={bulkDeadline} onChange={(e) => setBulkDeadline(e.target.value)} />
                 <Button
                   variant="outline"
-                  onClick={() => bulk.mutate({ ids: selectedIds, deadline: bulkDeadline || null })}
+                  onClick={() =>
+                    bulk.mutate({
+                      ids: selectedIds,
+                      deadline: bulkDeadline || null,
+                      notify: notifyDeadline && !!bulkDeadline,
+                    })
+                  }
                 >
                   OK
                 </Button>
               </div>
+              <label className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={notifyDeadline}
+                  onChange={(e) => setNotifyDeadline(e.target.checked)}
+                />
+                Avisar o cliente pelo WhatsApp
+              </label>
             </div>
             <div className="flex flex-wrap items-end gap-2">
               <Button

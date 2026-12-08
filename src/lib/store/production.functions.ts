@@ -11,6 +11,7 @@ import type { OrderType, Stage, Urgency } from "@/lib/store/production-stages";
 
 import { requireStoreOwner } from "@/lib/auth/owner-middleware";
 import { BELT_COLORS } from "@/lib/store/belt";
+import { businessDaysBetween, type ProductionLoad } from "@/lib/store/production-forecast";
 
 const BELT_COLOR_KEYS = Object.keys(BELT_COLORS) as [keyof typeof BELT_COLORS, ...(keyof typeof BELT_COLORS)[]];
 export type ProductionJob = {
@@ -113,7 +114,7 @@ export const adminSyncProductionQueue = createServerFn({ method: "POST" })
 
     const { data: existing, error: exErr } = await supabase
       .from("store_production_jobs")
-      .select("id, source, source_id, source_item_key, payment_status")
+      .select("id, source, source_id, source_item_key, payment_status, stage")
       .limit(10000);
     if (exErr) throw new Error(exErr.message);
     const seen = new Set(
@@ -147,6 +148,22 @@ export const adminSyncProductionQueue = createServerFn({ method: "POST" })
       }
     }
 
+
+    // Pedido que já saiu (enviado, entregue, concluído) não está mais em produção: o item fecha sozinho,
+    // em vez de ficar "atrasado" no quadro para sempre.
+    const shippedOrderIds = new Set(
+      validOrders.filter((o) => ["shipped", "delivered", "completed"].includes(String(o.status))).map((o) => o.id),
+    );
+    const leftOpen = (existing ?? [])
+      .filter((j) => j.source === "order" && j.source_id && shippedOrderIds.has(j.source_id) && j.stage !== "finalizado")
+      .map((j) => j.id);
+    if (leftOpen.length) {
+      // Mesmo update do "Finalizar" do quadro: o gatilho registra a troca de etapa.
+      await supabase
+        .from("store_production_jobs")
+        .update({ stage: "finalizado", completed_at: new Date().toISOString() } as never)
+        .in("id", leftOpen);
+    }
 
     // Mantém a situação de pagamento dos jobs já existentes sincronizada.
     const payByOrder = new Map(
@@ -435,6 +452,8 @@ export const adminBulkUpdateProductionJobs = createServerFn({ method: "POST" })
         urgency: z.enum(URGENCIES).optional(),
         deadline: z.string().trim().max(20).nullable().optional(),
         assignee: z.string().trim().max(160).nullable().optional(),
+        /** Com um novo prazo: avisa cada cliente (1 mensagem por pedido/orçamento) pelo WhatsApp da loja. */
+        notify: z.boolean().optional(),
       })
       .parse(i),
   )
@@ -454,8 +473,87 @@ export const adminBulkUpdateProductionJobs = createServerFn({ method: "POST" })
       .update(update as never)
       .in("id", data.ids);
     if (error) throw new Error(error.message);
-    return { ok: true, updated: data.ids.length };
+    const notice = data.notify && data.deadline ? await notifyNewDeadline(context.supabase, data.ids, data.deadline) : null;
+    return { ok: true, updated: data.ids.length, notified: notice?.sent ?? 0, notifyFailed: notice?.failed ?? [] };
   });
+
+/**
+ * Avisa o cliente do novo prazo: uma mensagem por pedido ou orçamento dos itens remarcados, pelo WhatsApp da loja
+ * (fica registrada na caixa de entrada do admin). Sem telefone ou com falha, o pedido volta em `failed`.
+ */
+async function notifyNewDeadline(
+  supabase: { from: (t: string) => any },
+  ids: string[],
+  deadline: string,
+): Promise<{ sent: number; failed: string[] }> {
+  const { data: jobs } = await supabase
+    .from("store_production_jobs")
+    .select("source, source_id, reference")
+    .in("id", ids);
+  const sources = new Map<string, { source: string; id: string; reference: string | null }>();
+  for (const j of (jobs ?? []) as Array<{ source: string; source_id: string | null; reference: string | null }>) {
+    if (j.source_id && (j.source === "order" || j.source === "quote")) {
+      sources.set(`${j.source}:${j.source_id}`, { source: j.source, id: j.source_id, reference: j.reference });
+    }
+  }
+  const { sendWhatsAppText } = await import("@/lib/whatsapp/evolution.server");
+  const date = formatBR(deadline);
+  let sent = 0;
+  const failed: string[] = [];
+  for (const s of sources.values()) {
+    const table = s.source === "order" ? "store_orders" : "store_quotes";
+    const { data: row } = await supabase
+      .from(table)
+      .select("customer_name, customer_phone")
+      .eq("id", s.id)
+      .maybeSingle();
+    const ref = s.reference ?? (s.source === "order" ? "seu pedido" : "seu orçamento");
+    const phone = (row as { customer_phone: string | null } | null)?.customer_phone;
+    if (!phone) {
+      failed.push(`${ref} (sem telefone)`);
+      continue;
+    }
+    const name = String((row as { customer_name: string | null }).customer_name ?? "").trim().split(/\s+/)[0];
+    const text =
+      `Olá${name ? `, ${name}` : ""}! Uma atualização do ${ref} da AMT Fight Wear: a produção fica pronta até ${date}. ` +
+      `Assim que for despachado, te mando o código de rastreio por aqui.`;
+    const res = await sendWhatsAppText(phone, text);
+    if (res.ok) sent += 1;
+    else failed.push(`${ref} (${res.error})`);
+  }
+  return { sent, failed };
+}
+
+/** Carga da oficina para a previsão de prazo (`production-forecast.ts`): fila aberta e ritmo dos últimos 30 dias. */
+export const adminProductionLoad = createServerFn({ method: "GET" })
+  .middleware([requireStoreOwner])
+  .handler(async ({ context }): Promise<ProductionLoad> => {
+    const since = new Date(Date.now() - 30 * 86400000);
+    const [openRes, doneRes] = await Promise.all([
+      context.supabase
+        .from("store_production_jobs")
+        .select("quantity")
+        .neq("stage", "finalizado")
+        .not("status", "in", "(done,cancelled)"),
+      context.supabase
+        .from("store_production_jobs")
+        .select("quantity")
+        .eq("stage", "finalizado")
+        .gte("completed_at", since.toISOString()),
+    ]);
+    if (openRes.error) throw new Error(openRes.error.message);
+    if (doneRes.error) throw new Error(doneRes.error.message);
+    const sum = (rows: Array<{ quantity: number | null }> | null) =>
+      (rows ?? []).reduce((a, r) => a + Number(r.quantity ?? 0), 0);
+    const days = Math.max(1, businessDaysBetween(since, new Date()));
+    return { queuePieces: sum(openRes.data), dailyRate: sum(doneRes.data) / days };
+  });
+
+/** "2026-12-18" → "18/12". */
+function formatBR(isoDate: string): string {
+  const [, m, d] = isoDate.slice(0, 10).split("-");
+  return d && m ? `${d}/${m}` : isoDate;
+}
 
 /** Remove itens da fila (não afeta o pedido/orçamento de origem). */
 export const adminDeleteProductionJob = createServerFn({ method: "POST" })

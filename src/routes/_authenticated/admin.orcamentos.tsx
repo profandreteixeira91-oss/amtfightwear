@@ -26,6 +26,8 @@ import {
 import { adminListStoreProducts, adminListStoreCategories } from "@/lib/store/store.functions";
 import { buildQuotePdf } from "@/lib/store/quote-pdf";
 import { dayISO } from "@/lib/dates";
+import { adminProductionLoad } from "@/lib/store/production.functions";
+import { forecastReady, type ProductionLoad } from "@/lib/store/production-forecast";
 import { QuoteSizeGridDialog, detectPresetKey, type SizeLine } from "@/components/store/QuoteSizeGridDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageShell } from "@/components/common/PageShell";
@@ -38,8 +40,9 @@ import { adminCrmCustomerProfile, adminCrmSaveDeal } from "@/lib/store/crm.funct
 import { adminQuoteFromWhatsApp, type QuoteDraftFromMessage } from "@/lib/store/quote-from-message.functions";
 import { QuoteMessageDialog, QuoteMessageReview } from "@/components/store/QuoteFromMessage";
 import { lineToItem } from "@/lib/store/quote-from-message";
-import { MessageSquareText, Send } from "lucide-react";
+import { MessageSquareText, QrCode, Send } from "lucide-react";
 import { QuoteWhatsAppDialog } from "@/components/store/QuoteWhatsAppDialog";
+import { QuotePixDialog } from "@/components/store/QuotePixDialog";
 import { NfeDocButtons, NFE_QUOTE_STATUS, useDocInvoices } from "@/components/store/NfeDocButtons";
 
 export const Route = createFileRoute("/_authenticated/admin/orcamentos")({
@@ -97,6 +100,26 @@ type Item = {
   _ref?: string;
 };
 
+/** Previsão pela fila real da oficina, para escrever um prazo que dá para cumprir. */
+function ProductionForecastHint({ load, newPieces }: { load: ProductionLoad | undefined; newPieces: number }) {
+  if (!load) return null;
+  const f = forecastReady(load, newPieces);
+  return (
+    <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+      <Clock className="mr-1 inline h-3 w-3" />
+      Fila da produção: {load.queuePieces} peça(s)
+      {f ? (
+        <>
+          {" "}· ritmo de {load.dailyRate.toFixed(1).replace(".", ",")}/dia útil. Com {newPieces} peça(s) deste orçamento,
+          fica pronto em ~{f.businessDays} dias úteis ({f.date.toLocaleDateString("pt-BR")}), sem contar o frete.
+        </>
+      ) : (
+        <> · sem peças finalizadas nos últimos 30 dias para medir o ritmo.</>
+      )}
+    </p>
+  );
+}
+
 const emptyForm = () => ({
   id: null as string | null,
   quote_number: "",
@@ -135,6 +158,7 @@ function QuotesPage() {
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<{ url: string; filename: string; row?: any } | null>(null);
   const [waQuote, setWaQuote] = useState<any | null>(null);
+  const [pixQuote, setPixQuote] = useState<any | null>(null);
   const [q, setQ] = useState("");
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -151,6 +175,13 @@ function QuotesPage() {
   const products = useQuery({ queryKey: ["store", "products-min"], queryFn: () => productsFn() });
   const settings = useQuery({ queryKey: ["store", "quote-settings"], queryFn: () => getSettingsFn() });
   const categories = useQuery({ queryKey: ["store", "categories-min"], queryFn: () => categoriesFn() });
+  const loadFn = useServerFn(adminProductionLoad);
+  const productionLoad = useQuery({
+    queryKey: ["store", "production-load"],
+    queryFn: () => loadFn(),
+    enabled: editorOpen,
+    staleTime: 5 * 60_000,
+  });
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -597,6 +628,17 @@ function QuotesPage() {
                     >
                       <Send className="mr-1 h-3.5 w-3.5" /> WhatsApp
                     </Button>
+                    {["draft", "sent", "approved", "paid_50"].includes(r.status) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 rounded-full"
+                        onClick={() => setPixQuote(r)}
+                        aria-label={`Cobrar ${r.quote_number} por Pix`}
+                      >
+                        <QrCode className="mr-1 h-3.5 w-3.5" /> {r.status === "paid_50" ? "Pix do saldo" : "Pix"}
+                      </Button>
+                    )}
                     {NFE_QUOTE_STATUS.includes(r.status) && (
                       <NfeDocButtons
                         size="card"
@@ -906,6 +948,15 @@ function QuotesPage() {
                 <div>
                   <Label className="text-[10px] uppercase text-muted-foreground">Prazo de entrega</Label>
                   <Textarea rows={3} value={form.delivery_terms} onChange={(e) => setForm({ ...form, delivery_terms: e.target.value })} />
+                  <ProductionForecastHint
+                    load={productionLoad.data}
+                    // Orçamento já pago já está na fila: não soma as peças de novo.
+                    newPieces={
+                      (form.status as string) === "paid_50" || (form.status as string) === "paid_100"
+                        ? 0
+                        : form.items.reduce((a, it) => a + Number(it.quantity || 0), 0)
+                    }
+                  />
                 </div>
               </div>
               <div>
@@ -1012,6 +1063,14 @@ function QuotesPage() {
         onOpenChange={(o) => { if (!o) setWaQuote(null); }}
         makePdf={makePdf}
         onSent={() => qc.invalidateQueries({ queryKey: ["store", "quotes"] })}
+      />
+      <QuotePixDialog
+        quote={pixQuote}
+        onOpenChange={(o) => { if (!o) setPixQuote(null); }}
+        onChanged={() => {
+          setPixQuote(null);
+          qc.invalidateQueries({ queryKey: ["store", "quotes"] });
+        }}
       />
     </>
   );

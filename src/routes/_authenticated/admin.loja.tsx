@@ -18,6 +18,7 @@ import {
   BarChart, Bar, PieChart, Pie, Cell, Legend,
 } from "recharts";
 import { adminGetDashboard } from "@/lib/store/dashboard.functions";
+import { ProfitCard } from "@/components/admin/ProfitCard";
 import { orderStatusLabel } from "@/lib/store/order-status";
 import { VisitorsPanel } from "@/components/store/VisitorsPanel";
 import { PageShell } from "@/components/common/PageShell";
@@ -148,6 +149,8 @@ function StoreDashboard() {
           />
         </div>
 
+
+      <ProfitCard data={data} />
 
       {/* Visitors analytics */}
       <VisitorsPanel />

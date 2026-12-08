@@ -9,14 +9,12 @@ import { todayISO } from "@/lib/dates";
  * Só contagens (`head: true`), sem trafegar linhas. As definições espelham
  * as telas de destino para que o número do Início bata com o da fila:
  * - Produção: aberto = estágio ≠ "finalizado"; atrasado = prazo < hoje.
- * - Suporte: mesmo requisito de papel `amt_admin` de `adminListTickets`
- *   (sem o papel, o contador volta `null` em vez de ampliar o acesso).
  */
 export type OpsInbox = {
   orders: { pendingPayment: number; toShip: number; inProduction: number };
   quotes: { sent: number; approved: number };
   production: { open: number; late: number; dueToday: number };
-  chats: { human: number; whatsappUnread: number };
+  chats: { whatsappUnread: number };
 };
 
 /** Pedidos aguardando pagamento só contam se recentes — os antigos são abandono, não pendência. */
@@ -58,7 +56,6 @@ export const adminGetOpsInbox = createServerFn({ method: "GET" })
       prodOpen,
       prodLate,
       prodToday,
-      chatsHuman,
     ] = await Promise.all([
       // pedido de orçamento aprovado já conta como "orçamento aprovado" abaixo
       count(orders().eq("status", "pending_payment").is("metadata->>quote_id", null).gte("created_at", pendingSince)),
@@ -69,12 +66,6 @@ export const adminGetOpsInbox = createServerFn({ method: "GET" })
       count(jobs()),
       count(jobs().lt("deadline", today)),
       count(jobs().eq("deadline", today)),
-      count(
-        supabaseAdmin
-          .from("sales_conversations")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "human"),
-      ),
     ]);
 
     // Conversas do WhatsApp não lidas (0 se a caixa de entrada ainda não foi criada no banco).
@@ -88,6 +79,6 @@ export const adminGetOpsInbox = createServerFn({ method: "GET" })
       orders: { pendingPayment, toShip, inProduction },
       quotes: { sent: quotesSent, approved: quotesApproved },
       production: { open: prodOpen, late: prodLate, dueToday: prodToday },
-      chats: { human: chatsHuman, whatsappUnread: waUnread ?? 0 },
+      chats: { whatsappUnread: waUnread ?? 0 },
     };
   });

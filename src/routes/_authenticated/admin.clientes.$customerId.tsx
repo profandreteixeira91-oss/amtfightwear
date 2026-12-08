@@ -257,12 +257,20 @@ function CustomerProfilePage() {
 
           <Section title="Conversas" icon={MessageCircle} count={data.chats.length}>
             {data.chats.length === 0 ? (
-              <Empty text="Nenhuma conversa registrada. As do WhatsApp entram com a caixa de entrada do admin." />
+              <Empty text="Nenhuma conversa do WhatsApp ligada a este cliente. Ligue a conversa ao cliente no WhatsApp do admin." />
             ) : (
               <div className="divide-y">
                 {data.chats.map((ch) => (
-                  <Link key={ch.id} to="/admin/atendimento" className="flex items-center justify-between gap-2 py-2.5 text-sm hover:bg-muted/40">
-                    <span>Chat do site · {ch.status === "human" ? "aguardando você" : ch.status}</span>
+                  <Link
+                    key={ch.id}
+                    to="/admin/whatsapp"
+                    search={{ chat: ch.id }}
+                    className="flex items-center justify-between gap-2 py-2.5 text-sm hover:bg-muted/40"
+                  >
+                    <span className="min-w-0 truncate">
+                      WhatsApp{ch.unread_count ? ` · ${ch.unread_count} não lida(s)` : ""}
+                      {ch.last_message_preview ? <span className="text-muted-foreground"> · {ch.last_message_preview}</span> : null}
+                    </span>
                     <span className="text-xs text-muted-foreground">{formatBRDateTime(ch.last_message_at ?? ch.created_at)}</span>
                   </Link>
                 ))}

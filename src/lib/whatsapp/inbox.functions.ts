@@ -236,6 +236,75 @@ export const adminWaSendMedia = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Produtos ativos do catálogo para o botão "Produto" da conversa. */
+export const adminWaCatalog = createServerFn({ method: "GET" })
+  .middleware([requireStoreOwner])
+  .handler(async () => {
+    const { data, error } = await (await db())
+      .from("products")
+      .select("id, name, slug, price, image_url")
+      .eq("status", "active")
+      .order("name")
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as Array<{ id: string; name: string; slug: string; price: number; image_url: string | null }>;
+  });
+
+/**
+ * Manda um produto do catálogo na conversa: foto + nome, preço e link da loja (o preço é o do cadastro, nunca digitado).
+ * Com `sizeGuide`, inclui o link do guia de medidas. Sem foto (ou se ela não baixar), vai só o texto.
+ */
+export const adminWaSendProduct = createServerFn({ method: "POST" })
+  .middleware([requireStoreOwner])
+  .validator((i: unknown) =>
+    z.object({ id: z.string().uuid(), productId: z.string().uuid(), sizeGuide: z.boolean().optional() }).parse(i),
+  )
+  .handler(async ({ data }) => {
+    const chat = await chatById(data.id);
+    const { data: p, error } = await (await db())
+      .from("products")
+      .select("name, slug, price, image_url, status")
+      .eq("id", data.productId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!p || p.status !== "active") throw new Error("Produto não encontrado ou inativo.");
+    const price = Number(p.price ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const lines = [`*${p.name}*`, price, `${siteUrl()}/loja/produto/${p.slug}`];
+    if (data.sizeGuide) lines.push("", `Guia de medidas: ${siteUrl()}/loja/guia-kimono`);
+    const caption = lines.join("\n");
+    const { sendWhatsAppMedia, sendWhatsAppText } = await import("@/lib/whatsapp/evolution.server");
+    if (p.image_url) {
+      let base64: string | null = null;
+      let mimetype = "";
+      try {
+        const img = await fetch(p.image_url, { signal: AbortSignal.timeout(15000) });
+        mimetype = (img.headers.get("content-type") ?? "").split(";")[0].trim();
+        const buf = img.ok && mimetype.startsWith("image/") ? new Uint8Array(await img.arrayBuffer()) : null;
+        if (buf && buf.byteLength <= MAX_MEDIA_BYTES) {
+          let bin = "";
+          for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+          base64 = btoa(bin);
+        }
+      } catch (err) {
+        console.error("[whatsapp] foto do produto não baixou; vai só o texto", err);
+      }
+      if (base64) {
+        const r = await sendWhatsAppMedia(chat.remote_jid, {
+          mediatype: "image",
+          mimetype,
+          fileName: `${p.slug}.${mimetype.split("/")[1] || "jpg"}`,
+          base64,
+          caption,
+        });
+        if (!r.ok) throw new Error(r.error);
+        return { ok: true, withImage: true };
+      }
+    }
+    const r = await sendWhatsAppText(chat.remote_jid, caption, 600);
+    if (!r.ok) throw new Error(r.error);
+    return { ok: true, withImage: false };
+  });
+
 /** Foto/áudio/documento de uma mensagem, para exibir no admin. */
 export const adminWaMedia = createServerFn({ method: "POST" })
   .middleware([requireStoreOwner])

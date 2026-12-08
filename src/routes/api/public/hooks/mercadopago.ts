@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 
 /**
- * Webhook do Mercado Pago — pedidos da loja AMT Fight Wear (conta STORE_*).
+ * Webhook do Mercado Pago — pedidos e Pix de orçamento da loja AMT Fight Wear (conta STORE_*).
  *
  * Validação de assinatura (HMAC-SHA256):
  *   manifest = `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`
@@ -68,6 +68,14 @@ export const Route = createFileRoute("/api/public/hooks/mercadopago")({
         });
         if (!res.ok) return new Response("ok");
         const payment: any = await res.json();
+
+        // Pix de orçamento (quote:<id>:<sinal|saldo|total>): muda o status do orçamento, não de um pedido.
+        const { parseQuotePixReference } = await import("@/lib/store/quote-pix");
+        if (parseQuotePixReference(payment.external_reference)) {
+          const { applyQuotePixPayment } = await import("@/lib/store/quote-pix.server");
+          await applyQuotePixPayment(payment);
+          return new Response("ok");
+        }
 
         const status = String(payment.status ?? "").toLowerCase();
         const orderId = payment.external_reference ? String(payment.external_reference) : null;

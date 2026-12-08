@@ -113,10 +113,10 @@ export const adminCrmCustomerProfile = createServerFn({ method: "GET" })
         .eq("customer_id", data.id)
         .order("created_at", { ascending: false }),
       sb
-        .from("sales_conversations")
-        .select("id, channel, status, last_message_at, created_at")
+        .from("whatsapp_chats")
+        .select("id, name, unread_count, last_message_preview, last_message_at, created_at")
         .eq("customer_id", data.id)
-        .order("last_message_at", { ascending: false }),
+        .order("last_message_at", { ascending: false, nullsFirst: false }),
       sb.from("crm_deals").select(DEAL_COLUMNS).eq("customer_id", data.id).order("created_at", { ascending: false }),
     ]);
     for (const r of [orders, quotes, chats, deals]) if (r.error) throw new Error(r.error.message);

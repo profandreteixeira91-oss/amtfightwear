@@ -1,500 +1,371 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  Clock,
-  CreditCard,
-  Factory,
+  CalendarClock,
   FileText,
   MessageCircle,
-  Package,
-  Receipt,
-  ShoppingBag,
-  TrendingUp,
-  Truck,
-  Users,
+  RefreshCw,
+  Search,
+  ShoppingCart,
+  X,
 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { useAuth } from "@/contexts/AuthContext";
-import { adminGetDashboard } from "@/lib/store/dashboard.functions";
-import { adminGetOpsInbox } from "@/lib/store/ops-inbox.functions";
-import { orderStatusBadgeClass, orderStatusLabel } from "@/lib/store/order-status";
-import { formatProductName } from "@/lib/store/product-name";
+import {
+  adminGetCommercialCenter,
+  type CommercialPriority,
+  type CommercialTask,
+  type CommercialTaskType,
+} from "@/lib/store/commercial.functions";
 import { PageShell } from "@/components/common/PageShell";
-import { StatCard } from "@/components/common/StatCard";
-import { SectionCard } from "@/components/common/SectionCard";
+import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
-import { ProductImage } from "@/components/store/ProductImage";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { whatsappLink } from "@/lib/whatsapp/link";
+import { formatBRL } from "@/lib/store/cart-store";
+import { diffDaysISO, formatBR, todayISO } from "@/lib/dates";
 import { ADMIN_REFRESH } from "@/lib/admin-refresh";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 
+/**
+ * Início do admin = o que fazer hoje: as pendências comerciais (orçamentos, pedidos, prazos, notas e mensagens),
+ * calculadas em `commercial.server.ts`. Os números da loja ficam em Gestão da loja (/admin/loja).
+ */
 export const Route = createFileRoute("/_authenticated/admin/")({
-  head: () => ({ meta: [{ title: "Início — Central da loja AMT" }, { name: "robots", content: "noindex,nofollow" }] }),
-  component: AdminHome,
+  head: () => ({
+    meta: [
+      { title: "Início — Central da loja AMT" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
+  component: CommercialCenterPage,
 });
 
-type Range = "7d" | "30d" | "90d";
-const RANGES: { value: Range; label: string }[] = [
-  { value: "7d", label: "7 dias" },
-  { value: "30d", label: "30 dias" },
-  { value: "90d", label: "90 dias" },
-];
+const PRIORITY: Record<CommercialPriority, { label: string; weight: number; dot: string; badge: string }> = {
+  critica: { label: "Crítica", weight: 0, dot: "bg-red-600", badge: "bg-red-100 text-red-800" },
+  alta: { label: "Alta", weight: 1, dot: "bg-orange-500", badge: "bg-orange-100 text-orange-800" },
+  media: { label: "Média", weight: 2, dot: "bg-amber-400", badge: "bg-amber-100 text-amber-900" },
+  baixa: { label: "Baixa", weight: 3, dot: "bg-neutral-400", badge: "bg-neutral-100 text-neutral-700" },
+};
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const brlShort = (v: number) =>
-  v >= 1000 ? `R$ ${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : brl(v);
-const num = (v: number) => v.toLocaleString("pt-BR");
+const TYPE_LABEL: Record<CommercialTaskType, string> = {
+  orcamento_followup: "Follow-up de orçamento",
+  orcamento_vencido: "Orçamento vencido",
+  orcamento_aprovado: "Orçamento aprovado",
+  orcamento_saldo: "Saldo a receber",
+  pedido_pagamento: "Pagamento pendente",
+  prazo_producao: "Prazo de produção",
+  pronto_envio: "Pronto para envio",
+  envio_sem_entrega: "Entrega a confirmar",
+  pos_venda: "Pós-venda",
+  nota_fiscal: "Nota a emitir",
+  oportunidade: "Oportunidade",
+  whatsapp_sem_resposta: "WhatsApp sem resposta",
+  whatsapp_retorno: "Retorno agendado",
+};
+
+/** Grupos dos cartões do topo (também servem de filtro rápido). */
+const GROUPS = [
+  { key: "orcamentos", label: "Orçamentos e negociações", icon: FileText, types: ["orcamento_followup", "orcamento_vencido", "orcamento_aprovado", "orcamento_saldo", "oportunidade"] },
+  { key: "pedidos", label: "Pedidos e prazos", icon: ShoppingCart, types: ["pedido_pagamento", "prazo_producao", "pronto_envio", "envio_sem_entrega", "pos_venda", "nota_fiscal"] },
+  { key: "mensagens", label: "Mensagens", icon: MessageCircle, types: ["whatsapp_sem_resposta", "whatsapp_retorno"] },
+] as const satisfies ReadonlyArray<{ key: string; label: string; icon: unknown; types: readonly CommercialTaskType[] }>;
+
+type DueFilter = "todas" | "atrasadas" | "hoje" | "semana";
+
+function dueLabel(due: string | null, today: string) {
+  if (!due) return { text: "Sem prazo", tone: "text-muted-foreground" };
+  const d = diffDaysISO(today, due);
+  if (d < 0) return { text: `Atrasada ${Math.abs(d)}d`, tone: "font-semibold text-red-700" };
+  if (d === 0) return { text: "Hoje", tone: "font-semibold text-orange-700" };
+  if (d === 1) return { text: "Amanhã", tone: "text-foreground" };
+  return { text: formatBR(due), tone: "text-muted-foreground" };
+}
 
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
-type ActionItem = {
-  label: string;
-  count: number;
-  hint: string;
-  href: string;
-  search?: Record<string, string>;
-  icon: React.ComponentType<{ className?: string }>;
-  tone: "red" | "amber" | "neutral";
-};
-
-function AdminHome() {
-  const getDashboard = useServerFn(adminGetDashboard);
-  const getInbox = useServerFn(adminGetOpsInbox);
+function CommercialCenterPage() {
   const { user } = useAuth();
-  const [range, setRange] = useState<Range>("30d");
-
-  const inbox = useQuery({
-    queryKey: ["admin", "central", "ops-inbox"],
-    queryFn: () => getInbox(),
-    refetchInterval: ADMIN_REFRESH.live,
-  });
-  const dashboard = useQuery({
-    queryKey: ["admin", "central", "dashboard", range],
-    queryFn: () => getDashboard({ data: { range } }),
-    refetchInterval: ADMIN_REFRESH.dashboard,
-  });
-
-  const d = dashboard.data;
-  const loading = dashboard.isLoading;
   const firstName = ((user?.user_metadata?.full_name as string | undefined) ?? "").trim().split(/\s+/)[0] || null;
-  const today = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const getFn = useServerFn(adminGetCommercialCenter);
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
+    queryKey: ["admin", "commercial-center"],
+    queryFn: () => getFn(),
+    refetchInterval: ADMIN_REFRESH.live,
+    placeholderData: keepPreviousData,
+  });
 
-  const netRevenue = d?.finance.net_revenue ?? 0;
-  const paidOrders = d?.finance.paid_orders ?? 0;
-  const avgTicket = paidOrders > 0 ? netRevenue / paidOrders : 0;
+  const [q, setQ] = useState("");
+  const [priority, setPriority] = useState<"todas" | CommercialPriority>("todas");
+  const [type, setType] = useState<"todos" | CommercialTaskType>("todos");
+  const [group, setGroup] = useState<(typeof GROUPS)[number]["key"] | null>(null);
+  const [due, setDue] = useState<DueFilter>("todas");
+  const today = todayISO();
 
-  const i = inbox.data;
-  const actions: ActionItem[] = i
-    ? [
-        {
-          label: "Para preparar e enviar",
-          count: i.orders.toShip,
-          hint: "Pagos, aguardando separação ou etiqueta",
-          href: "/admin/pedidos",
-          search: { tab: "enviar" },
-          icon: Truck,
-          tone: "red",
-        },
-        {
-          label: "Produção atrasada",
-          count: i.production.late,
-          hint: `${num(i.production.dueToday)} vencem hoje · ${num(i.production.open)} na fila`,
-          href: "/admin/producao",
-          icon: Factory,
-          tone: "red",
-        },
-        {
-          label: "Aguardando pagamento",
-          count: i.orders.pendingPayment,
-          hint: "Pedidos dos últimos 7 dias",
-          href: "/admin/pedidos",
-          search: { tab: "pagamento" },
-          icon: Clock,
-          tone: "amber",
-        },
-        {
-          label: "Orçamentos sem resposta",
-          count: i.quotes.sent,
-          hint: `${num(i.quotes.approved)} aprovado(s) aguardando pagamento`,
-          href: "/admin/orcamentos",
-          search: { status: "sent" },
-          icon: FileText,
-          tone: "amber",
-        },
-        {
-          label: "Conversas aguardando",
-          count: i.chats.human,
-          hint: "Clientes pedindo atendimento humano",
-          href: "/admin/atendimento",
-          icon: MessageCircle,
-          tone: "neutral",
-        },
-      ]
-    : [];
+  const all = useMemo(
+    () =>
+      [...(data?.tasks ?? [])].sort(
+        (a, b) =>
+          PRIORITY[a.priority].weight - PRIORITY[b.priority].weight ||
+          String(a.due ?? "9999").localeCompare(String(b.due ?? "9999")),
+      ),
+    [data?.tasks],
+  );
+
+  const tasks = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const digits = term.replace(/\D/g, "");
+    const groupTypes = group ? (GROUPS.find((g) => g.key === group)?.types as readonly string[]) : null;
+    return all.filter((t) => {
+      if (priority !== "todas" && t.priority !== priority) return false;
+      if (type !== "todos" && t.type !== type) return false;
+      if (groupTypes && !groupTypes.includes(t.type)) return false;
+      if (due !== "todas") {
+        if (!t.due) return false;
+        const d = diffDaysISO(today, t.due);
+        if (due === "atrasadas" && d >= 0) return false;
+        if (due === "hoje" && d > 0) return false;
+        if (due === "semana" && d > 7) return false;
+      }
+      if (!term) return true;
+      return (
+        [t.customer, t.reference, t.title].some((v) => v?.toLowerCase().includes(term)) ||
+        (digits.length >= 4 && (t.phone ?? "").replace(/\D/g, "").includes(digits))
+      );
+    });
+  }, [all, q, priority, type, group, due, today]);
+
+  const overdue = all.filter((t) => t.due && t.due < today).length;
+  const forToday = all.filter((t) => t.due && t.due <= today).length;
+  const critical = all.filter((t) => t.priority === "critica" || t.priority === "alta").length;
+  const filtersOn = !!q || priority !== "todas" || type !== "todos" || !!group || due !== "todas";
+  const clear = () => {
+    setQ("");
+    setPriority("todas");
+    setType("todos");
+    setGroup(null);
+    setDue("todas");
+  };
 
   return (
     <PageShell
       title={`${greeting()}${firstName ? `, ${firstName}` : ""}`}
-      description={<span className="first-letter:uppercase">{today}</span>}
+      description={
+        isLoading
+          ? "Carregando pendências…"
+          : `${all.length} pendência(s) · ${forToday} para hoje · ${overdue} atrasada(s) · ${critical} de prioridade alta`
+      }
       actions={
-        <div className="inline-flex rounded-full bg-neutral-100 p-1">
-          {RANGES.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              onClick={() => setRange(r.value)}
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                range === r.value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        <Button variant="ghost" size="icon" onClick={() => refetch()} disabled={isFetching} aria-label="Atualizar pendências">
+          <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+        </Button>
       }
     >
-      {/* Precisa de ação */}
-      <section aria-label="Precisa de ação">
-        <h2 className="mb-3 text-sm font-semibold text-foreground">Precisa de ação</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {inbox.isLoading
-            ? Array.from({ length: 5 }).map((_, k) => <Skeleton key={k} className="h-[104px] rounded-2xl" />)
-            : actions.map((a) => {
-                const zero = a.count === 0;
-                return (
-                  <Link
-                    key={a.label}
-                    to={a.href}
-                    search={a.search as never}
-                    className={cn(
-                      "group flex flex-col justify-between rounded-2xl border bg-white p-4 transition-colors",
-                      zero ? "border-neutral-200 hover:border-neutral-300" : "border-neutral-200 hover:border-primary/40",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={cn(
-                          "grid h-8 w-8 place-items-center rounded-full",
-                          zero
-                            ? "bg-neutral-100 text-neutral-400"
-                            : a.tone === "red"
-                              ? "bg-red-50 text-primary"
-                              : a.tone === "amber"
-                                ? "bg-amber-50 text-amber-600"
-                                : "bg-neutral-100 text-foreground",
-                        )}
-                      >
-                        <a.icon className="h-4 w-4" />
-                      </span>
-                      <span className={cn("text-2xl font-semibold tabular-nums", zero && "text-neutral-300")}>
-                        {num(a.count)}
-                      </span>
-                    </div>
-                    <div className="mt-3">
-                      <div className="flex items-center gap-1 text-sm font-medium">
-                        {a.label}
-                        <ArrowRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-60" />
-                      </div>
-                      <div className="mt-0.5 text-xs text-muted-foreground">{a.hint}</div>
-                    </div>
-                  </Link>
-                );
-              })}
-        </div>
-      </section>
+      {/* Resumo por grupo: clicar filtra a lista */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <button
+          type="button"
+          onClick={() => setDue(due === "hoje" ? "todas" : "hoje")}
+          className={cn(
+            "rounded-2xl border bg-white p-4 text-left transition-colors hover:border-neutral-300",
+            due === "hoje" ? "border-primary ring-1 ring-primary" : "border-neutral-200",
+          )}
+        >
+          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <CalendarClock className="h-4 w-4 text-primary" /> Para hoje
+          </div>
+          <div className="mt-1 text-2xl font-bold tabular-nums">{isLoading ? "…" : forToday}</div>
+          <div className={cn("text-xs", overdue ? "font-semibold text-red-700" : "text-muted-foreground")}>
+            {overdue ? `${overdue} atrasada(s)` : "Nada atrasado"}
+          </div>
+        </button>
+        {GROUPS.map((g) => {
+          const items = all.filter((t) => (g.types as readonly string[]).includes(t.type));
+          const urgent = items.filter((t) => t.priority === "critica" || t.priority === "alta").length;
+          const active = group === g.key;
+          return (
+            <button
+              key={g.key}
+              type="button"
+              onClick={() => setGroup(active ? null : g.key)}
+              className={cn(
+                "rounded-2xl border bg-white p-4 text-left transition-colors hover:border-neutral-300",
+                active ? "border-primary ring-1 ring-primary" : "border-neutral-200",
+              )}
+            >
+              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <g.icon className="h-4 w-4 text-primary" /> {g.label}
+              </div>
+              <div className="mt-1 text-2xl font-bold tabular-nums">{isLoading ? "…" : items.length}</div>
+              <div className={cn("text-xs", urgent ? "font-semibold text-orange-700" : "text-muted-foreground")}>
+                {urgent ? `${urgent} urgente(s)` : "Sem urgência"}
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-      {dashboard.error ? (
-        <ErrorState
-          title="Não foi possível carregar os números da loja"
-          message={dashboard.error instanceof Error ? dashboard.error.message : undefined}
-          onRetry={() => dashboard.refetch()}
+      {/* Filtros */}
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+        <div className="relative w-full lg:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Cliente, telefone ou nº"
+            className="pl-9"
+            aria-label="Buscar pendências"
+          />
+        </div>
+        <div className="grid grid-cols-3 gap-2 lg:flex">
+          <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>
+            <SelectTrigger className="lg:w-40" aria-label="Prioridade">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todas">Toda prioridade</SelectItem>
+              {(Object.keys(PRIORITY) as CommercialPriority[]).map((p) => (
+                <SelectItem key={p} value={p}>
+                  {PRIORITY[p].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
+            <SelectTrigger className="lg:w-52" aria-label="Tipo de pendência">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os tipos</SelectItem>
+              {(Object.keys(TYPE_LABEL) as CommercialTaskType[]).map((t) => (
+                <SelectItem key={t} value={t}>
+                  {TYPE_LABEL[t]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={due} onValueChange={(v) => setDue(v as DueFilter)}>
+            <SelectTrigger className="lg:w-44" aria-label="Prazo">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todas">Qualquer prazo</SelectItem>
+              <SelectItem value="atrasadas">Atrasadas</SelectItem>
+              <SelectItem value="hoje">Até hoje</SelectItem>
+              <SelectItem value="semana">Próximos 7 dias</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        {filtersOn ? (
+          <Button variant="ghost" size="sm" className="gap-1 self-start lg:self-auto" onClick={clear}>
+            <X className="h-3.5 w-3.5" /> Limpar filtros
+          </Button>
+        ) : null}
+      </div>
+
+      {error ? (
+        <ErrorState message={error instanceof Error ? error.message : undefined} onRetry={() => refetch()} />
+      ) : isLoading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : tasks.length === 0 ? (
+        <EmptyState
+          icon={CalendarClock}
+          title={all.length === 0 ? "Nenhuma pendência comercial agora" : "Nenhuma pendência neste filtro"}
+          description={all.length === 0 ? "Orçamentos, pedidos, prazos e mensagens estão em dia." : undefined}
+          action={
+            filtersOn ? (
+              <Button size="sm" variant="outline" onClick={clear}>
+                Limpar filtros
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
-        <>
-          {/* Números do período */}
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Indicadores do período">
-            <StatCard label="Faturamento líquido" value={brl(netRevenue)} icon={TrendingUp} loading={loading} />
-            <StatCard label="Pedidos pagos" value={num(paidOrders)} icon={ShoppingBag} loading={loading} />
-            <StatCard label="Ticket médio" value={brl(avgTicket)} icon={Receipt} loading={loading} />
-            <StatCard
-              label="Novos clientes"
-              value={num(d?.customers.new ?? 0)}
-              hint={d ? `${num(d.customers.total)} no total` : undefined}
-              icon={Users}
-              loading={loading}
-            />
-          </section>
-
-          {/* Faturamento e lucro (custos das fichas) */}
-          <SectionCard
-            title="Faturamento e lucro"
-            description="Vendas pagas do período menos o custo de produção das peças, impostos, taxas e as despesas fixas proporcionais."
-          >
-            {d ? (
-              d.profit.units === 0 ? (
-                <p className="text-sm text-muted-foreground">Sem vendas pagas neste período.</p>
-              ) : (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    {[
-                      ["Faturamento", brl(d.profit.revenue), ""],
-                      ["Custo de produção", `− ${brl(d.profit.production_cost)}`, ""],
-                      ["Impostos, taxas e marketing", `− ${brl(d.profit.variable_expenses)}`, ""],
-                      ["Despesas fixas (proporcional)", `− ${brl(d.profit.fixed_expenses)}`, ""],
-                    ].map(([label, value]) => (
-                      <div key={label} className="rounded-xl border border-neutral-200 p-3">
-                        <div className="text-xs text-muted-foreground">{label}</div>
-                        <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <div
-                    className={cn(
-                      "flex flex-wrap items-baseline justify-between gap-2 rounded-xl p-4",
-                      d.profit.net_profit < 0 ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900",
-                    )}
-                  >
-                    <div>
-                      <div className="text-xs font-medium uppercase tracking-wide opacity-70">Lucro do período</div>
-                      <div className="text-3xl font-semibold tracking-tight tabular-nums">{brl(d.profit.net_profit)}</div>
-                    </div>
-                    <div className="text-sm tabular-nums">
-                      Margem {d.profit.margin.toFixed(1).replace(".", ",")}% · lucro antes das fixas {brl(d.profit.gross_profit)}
-                    </div>
-                  </div>
-                  {d.profit.units_without_cost > 0 ? (
-                    <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                      {d.profit.products_without_cost} {d.profit.products_without_cost === 1 ? "produto vendido está" : "produtos vendidos estão"} sem custo ({d.profit.units_without_cost} peça(s)), então o lucro está maior que o real.{" "}
-                      <Link to="/admin/produtos/custos" className="font-semibold underline">
-                        Preencher custos
-                      </Link>
-                    </p>
-                  ) : null}
-                </div>
-              )
-            ) : (
-              <Skeleton className="h-32 w-full" />
-            )}
-          </SectionCard>
-
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            {/* Faturamento por dia */}
-            <SectionCard
-              title="Faturamento por dia"
-              description={
-                d
-                  ? `Hoje: ${brl(d.today.revenue)} · ${num(d.today.orders)} pedido(s)` +
-                    (d.today.revenue_yesterday > 0 ? ` · ${d.today.growth >= 0 ? "+" : ""}${d.today.growth.toFixed(0)}% vs. ontem` : "")
-                  : undefined
-              }
-            >
-              {loading ? (
-                <Skeleton className="h-64 w-full rounded-xl" />
-              ) : (d?.daily_series.length ?? 0) === 0 ? (
-                <p className="py-16 text-center text-sm text-muted-foreground">Sem vendas pagas no período.</p>
-              ) : (
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={d!.daily_series} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="22%">
-                      <CartesianGrid vertical={false} stroke="oklch(0.93 0 0)" />
-                      <XAxis
-                        dataKey="date"
-                        tickLine={false}
-                        axisLine={false}
-                        tick={{ fontSize: 11, fill: "oklch(0.55 0 0)" }}
-                        tickFormatter={(v: string) => `${v.slice(8, 10)}/${v.slice(5, 7)}`}
-                        minTickGap={18}
-                      />
-                      <YAxis
-                        tickLine={false}
-                        axisLine={false}
-                        width={64}
-                        tick={{ fontSize: 11, fill: "oklch(0.55 0 0)" }}
-                        tickFormatter={(v: number) => brlShort(v)}
-                      />
-                      <Tooltip
-                        cursor={{ fill: "oklch(0.96 0 0)" }}
-                        contentStyle={{ borderRadius: 12, border: "1px solid oklch(0.9 0 0)", fontSize: 12 }}
-                        labelFormatter={(v: string) => new Date(`${v}T12:00:00`).toLocaleDateString("pt-BR")}
-                        formatter={(value: number, _n, item) => [
-                          `${brl(value)} · ${num((item?.payload as { orders?: number })?.orders ?? 0)} pedido(s)`,
-                          "Faturamento",
-                        ]}
-                      />
-                      <Bar dataKey="revenue" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </SectionCard>
-
-            {/* Mais vendidos */}
-            <SectionCard
-              title="Mais vendidos"
-              action={
-                <Link to="/admin/dashboard" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-                  Ver analytics
-                </Link>
-              }
-            >
-              {loading ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 5 }).map((_, k) => (
-                    <Skeleton key={k} className="h-12 rounded-xl" />
-                  ))}
-                </div>
-              ) : (d?.top_products.length ?? 0) === 0 ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma venda no período.</p>
-              ) : (
-                <ol className="space-y-2.5">
-                  {d!.top_products.slice(0, 6).map((p, idx) => (
-                    <li key={p.product_id} className="flex items-center gap-3">
-                      <span className="w-4 text-xs font-semibold text-muted-foreground tabular-nums">{idx + 1}</span>
-                      <ProductImage
-                        src={p.image_url}
-                        alt=""
-                        sizes="40px"
-                        className="h-10 w-10 shrink-0 rounded-lg bg-neutral-100"
-                        imgClassName="p-1 mix-blend-multiply"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium">{formatProductName(p.name)}</div>
-                        <div className="text-xs text-muted-foreground">{num(p.qty)} un.</div>
-                      </div>
-                      <span className="text-sm font-semibold tabular-nums">{brl(p.revenue)}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </SectionCard>
-          </div>
-
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            {/* Últimos pedidos */}
-            <SectionCard
-              title="Últimos pedidos"
-              action={
-                <Link to="/admin/pedidos" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-                  Ver todos
-                </Link>
-              }
-            >
-              {loading ? (
-                <Skeleton className="h-56 w-full rounded-xl" />
-              ) : (d?.recent_orders.length ?? 0) === 0 ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">Nenhum pedido no período.</p>
-              ) : (
-                <div className="-mx-2 overflow-x-auto">
-                  <table className="w-full min-w-[520px] text-sm">
-                    <thead>
-                      <tr className="text-left text-xs text-muted-foreground">
-                        <th className="px-2 pb-2 font-medium">Pedido</th>
-                        <th className="px-2 pb-2 font-medium">Cliente</th>
-                        <th className="px-2 pb-2 font-medium">Status</th>
-                        <th className="px-2 pb-2 text-right font-medium">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
-                      {d!.recent_orders.slice(0, 8).map((o) => (
-                        <tr key={o.id} className="hover:bg-neutral-50">
-                          <td className="px-2 py-2.5">
-                            <Link
-                              to="/admin/pedidos/$orderId"
-                              params={{ orderId: o.id }}
-                              className="font-medium hover:text-primary"
-                            >
-                              #{o.order_number}
-                            </Link>
-                            <div className="text-[11px] text-muted-foreground">
-                              {new Date(o.created_at).toLocaleDateString("pt-BR")}
-                            </div>
-                          </td>
-                          <td className="max-w-[200px] px-2 py-2.5">
-                            <div className="truncate">{o.customer}</div>
-                            <div className="truncate text-[11px] text-muted-foreground">{o.city}</div>
-                          </td>
-                          <td className="px-2 py-2.5">
-                            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", orderStatusBadgeClass(o.status))}>
-                              {orderStatusLabel[o.status ?? ""] ?? o.status}
-                            </span>
-                          </td>
-                          <td className="px-2 py-2.5 text-right font-semibold tabular-nums">{brl(o.total)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </SectionCard>
-
-            {/* Estoque baixo */}
-            <SectionCard
-              title="Estoque baixo"
-              description="Produtos ativos com 5 unidades ou menos"
-              action={
-                <Link to="/admin/produtos" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-                  Produtos
-                </Link>
-              }
-            >
-              {loading ? (
-                <Skeleton className="h-40 w-full rounded-xl" />
-              ) : (d?.low_stock.length ?? 0) === 0 ? (
-                <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground">
-                  <Package className="h-5 w-5" />
-                  Estoque em dia.
-                </div>
-              ) : (
-                <ul className="space-y-2.5">
-                  {d!.low_stock.slice(0, 6).map((p) => (
-                    <li key={p.id} className="flex items-center gap-3">
-                      <AlertTriangle className={cn("h-4 w-4 shrink-0", p.stock <= 0 ? "text-primary" : "text-amber-500")} />
-                      <div className="min-w-0 flex-1 truncate text-sm">{formatProductName(p.name)}</div>
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-                          p.stock <= 0 ? "bg-red-50 text-primary" : "bg-amber-50 text-amber-700",
-                        )}
-                      >
-                        {p.stock <= 0 ? "Esgotado" : `${p.stock} un.`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </SectionCard>
-          </div>
-
-          {/* Atalhos operacionais */}
-          <section aria-label="Atalhos" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[
-              { title: "Novo produto", href: "/admin/produtos", icon: Package },
-              { title: "Fila de produção", href: "/admin/producao", icon: Factory },
-              { title: "Faturamento (NF-e)", href: "/admin/fiscal/pedidos", icon: CreditCard },
-              { title: "Envios", href: "/admin/envios", icon: Truck },
-            ].map((s) => (
-              <Link
-                key={s.title}
-                to={s.href}
-                className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm font-medium transition-colors hover:border-neutral-300"
-              >
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-neutral-100">
-                  <s.icon className="h-4 w-4" />
-                </span>
-                {s.title}
-              </Link>
+        <Card className="overflow-hidden rounded-2xl border-neutral-200 shadow-none">
+          <CardContent className="divide-y p-0">
+            {tasks.map((t) => (
+              <TaskRow key={t.id} task={t} today={today} />
             ))}
-          </section>
-        </>
+          </CardContent>
+        </Card>
       )}
+
+      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        As mensagens sugeridas abrem na conversa do WhatsApp da loja para você revisar e enviar. Os números da loja
+        (faturamento, lucro, visitantes) ficam em Gestão da loja.
+      </p>
     </PageShell>
+  );
+}
+
+function TaskRow({ task: t, today }: { task: CommercialTask; today: string }) {
+  const router = useRouter();
+  const p = PRIORITY[t.priority];
+  const d = dueLabel(t.due, today);
+  return (
+    <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 gap-3">
+        <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", p.dot)} aria-hidden />
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold">{t.title}</span>
+            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", p.badge)}>{p.label}</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{TYPE_LABEL[t.type]}</span>
+          </div>
+          <div className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+            {t.customer ? <span className="font-medium text-foreground">{t.customer}</span> : null}
+            {t.phone ? <span className="tabular-nums">{t.phone}</span> : null}
+            {t.reference ? <span>{t.reference}</span> : null}
+            {t.amount ? <span className="tabular-nums">{formatBRL(t.amount)}</span> : null}
+          </div>
+          <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 translate-y-0.5 text-primary" />
+            <span className="min-w-0 flex-1">{t.next_action}</span>
+          </div>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center justify-between gap-2 pl-5 sm:flex-col sm:items-end sm:pl-0">
+        <span className={cn("text-xs", d.tone)}>{d.text}</span>
+        <div className="flex gap-1.5">
+          {t.chat_id ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 text-emerald-700"
+              title={t.message ?? "Abrir conversa"}
+              onClick={() =>
+                router.navigate({ to: "/admin/whatsapp", search: { chat: t.chat_id!, ...(t.message ? { texto: t.message } : {}) } })
+              }
+            >
+              <MessageCircle className="h-3.5 w-3.5" /> Responder
+            </Button>
+          ) : t.phone ? (
+            <Button size="sm" variant="outline" className="h-8 gap-1.5 text-emerald-700" asChild>
+              <a href={whatsappLink(t.phone, t.message ?? undefined)} target="_blank" rel="noreferrer" title={t.message ?? "Abrir conversa"}>
+                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+              </a>
+            </Button>
+          ) : null}
+          <Button size="sm" variant="outline" className="h-8" onClick={() => router.history.push(t.href)}>
+            Abrir
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

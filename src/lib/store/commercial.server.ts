@@ -20,7 +20,7 @@ export type CommercialTaskType =
   | "pronto_envio"
   | "envio_sem_entrega"
   | "pos_venda"
-  | "chat_site"
+  | "nota_fiscal"
   | "oportunidade"
   | "whatsapp_sem_resposta"
   | "whatsapp_retorno";
@@ -57,13 +57,14 @@ const first = (name: string | null | undefined) => (name ?? "").trim().split(/\s
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const daysSince = (iso: string | null | undefined) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / DAY) : 0);
 const plusDays = (iso: string, days: number) => dayISO(new Date(new Date(iso).getTime() + days * DAY));
+const onlyDigits = (v: string | null | undefined) => String(v ?? "").replace(/\D/g, "");
 
 /** Calcula as pendências. Recebe o cliente do banco (service role) para poder ser testado fora do servidor. */
 export async function buildCommercialCenter(db: SupabaseClient<Database>): Promise<CommercialCenter> {
   const today = todayISO();
   const tasks: CommercialTask[] = [];
 
-  const [quotesRes, ordersRes, jobsRes, chatsRes, dealsRes] = await Promise.all([
+  const [quotesRes, ordersRes, jobsRes, dealsRes, invoicesRes] = await Promise.all([
     db
       .from("store_quotes")
       .select("id, quote_number, status, customer_name, customer_company, customer_phone, total, valid_until, created_at, updated_at")
@@ -71,23 +72,28 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
     db
       .from("store_orders")
       // Todos os pedidos: os já concluídos servem para saber que a produção deles acabou.
-      .select("id, order_number, status, customer_name, customer_phone, total, created_at, updated_at, metadata, archived_at, customer_id"),
+      .select("id, order_number, status, customer_name, customer_phone, customer_document, total, created_at, updated_at, metadata, archived_at, customer_id"),
     db.from("store_production_jobs").select("source, source_id, reference, stage, deadline, customer_name"),
-    db
-      .from("sales_conversations")
-      .select("id, customer_name, customer_phone, last_message_at, created_at")
-      .eq("status", "human"),
     db
       .from("crm_deals")
       .select("id, title, stage, value, next_action, next_action_at, stage_changed_at, created_at, customer_id")
       .not("stage", "in", "(ganho,perdido)"),
+    // NF-e autorizadas em produção (as de homologação não valem como nota emitida).
+    // `environment` existe no banco (migration 20261129120000) mas ainda não no types.ts gerado.
+    db
+      .from("fiscal_invoices")
+      .select("order_id, quote_id")
+      .eq("status", "authorized")
+      .eq("environment" as "status", "producao" as "authorized"),
   ]);
-  for (const r of [quotesRes, ordersRes, jobsRes, chatsRes, dealsRes]) {
+  for (const r of [quotesRes, ordersRes, jobsRes, dealsRes, invoicesRes]) {
     if (r.error) throw new Error(r.error.message);
   }
   const quotes = quotesRes.data ?? [];
   const orders = ordersRes.data ?? [];
   /** Pedido que já saiu da produção (ou não vai mais ser produzido). */
+  /** Pedido pago (ou já enviado/entregue): a venda aconteceu e pode precisar de nota. */
+  const NOTA_STATUS = ["paid", "processing", "ready_to_ship", "shipped", "delivered", "completed"];
   const DONE_ORDER = ["shipped", "delivered", "completed", "cancelled", "canceled", "refunded"];
   /** Só orçamento pago (sinal ou total) produz. */
   const PAID_QUOTE = ["paid_50", "paid_100"];
@@ -235,8 +241,36 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
   }
 
   // ---------------- Pedidos ----------------
+  const invoiced = new Set(
+    (invoicesRes.data ?? []).flatMap((f) => [f.order_id, f.quote_id]).filter((v): v is string => !!v),
+  );
   for (const o of orders) {
     if (o.archived_at) continue;
+    // Nota a emitir: venda paga para CNPJ (academia, loja) nos últimos 60 dias, sem NF-e autorizada em produção.
+    const quoteId = (o.metadata as { quote_id?: string } | null)?.quote_id ?? null;
+    if (
+      NOTA_STATUS.includes(o.status) &&
+      onlyDigits(o.customer_document).length === 14 &&
+      daysSince(o.created_at) <= 60 &&
+      !invoiced.has(o.id) &&
+      !(quoteId && invoiced.has(quoteId))
+    ) {
+      tasks.push({
+        customer: o.customer_name,
+        phone: o.customer_phone,
+        reference: o.order_number,
+        href: "/admin/fiscal/pedidos",
+        created_at: o.created_at,
+        amount: Number(o.total ?? 0),
+        id: `nota_fiscal:${o.id}`,
+        type: "nota_fiscal",
+        priority: "media",
+        title: `Emitir a NF-e do ${o.order_number} (cliente com CNPJ)`,
+        due: plusDays(o.created_at, 2),
+        next_action: "Emitir a nota na Central de faturamento e enviar ao cliente pelo WhatsApp.",
+        message: null,
+      });
+    }
     const href = `/admin/pedidos/${o.id}`;
     const base = { customer: o.customer_name, phone: o.customer_phone, reference: o.order_number, href, created_at: o.created_at, amount: Number(o.total ?? 0) };
     const age = Date.now() - new Date(o.created_at).getTime();
@@ -278,26 +312,7 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
     }
   }
 
-  // ---------------- Conversas ----------------
-  for (const c of chatsRes.data ?? []) {
-    tasks.push({
-      id: `chat_site:${c.id}`,
-      type: "chat_site",
-      priority: "alta",
-      title: "Chat do site aguardando atendimento humano",
-      customer: c.customer_name,
-      phone: c.customer_phone,
-      reference: null,
-      href: "/admin/atendimento",
-      created_at: c.created_at,
-      due: dayISO(c.last_message_at ?? c.created_at),
-      next_action: "Assumir a conversa no Atendimento.",
-      message: null,
-      amount: null,
-    });
-  }
-
-  // ---------------- Oportunidades do Pipeline ----------------
+  // ---------------- Oportunidades (crm_deals: chat do site e as criadas na ficha do cliente) ----------------
   const deals = dealsRes.data ?? [];
   const dealCustomerIds = [...new Set(deals.map((d) => d.customer_id).filter((v): v is string => !!v))];
   const { data: dealCustomers, error: dcErr } = dealCustomerIds.length
@@ -313,7 +328,7 @@ export async function buildCommercialCenter(db: SupabaseClient<Database>): Promi
       customer: c ? c.company || c.full_name : null,
       phone: c?.phone ?? null,
       reference: d.title,
-      href: c ? `/admin/clientes/${c.id}` : "/admin/crm",
+      href: c ? `/admin/clientes/${c.id}` : "/admin/clientes",
       created_at: d.created_at,
       message: null,
       amount: d.value ? Number(d.value) : null,

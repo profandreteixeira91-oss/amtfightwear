@@ -19,11 +19,14 @@ import {
   Plus,
   Search,
   Send,
+  ShoppingBag,
   UserPlus,
   Zap,
 } from "lucide-react";
 import {
   adminWaActivateInbox,
+  adminWaCatalog,
+  adminWaSendProduct,
   adminWaCreateCustomer,
   adminWaGetChat,
   adminWaImportHistory,
@@ -517,6 +520,7 @@ function Conversation({ chatId, draft, onBack }: { chatId: string; draft?: strin
           <Button size="icon" variant="ghost" className="h-10 w-10 shrink-0" title="Enviar foto ou PDF (o texto vira legenda)" onClick={() => fileRef.current?.click()}>
             <Paperclip className="h-4 w-4" />
           </Button>
+          <ProductPicker chatId={chatId} onSent={refresh} />
           <Textarea
             rows={1}
             value={text}
@@ -667,6 +671,80 @@ function Bubble({ m }: { m: WaMessage }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Botão "Produto": manda foto + nome + preço + link de um produto ativo do catálogo (e, se marcado, o guia de medidas). */
+function ProductPicker({ chatId, onSent }: { chatId: string; onSent: () => void }) {
+  const catalogFn = useServerFn(adminWaCatalog);
+  const sendFn = useServerFn(adminWaSendProduct);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [sizeGuide, setSizeGuide] = useState(false);
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin", "wa", "catalog"],
+    queryFn: () => catalogFn(),
+    enabled: open,
+    staleTime: 300_000,
+  });
+  const send = useMutation({
+    mutationFn: (productId: string) => sendFn({ data: { id: chatId, productId, sizeGuide } }),
+    onSuccess: (r) => {
+      toast.success(r.withImage ? "Produto enviado" : "Produto enviado (sem foto)");
+      setOpen(false);
+      setQ("");
+      onSent();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const term = q.trim().toLowerCase();
+  const list = (data ?? []).filter((p) => !term || p.name.toLowerCase().includes(term)).slice(0, 60);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button size="icon" variant="ghost" className="h-10 w-10 shrink-0" title="Enviar produto do catálogo">
+          <ShoppingBag className="h-4 w-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-96 p-2">
+        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar produto…" className="h-8" />
+        <label className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <input type="checkbox" checked={sizeGuide} onChange={(e) => setSizeGuide(e.target.checked)} />
+          Incluir o link do guia de medidas
+        </label>
+        <div className="mt-2 max-h-72 overflow-y-auto">
+          {isLoading ? (
+            <div className="grid place-items-center py-6">
+              <Loader2 className="h-4 w-4 animate-spin" />
+            </div>
+          ) : list.length === 0 ? (
+            <p className="py-4 text-center text-xs text-muted-foreground">Nenhum produto ativo encontrado.</p>
+          ) : (
+            list.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={send.isPending}
+                onClick={() => send.mutate(p.id)}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-muted disabled:opacity-50"
+              >
+                {p.image_url ? (
+                  <img src={p.image_url} alt="" className="h-9 w-9 shrink-0 rounded object-cover" loading="lazy" />
+                ) : (
+                  <div className="h-9 w-9 shrink-0 rounded bg-muted" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm">{p.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {Number(p.price).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </div>
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
