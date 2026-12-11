@@ -19,6 +19,12 @@ function isMissingRecord(error: unknown): boolean {
   return error instanceof RejectedShippingRequest && (error.status === 404 || /n[ãa]o encontrad|not found/i.test(error.message));
 }
 
+/** Guarda no histórico do pedido a recusa do Melhor Envio, para a auditoria não depender do aviso na tela. */
+async function logShippingFailure(orderId: string, what: string, error: unknown, metadata: Record<string, unknown>): Promise<void> {
+  const { logOrderEvent } = await import("./order-events.server");
+  await logOrderEvent({ order_id: orderId, event: "shipping_error", message: `${what}: ${error instanceof Error ? error.message : String(error)}`, metadata });
+}
+
 export const EXPIRED_CART_MESSAGE = "Este envio não está mais no carrinho do Melhor Envio (o item expira se ficar sem pagamento ou foi apagado no site deles). O pedido foi liberado: escolha o frete de novo.";
 
 export async function meRequest(path: string, env: string, body?: unknown, method?: "DELETE"): Promise<unknown> {
@@ -34,8 +40,12 @@ export async function meRequest(path: string, env: string, body?: unknown, metho
   let value: unknown;
   try { value = JSON.parse(text); } catch { value = null; }
   if (!response.ok) {
-    const parsed = z.object({ message: z.string().optional(), errors: z.record(z.string(), z.unknown()).optional() }).safeParse(value);
-    const message = parsed.success ? parsed.data.message || Object.values(parsed.data.errors || {}).flat().join("; ") : "Não foi possível concluir a operação.";
+    const parsed = z.object({ message: z.string().optional(), error: z.string().optional(), errors: z.record(z.string(), z.unknown()).optional() }).safeParse(value);
+    // O 422 do Melhor Envio vem com "The given data was invalid." e o motivo por campo em `errors`: mostra os dois.
+    const fields = parsed.success ? Object.entries(parsed.data.errors || {}).map(([field, reason]) => `${field}: ${[reason].flat().map(String).join(", ")}`) : [];
+    const message = parsed.success
+      ? [parsed.data.message || parsed.data.error, ...fields].filter(Boolean).join(" · ") || "Não foi possível concluir a operação."
+      : text.trim().slice(0, 300) || "Não foi possível concluir a operação.";
     const errorMessage = `Melhor Envio [${response.status}]: ${message}`;
     if (response.status >= 400 && response.status < 500 && response.status !== 408) throw new RejectedShippingRequest(errorMessage, response.status);
     throw new Error(errorMessage);
@@ -201,6 +211,7 @@ export async function addShippingToCart(order: ShippingOrder, service: { service
   }));
   } catch (error) {
     if (error instanceof RejectedShippingRequest) await releaseShipping(order.id, claim);
+    await logShippingFailure(order.id, "Frete não foi para o carrinho", error, { service_id: service.service_id, agency_id: service.agency_id ?? null, nfe: !!nfe, volumes });
     throw error;
   }
   await saveShippingOrder(order.id, { melhor_envio_cart_id: response.id, melhor_envio_protocol: response.protocol || null, melhor_envio_service_id: service.service_id, melhor_envio_service_name: service.service_name || null, melhor_envio_status: "in_cart", melhor_envio_env: settings.env });
@@ -259,6 +270,7 @@ export async function checkoutShipping(order: ShippingOrder): Promise<void> {
     await meRequest("/me/shipment/checkout", env, { orders: [current.id] });
   } catch (error) {
     if (error instanceof RejectedShippingRequest) await releaseShipping(order.id, claim);
+    await logShippingFailure(order.id, "Etiqueta não foi comprada", error, { shipment_id: current.id });
     throw error;
   }
   const confirmed = await shipmentStatus(order, env);
