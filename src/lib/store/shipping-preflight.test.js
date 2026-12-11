@@ -40,6 +40,11 @@ describe("pré-validação da contratação", () => {
     expect(packageIssues(service, [{ weight: 1, width: 20, height: 5, length: 30 }], 64.9)).toEqual([]);
     expect(packageIssues(service, [{ weight: 31, width: 20, height: 5, length: 30 }], 1001)).toHaveLength(2);
   });
+  it("não bloqueia medida abaixo do mínimo (o Melhor Envio cobra pelo mínimo)", () => {
+    const service = { restrictions: { formats: { box: { weight: { min: 0.001, max: 30 }, width: { min: 11, max: 80 }, height: { min: 5, max: 120 }, length: { min: 16, max: 60 } } } } };
+    expect(packageIssues(service, [{ weight: 0.1, width: 15, height: 4, length: 15 }], 64.9)).toEqual([]);
+    expect(packageIssues(service, [{ weight: 0.1, width: 15, height: 121, length: 15 }], 64.9)).toHaveLength(1);
+  });
   it("preserva aliases de endereço legado ao preencher a revisão", () => {
     expect(normalizeRecipient({ customer_name: "Cliente", customer_email: "cliente@example.com", customer_phone: null, customer_document: null, shipping_address: { logradouro: "Rua", numero: "10", bairro: "Centro", cidade: "Santos", zipcode: "11035-190", uf: "sp" } })).toMatchObject({ address: "Rua", number: "10", district: "Centro", city: "Santos", postal_code: "11035190", state_abbr: "SP" });
   });

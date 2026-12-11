@@ -69,10 +69,15 @@ export function packageIssues(service: unknown, volumes: ShipmentVolume[], insur
   const maximum = range?.max_dec ?? range?.max;
   if ((range?.min != null && insurance < range.min) || (maximum != null && insurance > maximum)) issues.push("Valor declarado fora do limite desta transportadora. Selecione outro serviço.");
   const box = restrictions?.formats?.box;
+  // Só o máximo bloqueia: abaixo do mínimo o Melhor Envio aceita e cobra pela medida mínima (como no site dele).
   if (box) for (const [index, volume] of volumes.entries()) {
     for (const key of ["width", "height", "length", "weight"] as const) {
       const rule = box[key];
-      if (!Number.isFinite(volume[key]) || volume[key] <= 0 || (rule.min != null && volume[key] < rule.min) || (rule.max != null && volume[key] > rule.max)) issues.push(`Volume ${index + 1}: ${key === "weight" ? "peso" : { width: "largura", height: "altura", length: "comprimento" }[key]} fora dos limites da transportadora.`);
+      if (!Number.isFinite(volume[key]) || volume[key] <= 0 || (rule.max != null && volume[key] > rule.max)) {
+        const unit = key === "weight" ? " kg" : " cm";
+        const label = key === "weight" ? "peso" : { width: "largura", height: "altura", length: "comprimento" }[key];
+        issues.push(`Volume ${index + 1}: ${label} de ${volume[key]}${unit} acima do limite da transportadora${rule.max != null ? ` (máx. ${rule.max}${unit})` : ""}.`);
+      }
     }
     if (box.sum != null && volume.width + volume.height + volume.length > box.sum) issues.push(`Volume ${index + 1}: soma das dimensões excede o limite.`);
   }
