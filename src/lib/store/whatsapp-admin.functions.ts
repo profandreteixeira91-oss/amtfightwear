@@ -10,20 +10,15 @@ export type OwnerWhatsAppStatus = {
   state: "open" | "connecting" | "close" | null;
   connectedNumber: string | null;
   profileName: string | null;
-  /** Números que recebem o aviso de pedido pago (mascarados). */
-  recipients: string[];
   error: string | null;
 };
 
-const mask = (n: string) => (n.length > 6 ? `+${n.slice(0, 4)} ••••• ${n.slice(-4)}` : "••••");
-
-/** Situação do WhatsApp da loja, sem expor chaves nem números completos dos destinatários. */
+/** Situação do WhatsApp da loja, sem expor chaves. */
 export const adminGetOwnerWhatsAppStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<OwnerWhatsAppStatus> => {
     await assertSaasOwner(context);
     const evo = await import("@/lib/whatsapp/evolution.server");
-    const { ownerRecipients } = await import("@/lib/store/whatsapp.server");
     const cfg = evo.evolutionConfig();
     const base: OwnerWhatsAppStatus = {
       configured: !!cfg,
@@ -31,7 +26,6 @@ export const adminGetOwnerWhatsAppStatus = createServerFn({ method: "GET" })
       state: null,
       connectedNumber: null,
       profileName: null,
-      recipients: ownerRecipients().map(mask),
       error: null,
     };
     if (!cfg) return base;
@@ -70,15 +64,6 @@ export const adminDisconnectStoreWhatsApp = createServerFn({ method: "POST" })
     const { evolutionLogout } = await import("@/lib/whatsapp/evolution.server");
     await evolutionLogout();
     return { ok: true };
-  });
-
-/** Envia um aviso de pedido pago fictício para os números do dono. */
-export const adminSendOwnerWhatsAppTest = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    await assertSaasOwner(context);
-    const { sendToOwners, ownerTestMessage } = await import("@/lib/store/whatsapp.server");
-    return sendToOwners(ownerTestMessage());
   });
 
 /* ------------------------- Rastreio para os clientes ------------------------- */

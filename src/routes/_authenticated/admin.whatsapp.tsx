@@ -279,8 +279,7 @@ function InboxSetup() {
           "O número da loja está desconectado. Conecte em Configurações › Notificações."
         ) : !s.webhookActive ? (
           <>
-            <b>Ative a caixa de entrada</b> para as mensagens do número da loja chegarem aqui. Os avisos automáticos de pedido continuam
-            iguais.
+            <b>Ative a caixa de entrada</b> para as mensagens do número da loja chegarem aqui.
           </>
         ) : (
           <>

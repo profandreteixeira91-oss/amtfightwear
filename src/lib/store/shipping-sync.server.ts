@@ -4,7 +4,7 @@
  * O webhook do Melhor Envio avisa quando a etiqueta é criada ou editada, mas não avisa de forma confiável a
  * postagem e a entrega (vêm do rastreio da transportadora). Esta sincronização roda a cada 30 minutos (Cron
  * Trigger do Worker, tarefa `shipping:sync`) e também pelo botão "Atualizar rastreio": consulta todos os envios
- * em andamento de uma vez, grava código, "Enviado" e "Entregue" e avisa o cliente no WhatsApp e no app da loja.
+ * em andamento de uma vez, grava código, "Enviado" e "Entregue" e avisa o cliente no app da loja (WhatsApp, só pelo dono).
  */
 import { z } from "zod";
 import { loadShippingSettings, meRequest, shippingDb, type ShippingOrder } from "./shipping-admin.server";
@@ -23,7 +23,7 @@ const TrackingRow = z
   })
   .passthrough();
 
-/** Grava a mudança, registra no histórico e avisa o cliente (WhatsApp e notificação no app da loja). */
+/** Grava a mudança, registra no histórico e avisa o cliente na notificação do app da loja. */
 export async function applyShipmentUpdate(order: ShippingOrder, shipment: ShipmentSnapshot): Promise<boolean> {
   const { patch, becameShipped, becameDelivered, newTracking } = orderPatchFromShipment(order, shipment);
   const changed = Object.keys(patch).length > 0;
@@ -56,9 +56,6 @@ export async function applyShipmentUpdate(order: ShippingOrder, shipment: Shipme
     } catch (err) {
       console.error("[envio] notificação do rastreio falhou", err);
     }
-    // Só a entrega avisa no WhatsApp; o envio e o código de rastreio o dono manda à mão.
-    const { notifyShipmentUpdate } = await import("./whatsapp.server");
-    await notifyShipmentUpdate(order.id);
   }
   return true;
 }

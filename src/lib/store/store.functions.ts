@@ -860,13 +860,6 @@ export const adminUpdateOrderStatus = createServerFn({ method: "POST" })
     }
 
     try {
-      const { sendWhatsAppOrderStatus, eventFromStatusTransition } = await import("@/lib/store/whatsapp.server");
-      const evt = eventFromStatusTransition(data.status, data.payment_status);
-      if (evt) await sendWhatsAppOrderStatus(data.id, evt);
-    } catch (err) {
-      console.error("[whatsapp] status update notify failed", err);
-    }
-    try {
       const { createOrderNotification, notifyEventFromStatus } = await import("@/lib/store/notifications.server");
       const evt = notifyEventFromStatus(data.status, data.payment_status);
       if (evt) await createOrderNotification(data.id, evt);

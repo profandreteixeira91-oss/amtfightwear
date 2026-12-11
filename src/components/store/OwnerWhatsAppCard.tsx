@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, Circle, Loader2, LogOut, QrCode, RefreshCw, Send, Smartphone } from "lucide-react";
+import { CheckCircle2, Circle, Loader2, LogOut, QrCode, RefreshCw, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,6 @@ import {
   adminConnectStoreWhatsApp,
   adminDisconnectStoreWhatsApp,
   adminGetOwnerWhatsAppStatus,
-  adminSendOwnerWhatsAppTest,
 } from "@/lib/store/whatsapp-admin.functions";
 
 const formatPhone = (digits: string) => {
@@ -19,13 +18,12 @@ const formatPhone = (digits: string) => {
   return d.length >= 10 ? `+55 (${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}` : `+${digits}`;
 };
 
-/** WhatsApp da loja (Evolution API): conexão do número, avisos ao dono e aos clientes. */
+/** WhatsApp da loja (Evolution API): conexão do número. Pedidos não geram mensagem automática. */
 export function OwnerWhatsAppCard() {
   const qc = useQueryClient();
   const getStatus = useServerFn(adminGetOwnerWhatsAppStatus);
   const connectFn = useServerFn(adminConnectStoreWhatsApp);
   const disconnectFn = useServerFn(adminDisconnectStoreWhatsApp);
-  const sendTest = useServerFn(adminSendOwnerWhatsAppTest);
   const [confirm, confirmDialog] = useConfirm();
 
   const [qr, setQr] = useState<{ base64: string | null; pairingCode: string | null } | null>(null);
@@ -67,20 +65,10 @@ export function OwnerWhatsAppCard() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível desconectar."),
   });
 
-  const test = useMutation({
-    mutationFn: () => sendTest(),
-    onSuccess: (r) => {
-      if (r.sent > 0) toast.success(`Teste enviado para ${r.sent} número(s). Confira o WhatsApp.`);
-      else toast.error(r.errors[0] ?? "Nada foi enviado.");
-      if (r.sent > 0 && r.errors.length) toast.warning(`Falhou em ${r.errors.length} número(s): ${r.errors[0]}`);
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Falha ao enviar o teste."),
-  });
-
   const handleDisconnect = async () => {
     const ok = await confirm({
       title: "Desconectar o WhatsApp da loja?",
-      description: "Os avisos de pedido para você e para os clientes param até um número ser conectado de novo.",
+      description: "A caixa de entrada e os envios pelo painel (rastreio, orçamento, NF-e) param até um número ser conectado de novo.",
       confirmLabel: "Desconectar",
       destructive: true,
     });
@@ -90,13 +78,12 @@ export function OwnerWhatsAppCard() {
   const steps = [
     { done: !!s?.configured, text: "Servidor de WhatsApp configurado (EVOLUTION_API_URL e EVOLUTION_API_KEY)" },
     { done: connected, text: "Número da loja conectado" },
-    { done: (s?.recipients.length ?? 0) > 0, text: "Seu número em WHATSAPP_ADMIN_TO, para receber os avisos de pedido pago" },
   ];
 
   return (
     <SectionCard
       title="WhatsApp da loja"
-      description="Você recebe um aviso quando um pedido é pago, com itens e nome a bordar, e o cliente recebe as atualizações de pagamento, produção e entrega (o envio e o rastreio você manda pelo pedido)."
+      description="Número usado na caixa de entrada e nos envios que você faz pelo painel (rastreio, orçamento, NF-e). Os pedidos não mandam mensagem automática: você avisa o cliente quando quiser."
       action={
         <span
           className={
@@ -221,21 +208,7 @@ export function OwnerWhatsAppCard() {
           </div>
         )}
 
-        {s && s.recipients.length > 0 && (
-          <div className="text-sm text-muted-foreground">
-            Avisos de pedido pago para: <span className="font-medium text-foreground">{s.recipients.join(", ")}</span>
-          </div>
-        )}
-
         <div className="flex flex-wrap items-center gap-3">
-          <Button
-            onClick={() => test.mutate()}
-            disabled={!connected || (s?.recipients.length ?? 0) === 0 || test.isPending}
-            className="rounded-full"
-          >
-            {test.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            Enviar teste
-          </Button>
           <Button variant="outline" onClick={() => status.refetch()} disabled={status.isFetching} className="rounded-full">
             <RefreshCw className={status.isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
             Verificar conexão

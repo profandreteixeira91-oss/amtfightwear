@@ -48,7 +48,7 @@ export const Route = createFileRoute("/_authenticated/admin/envios")({
 
 /** Etiquetas por link de impressão (e por chamada ao servidor). */
 const PRINT_BATCH = 20;
-/** Pedidos por chamada de rastreio (cada um consulta o Melhor Envio; só a entrega avisa o cliente). */
+/** Pedidos por chamada de rastreio (cada um consulta o Melhor Envio). */
 const SYNC_BATCH = 5;
 
 const STAGE_HELP: Record<ShippingStage, string> = {
@@ -219,7 +219,7 @@ function ShippingQueuePage() {
     await refresh();
   };
 
-  /** Marca "Pronto para envio" (o cliente é avisado) e compra a etiqueta dos que têm frete escolhido. */
+  /** Marca "Pronto para envio" e compra a etiqueta dos que têm frete escolhido. */
   const markReady = async () => {
     const list = selectedRows.filter((r) => r.status !== READY_TO_SHIP);
     const already = selectedRows.filter((r) => r.status === READY_TO_SHIP);

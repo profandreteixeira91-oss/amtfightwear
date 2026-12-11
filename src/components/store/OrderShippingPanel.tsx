@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils";
  *  1. Frete: o que o cliente escolheu no checkout ou um da cotação (orçamentos sempre cotam aqui);
  *  2. Revisar destinatário, embalagem e agência, e colocar no carrinho do Melhor Envio;
  *  3. Pagar a etiqueta com o saldo da carteira (com recarga por Pix sem sair do sistema);
- *  4. Imprimir a etiqueta e acompanhar o rastreio (o cliente é avisado no WhatsApp).
+ *  4. Imprimir a etiqueta e acompanhar o rastreio (o aviso no WhatsApp é o dono quem manda).
  * Com NF-e autorizada, o envio vai com a chave da nota; sem ela, com declaração de conteúdo.
  */
 export function OrderShippingPanel({
