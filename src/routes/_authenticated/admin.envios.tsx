@@ -48,7 +48,7 @@ export const Route = createFileRoute("/_authenticated/admin/envios")({
 
 /** Etiquetas por link de impressão (e por chamada ao servidor). */
 const PRINT_BATCH = 20;
-/** Pedidos por chamada de rastreio (cada um consulta o Melhor Envio e avisa o cliente). */
+/** Pedidos por chamada de rastreio (cada um consulta o Melhor Envio; só a entrega avisa o cliente). */
 const SYNC_BATCH = 5;
 
 const STAGE_HELP: Record<ShippingStage, string> = {
@@ -57,7 +57,7 @@ const STAGE_HELP: Record<ShippingStage, string> = {
   cart: "Envios no carrinho do Melhor Envio, ainda sem pagamento. Selecione e compre as etiquetas de uma vez com o saldo da carteira.",
   print: "Etiquetas pagas que ainda não foram impressas. Selecione e gere um link com todas para imprimir.",
   post: "Etiquetas impressas esperando a postagem ou a coleta. Dá para imprimir de novo e atualizar o rastreio.",
-  transit: "Pacotes postados a caminho do cliente. Atualize o rastreio para avisar o cliente de cada etapa.",
+  transit: "Pacotes postados a caminho do cliente. Atualize o rastreio para acompanhar cada etapa; o código vai ao cliente só quando você envia (Rastreio no WhatsApp).",
 };
 
 type PrintLink = { url: string; orders: string[] };

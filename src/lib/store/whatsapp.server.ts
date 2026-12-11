@@ -1,7 +1,9 @@
 /**
  * Avisos de pedido no WhatsApp, enviados pela Evolution API (ver
  * src/lib/whatsapp/evolution.server.ts):
- *  - para o CLIENTE: pagamento confirmado, produção, envio, código de rastreio e entrega;
+ *  - para o CLIENTE: pagamento confirmado, produção, pronto para envio e entrega;
+ *  - o envio e o código de rastreio NÃO são automáticos: o dono manda quando quiser
+ *    (botão "Enviar no WhatsApp" do pedido ou Rastreio no WhatsApp, em Envios);
  *  - para o DONO (WHATSAPP_ADMIN_TO): pedido pago, com itens e nome a bordar.
  *
  * Idempotente: cada aviso grava `whatsapp_notified.<chave>` em store_orders e
@@ -10,7 +12,7 @@
  */
 import { evolutionConfig, normalizeWhatsAppNumber, sendWhatsAppText } from "@/lib/whatsapp/evolution.server";
 
-type StatusEvent = "paid" | "processing" | "ready_to_ship" | "shipped" | "delivered";
+type StatusEvent = "paid" | "processing" | "ready_to_ship" | "delivered";
 
 type OrderRow = {
   id: string;
@@ -71,13 +73,6 @@ function buildCustomerMessage(event: StatusEvent, order: OrderRow): string {
       return `Olá, ${first}! 🧵\n\nSeu pedido *${num}* entrou em *produção*.\nAssim que for despachado, você recebe o código de rastreio por aqui.\n\nAMT Fight Wear`;
     case "ready_to_ship":
       return `Olá, ${first}! 📦\n\nSeu pedido *${num}* está *pronto* e será despachado em breve.\nAssim que for postado, você recebe o código de rastreio por aqui.\n\nAMT Fight Wear`;
-    case "shipped": {
-      const track = order.shipping_tracking?.trim();
-      const trackLine = track
-        ? trackingLines(track)
-        : "\n\nAssim que a transportadora liberar o código de rastreio, enviamos por aqui.";
-      return `Olá, ${first}! 🚚\n\nSeu pedido *${num}* foi *enviado*${shippedBy(order)}!${trackLine}\n\nAMT Fight Wear`;
-    }
     case "delivered":
       return `Olá, ${first}! ✅\n\nSeu pedido *${num}* foi *entregue*.\nEsperamos que aproveite muito — se puder, conte pra gente sua experiência respondendo esta mensagem.\n\nAMT Fight Wear`;
   }
@@ -109,11 +104,6 @@ export async function sendWhatsAppOrderStatus(orderId: string, event: StatusEven
   try {
     const order = await fetchOrder(orderId);
     if (!order) return;
-    // Já avisado do envio: só falta o código de rastreio, se ele chegou depois.
-    if (event === "shipped" && order.whatsapp_notified?.shipped) {
-      await sendWhatsAppTracking(orderId);
-      return;
-    }
     if (order.whatsapp_notified?.[event]) return;
     if (!normalizeWhatsAppNumber(order.customer_phone)) {
       console.warn("[whatsapp] pedido sem telefone válido", { orderId, event });
@@ -124,8 +114,7 @@ export async function sendWhatsAppOrderStatus(orderId: string, event: StatusEven
       console.error("[whatsapp] falha no aviso ao cliente", { orderId, event, error: result.error });
       return;
     }
-    const track = order.shipping_tracking?.trim();
-    await markNotified(orderId, event, ...(event === "shipped" && track ? [trackingKey(track)] : []));
+    await markNotified(orderId, event);
   } catch (err) {
     console.error("[whatsapp] erro inesperado", err);
   }
@@ -134,7 +123,7 @@ export async function sendWhatsAppOrderStatus(orderId: string, event: StatusEven
 export type TrackingSendResult = { ok: true } | { ok: false; skipped?: boolean; error: string };
 
 /**
- * Envia o código de rastreio ao cliente (uma vez por código).
+ * Envia o código de rastreio ao cliente — só a pedido do dono, pelo painel.
  * `force` reenvia mesmo que esse código já tenha sido avisado.
  */
 export async function sendWhatsAppTracking(orderId: string, opts: { force?: boolean } = {}): Promise<TrackingSendResult> {
@@ -163,10 +152,9 @@ export async function sendWhatsAppTracking(orderId: string, opts: { force?: bool
   }
 }
 
-/** Depois de sincronizar o envio: avisa o cliente conforme o status atual do pedido. */
+/** Depois de sincronizar o envio: avisa a entrega. O envio e o rastreio o dono manda à mão. */
 export async function notifyShipmentUpdate(orderId: string): Promise<void> {
   const order = await fetchOrder(orderId);
-  if (order?.status === "shipped") await sendWhatsAppOrderStatus(orderId, "shipped");
   if (order?.status === "delivered") await sendWhatsAppOrderStatus(orderId, "delivered");
 }
 
@@ -182,7 +170,6 @@ export function eventFromStatusTransition(newStatus: string, newPaymentStatus?: 
   if (newPaymentStatus === "paid" || newStatus === "paid") return "paid";
   if (newStatus === "processing") return "processing";
   if (newStatus === "ready_to_ship") return "ready_to_ship";
-  if (newStatus === "shipped") return "shipped";
   if (newStatus === "delivered") return "delivered";
   return null;
 }

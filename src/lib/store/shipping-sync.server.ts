@@ -56,7 +56,7 @@ export async function applyShipmentUpdate(order: ShippingOrder, shipment: Shipme
     } catch (err) {
       console.error("[envio] notificação do rastreio falhou", err);
     }
-    // Enviado: aviso com o código e as instruções; código que chegou depois: aviso só do código; entregue: aviso de entrega.
+    // Só a entrega avisa no WhatsApp; o envio e o código de rastreio o dono manda à mão.
     const { notifyShipmentUpdate } = await import("./whatsapp.server");
     await notifyShipmentUpdate(order.id);
   }

@@ -62,7 +62,7 @@ export function TrackingWhatsAppDialog({ open, onOpenChange }: { open: boolean; 
         <DialogHeader>
           <DialogTitle>Rastreio no WhatsApp</DialogTitle>
           <DialogDescription>
-            Pedidos enviados e o aviso do código de rastreio ao cliente. Novos envios recebem o código automaticamente.
+            Pedidos enviados e o aviso do código de rastreio ao cliente. O código não vai sozinho: envie daqui ou pelo pedido.
           </DialogDescription>
         </DialogHeader>
 

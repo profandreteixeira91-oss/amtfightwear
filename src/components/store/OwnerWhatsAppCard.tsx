@@ -96,7 +96,7 @@ export function OwnerWhatsAppCard() {
   return (
     <SectionCard
       title="WhatsApp da loja"
-      description="Você recebe um aviso quando um pedido é pago, com itens e nome a bordar, e o cliente recebe as atualizações de pagamento, produção, envio e entrega."
+      description="Você recebe um aviso quando um pedido é pago, com itens e nome a bordar, e o cliente recebe as atualizações de pagamento, produção e entrega (o envio e o rastreio você manda pelo pedido)."
       action={
         <span
           className={

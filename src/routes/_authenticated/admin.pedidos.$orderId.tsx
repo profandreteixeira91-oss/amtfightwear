@@ -391,7 +391,7 @@ function AdminOrderDetailPage() {
               {confirmTrackingDialog}
               <p className="mt-2 text-xs text-muted-foreground">
                 {!savedTracking
-                  ? "Ao salvar o código num pedido Enviado, o cliente recebe o rastreio no WhatsApp automaticamente."
+                  ? "O cliente não recebe o rastreio sozinho: salve o código e envie pelo botão acima."
                   : trackingSentAt
                     ? `Rastreio enviado ao cliente em ${dt(trackingSentAt)}.`
                     : "Este código ainda não foi enviado ao cliente."}
