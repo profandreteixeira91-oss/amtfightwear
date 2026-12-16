@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   adminListOrders,
@@ -54,6 +54,7 @@ import {
 } from "@/lib/store/order-status";
 import { formatBRDateTime } from "@/lib/dates";
 import { whatsappLink } from "@/lib/whatsapp/link";
+import { adminWaChatForPhone } from "@/lib/whatsapp/inbox.functions";
 import { useEffect, useMemo, useState } from "react";
 import {
   Truck,
@@ -719,24 +720,11 @@ function AdminOrdersPage() {
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           {o.customer_phone ? (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              asChild
-                              className="h-8 w-8 p-0 text-muted-foreground hover:text-emerald-600"
-                            >
-                              <a
-                                href={whatsappLink(
-                                  o.customer_phone,
-                                  `Olá ${o.customer_name?.split(" ")[0] ?? ""}! Sobre o seu pedido ${o.order_number} na AMT Fight Wear:`,
-                                )}
-                                target="_blank"
-                                rel="noreferrer"
-                                aria-label={`WhatsApp de ${o.customer_name}`}
-                              >
-                                <MessageCircle className="h-4 w-4" />
-                              </a>
-                            </Button>
+                            <OrderWhatsAppButton
+                              phone={o.customer_phone}
+                              name={o.customer_name}
+                              message={`Olá ${o.customer_name?.split(" ")[0] ?? ""}! Sobre o seu pedido ${o.order_number} na AMT Fight Wear:`}
+                            />
                           ) : null}
                           {o.quote_id && !isArchivedTab && (
                             <NfeDocButtons
@@ -867,3 +855,44 @@ function ShippingCell({ order, onChange }: { order: Order; onChange: () => void 
   );
 }
 
+/** Balão do WhatsApp: abre a conversa do cliente no WhatsApp do admin, com a mensagem já escrita. */
+function OrderWhatsAppButton({ phone, name, message }: { phone: string; name: string | null | undefined; message: string }) {
+  const router = useRouter();
+  const chatFor = useServerFn(adminWaChatForPhone);
+  const [busy, setBusy] = useState(false);
+  const external = () => window.open(whatsappLink(phone, message), "_blank", "noopener,noreferrer");
+
+  const open = async () => {
+    setBusy(true);
+    try {
+      const r = await chatFor({ data: { phone, name: name || undefined } });
+      if (r.chatId) {
+        await router.navigate({ to: "/admin/whatsapp", search: { chat: r.chatId, texto: message } });
+        return;
+      }
+      toast.info(r.reason ?? "Não deu para abrir a conversa no admin.", {
+        action: { label: "Abrir no WhatsApp", onClick: external },
+      });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao abrir a conversa", {
+        action: { label: "Abrir no WhatsApp", onClick: external },
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      className="h-8 w-8 p-0 text-muted-foreground hover:text-emerald-600"
+      disabled={busy}
+      onClick={open}
+      aria-label={`Conversa no WhatsApp com ${name ?? "o cliente"}`}
+      title="Abrir a conversa no WhatsApp do admin"
+    >
+      {busy ? <RefreshCw className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
+    </Button>
+  );
+}

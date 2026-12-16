@@ -168,6 +168,67 @@ export const adminWaGetChat = createServerFn({ method: "GET" })
     return { chat, messages: ((msgs ?? []) as WaMessage[]).reverse() };
   });
 
+/** O mesmo celular com e sem o nono dígito (o WhatsApp de contas antigas grava sem ele). */
+function phoneVariants(phone: string): string[] {
+  const out = [phone];
+  if (phone.startsWith("55") && phone.length === 13 && phone[4] === "9") out.push(phone.slice(0, 4) + phone.slice(5));
+  if (phone.startsWith("55") && phone.length === 12 && /[6-9]/.test(phone[4])) out.push(`${phone.slice(0, 4)}9${phone.slice(4)}`);
+  return out;
+}
+
+/**
+ * Conversa da caixa de entrada para um telefone (ex.: cliente de um pedido). Usa a que já existe,
+ * pelo telefone ou pelo cliente com esse telefone; senão confere o número no WhatsApp e cria a conversa
+ * vazia. `chatId: null` quando o WhatsApp da loja não está ligado ou o número não tem WhatsApp:
+ * aí a tela cai no link wa.me.
+ */
+export const adminWaChatForPhone = createServerFn({ method: "POST" })
+  .middleware([requireStoreOwner])
+  .validator((i: unknown) =>
+    z.object({ phone: z.string().trim().min(8).max(40), name: z.string().trim().max(160).optional() }).parse(i),
+  )
+  .handler(async ({ data }): Promise<{ chatId: string | null; reason?: string }> => {
+    const { normalizeWhatsAppNumber, evolutionConfig, evolutionCheckNumber } = await import(
+      "@/lib/whatsapp/evolution.server"
+    );
+    const phone = normalizeWhatsAppNumber(data.phone);
+    if (!phone) return { chatId: null, reason: "Telefone inválido." };
+    const variants = phoneVariants(phone);
+    const sb = await db();
+
+    const pick = async (column: "phone_normalized" | "customer_id", values: string[]) => {
+      if (!values.length) return null;
+      const { data: rows, error } = await sb
+        .from("whatsapp_chats")
+        .select("id")
+        .in(column, values)
+        .order("last_message_at", { ascending: false, nullsFirst: false })
+        .limit(1);
+      if (error) throw new Error(error.message);
+      return rows?.[0]?.id ?? null;
+    };
+
+    const byPhone = await pick("phone_normalized", variants);
+    if (byPhone) return { chatId: byPhone };
+    // Conversas @lid não têm telefone, mas podem estar ligadas ao cliente.
+    const { data: customers } = await sb.from("customers").select("id").in("phone_normalized", variants);
+    const byCustomer = await pick("customer_id", (customers ?? []).map((c) => c.id));
+    if (byCustomer) return { chatId: byCustomer };
+
+    if (!evolutionConfig()) return { chatId: null, reason: "O WhatsApp da loja não está ligado ao admin." };
+    let jid: string | null;
+    try {
+      jid = await evolutionCheckNumber(phone);
+    } catch (err) {
+      console.error("[whatsapp] não conferiu o número", err);
+      return { chatId: null, reason: "Não deu para conferir o número no WhatsApp agora." };
+    }
+    if (!jid) return { chatId: null, reason: "Este número não tem WhatsApp." };
+    const { upsertChat } = await import("@/lib/whatsapp/inbox.server");
+    const chatId = await upsertChat(jid, { phone, name: data.name || null });
+    return { chatId };
+  });
+
 /** Zera as não lidas e marca como lidas no WhatsApp do cliente. */
 export const adminWaMarkRead = createServerFn({ method: "POST" })
   .middleware([requireStoreOwner])
