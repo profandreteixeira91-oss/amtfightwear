@@ -91,6 +91,15 @@ export const signUpStoreCustomer = createServerFn({ method: "POST" })
       throw new Error("Não foi possível criar a conta agora. Tente novamente em alguns minutos.");
     }
 
+    // Conta da loja (src/lib/auth/account-systems.ts): o AMT Dojo Manager não aceita este login.
+    const systems = (link.user.app_metadata as { systems?: unknown } | undefined)?.systems;
+    if (!Array.isArray(systems) || !systems.includes("loja")) {
+      const { error: markError } = await supabaseAdmin.auth.admin.updateUserById(link.user.id, {
+        app_metadata: { ...link.user.app_metadata, systems: ["loja"] },
+      });
+      if (markError) console.error("[customer-signup] marca loja", markError.message);
+    }
+
     const [{ render }, { SignupEmail }, { sendEmail }] = await Promise.all([
       import("@react-email/render"),
       import("@/lib/email-templates/signup"),

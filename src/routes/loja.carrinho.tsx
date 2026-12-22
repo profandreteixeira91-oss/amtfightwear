@@ -13,7 +13,7 @@ import { TrustBadges } from "@/components/store/TrustBadges";
 import { trackStoreEvent, toAnalyticsItem } from "@/lib/store/analytics";
 import type { ShippingOption } from "@/lib/store/shipping.functions";
 import { FREE_SHIPPING_THRESHOLD, freeShippingDiscountFor, maxInstallmentsFor } from "@/lib/store/pricing";
-import { supabase } from "@/integrations/supabase/client";
+import { authService } from "@/services/authService";
 import { Trash2, ArrowRight, Minus, Plus, ShieldCheck, Lock, Tag, Truck, ShoppingBag, Mail, User as UserIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -140,7 +140,7 @@ function CartPage() {
     setLoginError(null);
     if (!loginEmail || !loginPassword) { setLoginError("Preencha e-mail e senha"); return; }
     setLoginLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password: loginPassword });
+    const { error } = await authService.signInWithPassword(loginEmail, loginPassword);
     setLoginLoading(false);
     if (error) { setLoginError(error.message); return; }
     setIdentifyOpen(false);

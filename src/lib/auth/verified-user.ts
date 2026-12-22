@@ -1,5 +1,6 @@
 import { isAuthRetryableFetchError, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { belongsOnlyElsewhere } from "@/lib/auth/account-systems";
 
 /**
  * Usuário logado para as guardas de rota (beforeLoad), que rodam a cada clique no menu.
@@ -32,6 +33,12 @@ export async function getVerifiedUser(client: AuthClient = supabase): Promise<Us
     Date.now() - verified.at < VERIFY_EVERY_MS
   ) {
     return verified.user;
+  }
+  // Conta só do AMT Dojo Manager (inclusive vinda do login com o Google) não usa a loja.
+  if (belongsOnlyElsewhere(session.user.app_metadata, "loja")) {
+    verifiedByClient.delete(client);
+    await client.auth.signOut({ scope: "local" }).catch(() => {});
+    return null;
   }
   const { data, error } = await client.auth.getUser();
   if (data.user) {
