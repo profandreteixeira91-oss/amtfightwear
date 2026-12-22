@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useSearch, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,6 +11,8 @@ import amtLogo from "@/assets/amt-logo.jpg";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
+import { signUpStoreCustomer } from "@/lib/store/customer-signup.functions";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -53,7 +55,7 @@ type SignInValues = z.infer<typeof signInSchema>;
 const signUpSchema = z.object({
   full_name: z.string().min(3, "Informe seu nome completo"),
   email: z.string().email("E-mail inválido"),
-  password: z.string().min(6, "Mínimo de 6 caracteres"),
+  password: z.string().min(8, "Mínimo de 8 caracteres").max(72, "Máximo de 72 caracteres"),
 });
 type SignUpValues = z.infer<typeof signUpSchema>;
 
@@ -101,24 +103,34 @@ function StoreAuthPage() {
     window.location.replace(redirect);
   });
 
+  // A conta nasce no servidor (o cadastro público do Supabase fica desligado), depois do Turnstile.
+  const [captchaToken, setCaptchaToken] = useState("");
+  const resetCaptcha = useRef<() => void>(() => setCaptchaToken(""));
+
   const onSignUp = signUpForm.handleSubmit(async (values) => {
-    const { data, error } = await authService.signUpWithPassword(
-      values.email,
-      values.password,
-      values.full_name,
-    );
-    if (error) {
-      toast.error("Não foi possível criar a conta", { description: error.message });
-      return;
-    }
-    if (!data.session) {
-      toast.success("Confirme seu e-mail", {
-        description: "Enviamos um link de confirmação para concluir seu cadastro.",
+    try {
+      await signUpStoreCustomer({
+        data: {
+          fullName: values.full_name,
+          email: values.email,
+          password: values.password,
+          turnstileToken: captchaToken,
+          redirectPath: redirect,
+        },
       });
+    } catch (err) {
+      toast.error("Não foi possível criar a conta", {
+        description: err instanceof Error ? err.message : String(err),
+      });
+      resetCaptcha.current();
       return;
     }
-    toast.success("Conta criada!");
-    window.location.replace(redirect);
+    resetCaptcha.current();
+    signUpForm.reset();
+    toast.success("Confirme seu e-mail", {
+      description: "Enviamos um link de confirmação para concluir seu cadastro.",
+      duration: 15000,
+    });
   });
 
   const onForgotPassword = async () => {
@@ -307,10 +319,16 @@ function StoreAuthPage() {
                         </p>
                       )}
                     </div>
+                    <TurnstileWidget
+                      onToken={setCaptchaToken}
+                      onReady={(reset) => {
+                        resetCaptcha.current = reset;
+                      }}
+                    />
                     <Button
                       type="submit"
                       className="w-full"
-                      disabled={signUpForm.formState.isSubmitting}
+                      disabled={signUpForm.formState.isSubmitting || !captchaToken}
                     >
                       {signUpForm.formState.isSubmitting && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
