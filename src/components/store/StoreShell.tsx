@@ -484,6 +484,18 @@ export function StoreShell({ children, categories }: { children: ReactNode; cate
           </div>
           <div className="pb-6 text-center text-[11px] text-white/40">
             © {new Date().getFullYear()} AMT Fight Wear — Todos os direitos reservados
+            {/* Selo de divulgação da AMT Sistemas: a UTM é contada no site dela, em /admin › Visitas. */}
+            <div className="mt-1.5">
+              <a
+                href="https://amtsistemas.com.br/?utm_source=fightwear-loja&utm_medium=selo&utm_campaign=feito-pela-amt"
+                target="_blank"
+                rel="noopener"
+                title="AMT Sistemas: sites, sistemas e automações sob medida"
+                className="text-white/50 transition-colors hover:text-white"
+              >
+                Desenvolvido pela <span className="font-semibold">AMT Sistemas</span>
+              </a>
+            </div>
           </div>
         </div>
       </footer>

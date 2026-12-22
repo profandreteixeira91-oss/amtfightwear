@@ -915,6 +915,15 @@ function AtacadoLandingPage() {
             <img src={amtLogo} alt="AMT Fight Wear" className="h-6 w-auto rounded object-contain" />
             <span>© {new Date().getFullYear()} AMT Fight Wear · Fábrica nacional de artigos esportivos</span>
           </div>
+          <a
+            href="https://amtsistemas.com.br/?utm_source=fightwear-atacado&utm_medium=selo&utm_campaign=feito-pela-amt"
+            target="_blank"
+            rel="noopener"
+            title="AMT Sistemas: sites, sistemas e automações sob medida"
+            className="transition-colors hover:text-foreground"
+          >
+            Desenvolvido pela <span className="font-semibold">AMT Sistemas</span>
+          </a>
         </div>
       </footer>
 
