@@ -70,26 +70,57 @@ function Pagar() {
   }, [c, getToken]);
 
   const orderId = state.kind === "ready" ? state.orderId : null;
+  // Selo de divulgação da AMT Sistemas: a UTM é contada no site dela, em /admin › Visitas.
+  const selo = (
+    <a
+      href="https://amtsistemas.com.br/?utm_source=fightwear-pagamento&utm_medium=selo&utm_campaign=feito-pela-amt"
+      target="_blank"
+      rel="noopener"
+      title="AMT Sistemas: sites, sistemas e automações sob medida"
+      className="text-xs text-neutral-400 transition-colors hover:text-neutral-700"
+    >
+      Desenvolvido pela <span className="font-semibold">AMT Sistemas</span>
+    </a>
+  );
+
+  // Pronto: o checkout ocupa a tela inteira (no computador: resumo à esquerda, pagamento à direita).
+  if (state.kind === "ready") {
+    return (
+      <Checkout
+        token={state.token}
+        // Só para testar com o núcleo local (modo simulado); sem ela, o núcleo de produção.
+        base={import.meta.env.VITE_AMTPAG_URL || undefined}
+        tema={TEMA}
+        marca={{ nome: "AMT Fight Wear", logo: amtLogo }}
+        buscarCep
+        voltar={
+          orderId
+            ? {
+                texto: "Meu pedido",
+                href: `/loja/pedido/${orderId}`,
+                aoClicar: () => void navigate({ to: "/loja/pedido/$id", params: { id: orderId } }),
+              }
+            : { texto: "Loja", href: "/", aoClicar: () => void navigate({ to: "/" }) }
+        }
+        rodape={selo}
+        aoConcluir={() => {
+          if (orderId) {
+            setTimeout(() => navigate({ to: "/loja/pedido/$id", params: { id: orderId } }), 2500);
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#f5f5f5] text-[#111111]">
       <header className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8">
-        {orderId ? (
-          <Link
-            to="/loja/pedido/$id"
-            params={{ id: orderId }}
-            className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900"
-          >
-            <ChevronLeft className="h-4 w-4" /> Meu pedido
-          </Link>
-        ) : (
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900"
-          >
-            <ChevronLeft className="h-4 w-4" /> Loja
-          </Link>
-        )}
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900"
+        >
+          <ChevronLeft className="h-4 w-4" /> Loja
+        </Link>
       </header>
       <main className="flex flex-1 justify-center px-4 pb-6 sm:px-8">
         <div className="w-full max-w-md">
@@ -106,38 +137,9 @@ function Pagar() {
               </Link>
             </div>
           )}
-          {state.kind === "ready" && (
-            <Checkout
-              token={state.token}
-              // Só para testar com o núcleo local (modo simulado); sem ela, o núcleo de produção.
-              base={import.meta.env.VITE_AMTPAG_URL || undefined}
-              tema={TEMA}
-              marca={{ nome: "AMT Fight Wear", logo: amtLogo }}
-              buscarCep
-              aoConcluir={() => {
-                if (state.orderId) {
-                  setTimeout(
-                    () => navigate({ to: "/loja/pedido/$id", params: { id: state.orderId! } }),
-                    2500,
-                  );
-                }
-              }}
-            />
-          )}
         </div>
       </main>
-      <footer className="flex justify-center pb-6 text-xs">
-        {/* Selo de divulgação da AMT Sistemas: a UTM é contada no site dela, em /admin › Visitas. */}
-        <a
-          href="https://amtsistemas.com.br/?utm_source=fightwear-pagamento&utm_medium=selo&utm_campaign=feito-pela-amt"
-          target="_blank"
-          rel="noopener"
-          title="AMT Sistemas: sites, sistemas e automações sob medida"
-          className="text-neutral-400 transition-colors hover:text-neutral-700"
-        >
-          Desenvolvido pela <span className="font-semibold">AMT Sistemas</span>
-        </a>
-      </footer>
+      <footer className="flex justify-center pb-6">{selo}</footer>
     </div>
   );
 }
