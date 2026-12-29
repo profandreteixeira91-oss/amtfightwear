@@ -640,6 +640,8 @@ export const createStoreOrder = createServerFn({ method: "POST" })
         notes: data.notes,
         status: "pending_payment",
         payment_status: "pending",
+        // Desconto do Pix tirado do total: se o cliente pagar no cartão, a cobrança e o pedido voltam ao preço cheio.
+        ...(pix_discount > 0 ? { metadata: { pix_discount } } : {}),
       })
       .select("*")
       .single();

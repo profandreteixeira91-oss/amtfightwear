@@ -361,7 +361,7 @@ function CheckoutPage() {
                 </p>
               )}
               {paymentMethod === "PIX" && (
-                <p className="mt-1 text-xs text-muted-foreground">Após confirmar, você verá o QR Code e o código Copia e Cola. O pedido é liberado automaticamente assim que o pagamento cai.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Após confirmar, você verá o QR Code e o código Copia e Cola. O pedido é liberado automaticamente assim que o pagamento cai. Se preferir, a página de pagamento também aceita cartão, pelo preço sem o desconto do Pix.</p>
               )}
               {paymentMethod === "BOLETO" && (
                 <p className="mt-3 text-xs text-muted-foreground">O boleto é gerado com vencimento em 3 dias. O pedido é liberado após a compensação bancária.</p>

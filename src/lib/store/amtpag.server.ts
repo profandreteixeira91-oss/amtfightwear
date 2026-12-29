@@ -17,7 +17,11 @@ import {
   type CobrancaAmtPag,
   type MetodoAmtPag,
 } from "@/lib/amt-pagamentos.server";
-import { cardInstallmentOptions, type StorePaymentRules } from "@/lib/store/pricing";
+import {
+  cardInstallmentOptions,
+  pixDiscountFor,
+  type StorePaymentRules,
+} from "@/lib/store/pricing";
 import type { QuotePixKind } from "@/lib/store/quote-pix";
 
 export { ErroAmtPagamentos };
@@ -135,6 +139,7 @@ type OrderRow = {
   customer_phone: string | null;
   customer_document: string | null;
   total: number | string;
+  subtotal?: number | string | null;
   payment_method: string | null;
   payment_status: string | null;
   status: string | null;
@@ -142,18 +147,37 @@ type OrderRow = {
   metadata?: unknown;
 };
 
+function metaOf(order: { metadata?: unknown }): Record<string, unknown> {
+  return order.metadata && typeof order.metadata === "object"
+    ? (order.metadata as Record<string, unknown>)
+    : {};
+}
+
 /**
- * Formas aceitas na cobrança do pedido, a escolhida primeiro. No varejo o total do Pix já tem o desconto, então o
- * pedido no Pix só aceita Pix e o de cartão ou boleto não aceita Pix (pagaria sem o desconto). O atacado não tem
- * desconto do Pix: aceita as três.
+ * Desconto do Pix já tirado do total do pedido (varejo no Pix). Gravado no pedido desde 29/12/2026
+ * (`metadata.pix_discount`); nos anteriores, a regra atual sobre o subtotal.
+ */
+export function orderPixDiscount(
+  order: Pick<OrderRow, "payment_method" | "metadata" | "subtotal">,
+  rules: StorePaymentRules,
+): number {
+  const meta = metaOf(order);
+  if (meta.wholesale === true || coreMethodFor(order.payment_method) !== "pix") return 0;
+  const saved = Number(meta.pix_discount);
+  if (Number.isFinite(saved) && saved >= 0 && meta.pix_discount !== undefined) return saved;
+  return pixDiscountFor(Number(order.subtotal ?? 0), rules);
+}
+
+/**
+ * Formas aceitas na cobrança do pedido, a escolhida primeiro. No varejo o total do Pix já tem o desconto: o pedido no
+ * Pix aceita Pix e cartão (o cartão pelo preço sem o desconto, no parcelamento; ver `startOrderCharge`), sem boleto
+ * (pagaria com o desconto); o de cartão ou boleto não aceita Pix (pagaria sem o desconto). O atacado não tem desconto
+ * do Pix: aceita as três.
  */
 export function orderMethods(order: Pick<OrderRow, "payment_method" | "metadata">): MetodoAmtPag[] {
-  const meta =
-    order.metadata && typeof order.metadata === "object"
-      ? (order.metadata as Record<string, unknown>)
-      : {};
+  const meta = metaOf(order);
   const chosen = coreMethodFor(order.payment_method);
-  if (meta.wholesale !== true && chosen === "pix") return ["pix"];
+  if (meta.wholesale !== true && chosen === "pix") return ["pix", "cartao"];
   const all: MetodoAmtPag[] =
     meta.wholesale === true ? ["pix", "cartao", "boleto"] : ["cartao", "boleto"];
   return [chosen, ...all.filter((m) => m !== chosen)].filter((m) => all.includes(m));
@@ -194,7 +218,10 @@ export async function startOrderCharge(
     valor_centavos: toCents(total),
     vencimento: addDays(today, metodos.includes("boleto") ? 3 : 1),
     metodos,
-    ...(metodos.includes("cartao") ? { parcelamento: parcelamento(total, rules) } : {}),
+    // No pedido do Pix, o cartão sai pelo preço sem o desconto do Pix (o total parcelado pode passar do valor).
+    ...(metodos.includes("cartao")
+      ? { parcelamento: parcelamento(total + orderPixDiscount(order, rules), rules) }
+      : {}),
     retorno_url: `${STORE_ORIGIN}/loja/pedido/${order.id}?pagamento=ok`,
     metadados: { tipo: "pedido", order_id: order.id },
   });
@@ -236,7 +263,9 @@ export async function applyOrderCharge(
   if (!orderId) return null;
   const { data: order } = await admin
     .from("store_orders")
-    .select("id, status, payment_status, amtpag_cobranca_id")
+    .select(
+      "id, status, payment_status, amtpag_cobranca_id, payment_method, total, discount, metadata",
+    )
     .eq("id", orderId)
     .maybeSingle();
   if (!order || order.amtpag_cobranca_id !== c.id) return null;
@@ -250,6 +279,18 @@ export async function applyOrderCharge(
       payment_raw: c,
       updated_at: new Date().toISOString(),
     };
+    // Pedido do Pix pago no cartão: vale o preço sem o desconto do Pix (o que foi cobrado, sem os juros).
+    const pixOff = Number(metaOf(order).pix_discount ?? 0);
+    if (
+      coreMethodFor(order.payment_method) === "pix" &&
+      c.metodo_pago &&
+      c.metodo_pago !== "pix" &&
+      pixOff > 0
+    ) {
+      patch.total = Math.round((Number(order.total) + pixOff) * 100) / 100;
+      patch.discount = Math.max(0, Math.round((Number(order.discount ?? 0) - pixOff) * 100) / 100);
+      patch.metadata = { ...metaOf(order), pix_discount: 0, pix_discount_removido: pixOff };
+    }
     // Não volta o andamento de um pedido que já passou de "aguardando pagamento".
     if (
       ["pending_payment", "pending", "failed", "cancelled"].includes(String(order.status ?? ""))

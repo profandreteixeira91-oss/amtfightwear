@@ -40,7 +40,7 @@ export const startStoreOrderPayment = createServerFn({ method: "POST" })
     const { data: order } = await supabaseAdmin
       .from("store_orders")
       .select(
-        "id, order_number, user_id, customer_name, customer_email, customer_phone, customer_document, total, payment_method, payment_status, status, amtpag_cobranca_id, metadata",
+        "id, order_number, user_id, customer_name, customer_email, customer_phone, customer_document, total, subtotal, payment_method, payment_status, status, amtpag_cobranca_id, metadata",
       )
       .eq("id", data.order_id)
       .maybeSingle();
