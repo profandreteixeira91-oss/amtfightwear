@@ -16,7 +16,7 @@ import { FavoriteButton } from "@/components/store/FavoriteButton";
 import { RecentlyViewed } from "@/components/store/RecentlyViewed";
 import { pushRecentProduct } from "@/lib/store/recent";
 import { trackStoreEvent, toAnalyticsItem } from "@/lib/store/analytics";
-import { installmentValueFor, maxInstallmentsFor, pixPriceFor } from "@/lib/store/pricing";
+import { installmentValueFor, maxInstallmentsFor, pixDiscountLabel, pixPriceFor } from "@/lib/store/pricing";
 import { selectAvailableVariant } from "@/lib/store/variant-availability";
 import { formatProductName } from "@/lib/store/product-name";
 import {
@@ -26,6 +26,7 @@ import {
   normalizeEmbroideryName,
   requiresEmbroideryName,
 } from "@/lib/store/personalization";
+import { useStorePaymentRules } from "@/hooks/useStorePaymentRules";
 
 export const Route = createFileRoute("/loja/produto/$slug")({
   loader: async ({ context, params }) => {
@@ -215,6 +216,7 @@ function ProductPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p?.id]);
 
+  const rules = useStorePaymentRules();
   if (!data.product) {
     return (
       <StoreShell categories={categories}>
@@ -231,9 +233,9 @@ function ProductPage() {
   const compareAt = product.compare_at_price;
   const compareAtNum = compareAt ? Number(compareAt) : null;
   const images = data.images.length > 0 ? data.images : product.image_url ? [{ url: product.image_url, alt: product.name }] : [];
-  const maxInstallments = maxInstallmentsFor(price);
-  const installmentValue = formatBRL(installmentValueFor(price));
-  const pixPrice = formatBRL(pixPriceFor(price));
+  const maxInstallments = maxInstallmentsFor(price, rules);
+  const installmentValue = formatBRL(installmentValueFor(price, undefined, rules));
+  const pixPrice = formatBRL(pixPriceFor(price, rules));
 
   const needsEmbroidery = requiresEmbroideryName(product.name);
   const madeToOrder = isEmbroideredBelt(product.name);
@@ -355,7 +357,7 @@ function ProductPage() {
                 </div>
               ) : null}
               <div className="mt-2 text-sm font-medium text-emerald-700">
-                {pixPrice} no PIX <span className="font-normal text-muted-foreground">(5% de desconto)</span>
+                {pixPrice} no PIX <span className="font-normal text-muted-foreground">({pixDiscountLabel(rules)} de desconto)</span>
               </div>
             </div>
 

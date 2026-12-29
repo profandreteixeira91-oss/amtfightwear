@@ -7,7 +7,7 @@
  * igual à troca de status feita à mão na tela de orçamentos.
  */
 
-import { parseQuotePixReference } from "./quote-pix";
+import { parseQuotePixReference, type QuotePixKind } from "./quote-pix";
 
 const PAID_RANK: Record<string, number> = { paid_50: 1, paid_100: 2 };
 
@@ -22,14 +22,25 @@ export async function applyQuotePixPayment(payment: {
   const ref = parseQuotePixReference(payment.external_reference);
   if (!ref) return null;
   if (String(payment.status ?? "").toLowerCase() !== "approved") return null;
+  return applyQuotePaid(ref.quoteId, ref.kind);
+}
+
+/**
+ * Orçamento pago (Mercado Pago antigo ou AMT Pagamentos): sinal → paid_50; saldo ou total → paid_100, e depois
+ * `syncQuoteEverywhere`. Não volta status (pode ser chamado várias vezes pelo mesmo pagamento).
+ */
+export async function applyQuotePaid(
+  quoteId: string,
+  kind: QuotePixKind,
+): Promise<{ quoteId: string; status: string; changed: boolean } | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: quote } = await supabaseAdmin
     .from("store_quotes")
     .select("id, status")
-    .eq("id", ref.quoteId)
+    .eq("id", quoteId)
     .maybeSingle();
   if (!quote) return null;
-  const target = ref.kind === "sinal" ? "paid_50" : "paid_100";
+  const target = kind === "sinal" ? "paid_50" : "paid_100";
   const current = String(quote.status);
   if ((PAID_RANK[current] ?? 0) >= PAID_RANK[target])
     return { quoteId: quote.id, status: current, changed: false };

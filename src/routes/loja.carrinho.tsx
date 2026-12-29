@@ -24,6 +24,7 @@ import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { useStorePaymentRules } from "@/hooks/useStorePaymentRules";
 
 const SHIPPING_KEY = "amt-checkout-shipping";
 const GUEST_EMAIL_KEY = "amt-guest-email";
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/loja/carrinho")({
 });
 
 function CartPage() {
+  const rules = useStorePaymentRules();
   const { data: categories } = useSuspenseQuery(queryOptions({ queryKey: ["store", "categories"], queryFn: () => listStoreCategories() }));
   const navigate = useNavigate();
   const items = useCart((s) => s.items);
@@ -384,9 +386,9 @@ function CartPage() {
                     <span className="text-sm font-semibold">Total</span>
                     <div className="text-right">
                       <div className="text-2xl font-black tracking-tight tabular-nums">{formatBRL(total)}</div>
-                      {maxInstallmentsFor(total) > 1 && (
+                      {maxInstallmentsFor(total, rules) > 1 && (
                         <div className="text-[11px] text-muted-foreground">
-                          ou até {maxInstallmentsFor(total)}x de <strong className="text-foreground">{formatBRL(total / maxInstallmentsFor(total))}</strong> sem juros
+                          ou até {maxInstallmentsFor(total, rules)}x de <strong className="text-foreground">{formatBRL(total / maxInstallmentsFor(total, rules))}</strong> sem juros
                         </div>
                       )}
                     </div>

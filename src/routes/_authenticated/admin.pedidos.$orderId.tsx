@@ -12,6 +12,7 @@ import {
 import { adminUpdateOrderStatus } from "@/lib/store/store.functions";
 import { READY_TO_SHIP, useAutoShip } from "@/lib/store/use-auto-ship";
 import { adminSendTrackingWhatsApp } from "@/lib/store/whatsapp-admin.functions";
+import { adminCheckOrderPayment } from "@/lib/store/amtpag.functions";
 import { PageShell } from "@/components/common/PageShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -351,6 +352,9 @@ function AdminOrderDetailPage() {
                 }
               />
             </CardContent>
+            {order.amtpag_cobranca_id ? (
+              <AmtpagPaymentBox orderId={orderId} cobrancaId={String(order.amtpag_cobranca_id)} onChange={() => refetch()} />
+            ) : null}
           </Card>
 
           {/* Envio */}
@@ -621,3 +625,54 @@ function AdminOrderDetailPage() {
   );
 }
 
+const AMTPAG_STATUS: Record<string, string> = {
+  pendente: "Aguardando pagamento",
+  vencida: "Vencida",
+  paga: "Paga",
+  cancelada: "Cancelada",
+  estornada: "Estornada",
+};
+
+/** Cobrança do pedido na AMT Pagamentos: conferir no núcleo (se o aviso atrasou) e copiar o link para o cliente. */
+function AmtpagPaymentBox({ orderId, cobrancaId, onChange }: { orderId: string; cobrancaId: string; onChange: () => void }) {
+  const checkFn = useServerFn(adminCheckOrderPayment);
+  const [checking, setChecking] = useState(false);
+  const link = `${typeof window !== "undefined" ? window.location.origin : "https://amtfightwear.com.br"}/loja/pagar?c=${encodeURIComponent(cobrancaId)}`;
+  return (
+    <CardContent className="flex flex-wrap items-center gap-2 border-t pt-4 text-xs">
+      <span className="text-muted-foreground">AMT Pagamentos:</span>
+      <span className="font-mono">{cobrancaId}</span>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={checking}
+        onClick={async () => {
+          setChecking(true);
+          try {
+            const r = await checkFn({ data: { order_id: orderId } });
+            toast.success(`Cobrança: ${AMTPAG_STATUS[r.status] ?? r.status}`, {
+              description: r.applied ? "Pedido atualizado." : undefined,
+            });
+            onChange();
+          } catch (err) {
+            toast.error("Não foi possível conferir", { description: (err as Error).message });
+          } finally {
+            setChecking(false);
+          }
+        }}
+      >
+        {checking ? "Conferindo…" : "Conferir pagamento"}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => {
+          navigator.clipboard.writeText(link);
+          toast.success("Link de pagamento copiado");
+        }}
+      >
+        Copiar link de pagamento
+      </Button>
+    </CardContent>
+  );
+}

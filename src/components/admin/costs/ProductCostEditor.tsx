@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { brl, pct } from "@/lib/format";
-import { PIX_DISCOUNT_RATE } from "@/lib/store/pricing";
+import { pixDiscountLabel } from "@/lib/store/pricing";
+import { useStorePaymentRules } from "@/hooks/useStorePaymentRules";
 import {
   analyzePrice,
   breakEvenPrice,
@@ -81,13 +82,14 @@ export function ProductCostEditor({
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
+  const rules = useStorePaymentRules();
   const cost = productionCost(parseDraftItems(items));
   const eff = draftEffectivePercents(percents, defaults);
   const ideal = idealPrice(cost, eff, fixedPct);
   const idealRounded = ideal === null ? null : roundToNinety(ideal);
   const breakEven = breakEvenPrice(cost, eff, fixedPct);
   const current = analyzePrice(product.price, cost, eff, fixedPct);
-  const pix = analyzePrice(product.price * (1 - PIX_DISCOUNT_RATE), cost, eff, fixedPct);
+  const pix = analyzePrice(product.price * (1 - rules.pixDiscountRate), cost, eff, fixedPct);
   const wholesaleDiscount =
     product.wholesale_discount_percent ?? defaults.wholesale_discount_percent;
   const wholesale = product.wholesale_enabled
@@ -310,7 +312,7 @@ export function ProductCostEditor({
                     <Row label="Preço mínimo (lucro zero)" value={brl(breakEven)} />
                   ) : null}
                   <Row
-                    label={`No PIX (−${Math.round(PIX_DISCOUNT_RATE * 100)}%)`}
+                    label={`No PIX (−${pixDiscountLabel(rules)})`}
                     value={`${brl(pix.price)} · lucro ${brl(pix.profit)}`}
                     tone={pix.profit < 0 ? "bad" : undefined}
                   />

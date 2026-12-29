@@ -32,6 +32,7 @@ import { Route as LojaCarrinhoRouteImport } from './routes/loja.carrinho'
 import { Route as LojaCheckoutRouteImport } from './routes/loja.checkout'
 import { Route as LojaEntrarRouteImport } from './routes/loja.entrar'
 import { Route as LojaGuiaKimonoRouteImport } from './routes/loja.guia-kimono'
+import { Route as LojaPagarRouteImport } from './routes/loja.pagar'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAtacadoRouteImport } from './routes/_authenticated/admin.atacado'
 import { Route as AuthenticatedAdminComercialRouteImport } from './routes/_authenticated/admin.comercial'
@@ -91,6 +92,7 @@ import { Route as ApiPublicHooksEmailEventsRouteImport } from './routes/api/publ
 import { Route as ApiPublicHooksMelhorEnvioRouteImport } from './routes/api/public/hooks/melhor-envio'
 import { Route as ApiPublicHooksMercadopagoRouteImport } from './routes/api/public/hooks/mercadopago'
 import { Route as ApiPublicHooksWhatsappRouteImport } from './routes/api/public/hooks/whatsapp'
+import { Route as ApiPublicLojaAmtpagRouteImport } from './routes/api/public/loja/amtpag'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -204,6 +206,11 @@ const LojaEntrarRoute = LojaEntrarRouteImport.update({
 const LojaGuiaKimonoRoute = LojaGuiaKimonoRouteImport.update({
   id: '/loja/guia-kimono',
   path: '/loja/guia-kimono',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LojaPagarRoute = LojaPagarRouteImport.update({
+  id: '/loja/pagar',
+  path: '/loja/pagar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
@@ -538,6 +545,11 @@ const ApiPublicHooksWhatsappRoute = ApiPublicHooksWhatsappRouteImport.update({
   path: '/api/public/hooks/whatsapp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLojaAmtpagRoute = ApiPublicLojaAmtpagRouteImport.update({
+  id: '/api/public/loja/amtpag',
+  path: '/api/public/loja/amtpag',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -561,6 +573,7 @@ export interface FileRoutesByFullPath {
   '/loja/checkout': typeof LojaCheckoutRoute
   '/loja/entrar': typeof LojaEntrarRoute
   '/loja/guia-kimono': typeof LojaGuiaKimonoRoute
+  '/loja/pagar': typeof LojaPagarRoute
   '/loja/': typeof LojaIndexRoute
   '/admin/atacado': typeof AuthenticatedAdminAtacadoRoute
   '/admin/comercial': typeof AuthenticatedAdminComercialRoute
@@ -617,6 +630,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/melhor-envio': typeof ApiPublicHooksMelhorEnvioRoute
   '/api/public/hooks/mercadopago': typeof ApiPublicHooksMercadopagoRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
+  '/api/public/loja/amtpag': typeof ApiPublicLojaAmtpagRoute
   '/admin/clientes/': typeof AuthenticatedAdminClientesIndexRoute
   '/admin/fiscal/': typeof AuthenticatedAdminFiscalIndexRoute
   '/admin/pedidos/': typeof AuthenticatedAdminPedidosIndexRoute
@@ -642,6 +656,7 @@ export interface FileRoutesByTo {
   '/loja/checkout': typeof LojaCheckoutRoute
   '/loja/entrar': typeof LojaEntrarRoute
   '/loja/guia-kimono': typeof LojaGuiaKimonoRoute
+  '/loja/pagar': typeof LojaPagarRoute
   '/loja': typeof LojaIndexRoute
   '/admin/atacado': typeof AuthenticatedAdminAtacadoRoute
   '/admin/comercial': typeof AuthenticatedAdminComercialRoute
@@ -698,6 +713,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/melhor-envio': typeof ApiPublicHooksMelhorEnvioRoute
   '/api/public/hooks/mercadopago': typeof ApiPublicHooksMercadopagoRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
+  '/api/public/loja/amtpag': typeof ApiPublicLojaAmtpagRoute
   '/admin/clientes': typeof AuthenticatedAdminClientesIndexRoute
   '/admin/fiscal': typeof AuthenticatedAdminFiscalIndexRoute
   '/admin/pedidos': typeof AuthenticatedAdminPedidosIndexRoute
@@ -727,6 +743,7 @@ export interface FileRoutesById {
   '/loja/checkout': typeof LojaCheckoutRoute
   '/loja/entrar': typeof LojaEntrarRoute
   '/loja/guia-kimono': typeof LojaGuiaKimonoRoute
+  '/loja/pagar': typeof LojaPagarRoute
   '/loja/': typeof LojaIndexRoute
   '/_authenticated/admin/atacado': typeof AuthenticatedAdminAtacadoRoute
   '/_authenticated/admin/comercial': typeof AuthenticatedAdminComercialRoute
@@ -783,6 +800,7 @@ export interface FileRoutesById {
   '/api/public/hooks/melhor-envio': typeof ApiPublicHooksMelhorEnvioRoute
   '/api/public/hooks/mercadopago': typeof ApiPublicHooksMercadopagoRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
+  '/api/public/loja/amtpag': typeof ApiPublicLojaAmtpagRoute
   '/_authenticated/admin/clientes/': typeof AuthenticatedAdminClientesIndexRoute
   '/_authenticated/admin/fiscal/': typeof AuthenticatedAdminFiscalIndexRoute
   '/_authenticated/admin/pedidos/': typeof AuthenticatedAdminPedidosIndexRoute
@@ -812,6 +830,7 @@ export interface FileRouteTypes {
     | '/loja/checkout'
     | '/loja/entrar'
     | '/loja/guia-kimono'
+    | '/loja/pagar'
     | '/loja/'
     | '/admin/atacado'
     | '/admin/comercial'
@@ -868,6 +887,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/melhor-envio'
     | '/api/public/hooks/mercadopago'
     | '/api/public/hooks/whatsapp'
+    | '/api/public/loja/amtpag'
     | '/admin/clientes/'
     | '/admin/fiscal/'
     | '/admin/pedidos/'
@@ -893,6 +913,7 @@ export interface FileRouteTypes {
     | '/loja/checkout'
     | '/loja/entrar'
     | '/loja/guia-kimono'
+    | '/loja/pagar'
     | '/loja'
     | '/admin/atacado'
     | '/admin/comercial'
@@ -949,6 +970,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/melhor-envio'
     | '/api/public/hooks/mercadopago'
     | '/api/public/hooks/whatsapp'
+    | '/api/public/loja/amtpag'
     | '/admin/clientes'
     | '/admin/fiscal'
     | '/admin/pedidos'
@@ -977,6 +999,7 @@ export interface FileRouteTypes {
     | '/loja/checkout'
     | '/loja/entrar'
     | '/loja/guia-kimono'
+    | '/loja/pagar'
     | '/loja/'
     | '/_authenticated/admin/atacado'
     | '/_authenticated/admin/comercial'
@@ -1033,6 +1056,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/melhor-envio'
     | '/api/public/hooks/mercadopago'
     | '/api/public/hooks/whatsapp'
+    | '/api/public/loja/amtpag'
     | '/_authenticated/admin/clientes/'
     | '/_authenticated/admin/fiscal/'
     | '/_authenticated/admin/pedidos/'
@@ -1054,6 +1078,7 @@ export interface RootRouteChildren {
   LojaCheckoutRoute: typeof LojaCheckoutRoute
   LojaEntrarRoute: typeof LojaEntrarRoute
   LojaGuiaKimonoRoute: typeof LojaGuiaKimonoRoute
+  LojaPagarRoute: typeof LojaPagarRoute
   LojaIndexRoute: typeof LojaIndexRoute
   ApiDesktopProductsRoute: typeof ApiDesktopProductsRouteWithChildren
   ApiDesktopQuotesRoute: typeof ApiDesktopQuotesRouteWithChildren
@@ -1070,6 +1095,7 @@ export interface RootRouteChildren {
   ApiPublicHooksMelhorEnvioRoute: typeof ApiPublicHooksMelhorEnvioRoute
   ApiPublicHooksMercadopagoRoute: typeof ApiPublicHooksMercadopagoRoute
   ApiPublicHooksWhatsappRoute: typeof ApiPublicHooksWhatsappRoute
+  ApiPublicLojaAmtpagRoute: typeof ApiPublicLojaAmtpagRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1233,6 +1259,13 @@ declare module '@tanstack/react-router' {
       path: '/loja/guia-kimono'
       fullPath: '/loja/guia-kimono'
       preLoaderRoute: typeof LojaGuiaKimonoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loja/pagar': {
+      id: '/loja/pagar'
+      path: '/loja/pagar'
+      fullPath: '/loja/pagar'
+      preLoaderRoute: typeof LojaPagarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
@@ -1648,6 +1681,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksWhatsappRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/loja/amtpag': {
+      id: '/api/public/loja/amtpag'
+      path: '/api/public/loja/amtpag'
+      fullPath: '/api/public/loja/amtpag'
+      preLoaderRoute: typeof ApiPublicLojaAmtpagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1830,6 +1870,7 @@ const rootRouteChildren: RootRouteChildren = {
   LojaCheckoutRoute: LojaCheckoutRoute,
   LojaEntrarRoute: LojaEntrarRoute,
   LojaGuiaKimonoRoute: LojaGuiaKimonoRoute,
+  LojaPagarRoute: LojaPagarRoute,
   LojaIndexRoute: LojaIndexRoute,
   ApiDesktopProductsRoute: ApiDesktopProductsRouteWithChildren,
   ApiDesktopQuotesRoute: ApiDesktopQuotesRouteWithChildren,
@@ -1846,6 +1887,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksMelhorEnvioRoute: ApiPublicHooksMelhorEnvioRoute,
   ApiPublicHooksMercadopagoRoute: ApiPublicHooksMercadopagoRoute,
   ApiPublicHooksWhatsappRoute: ApiPublicHooksWhatsappRoute,
+  ApiPublicLojaAmtpagRoute: ApiPublicLojaAmtpagRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/common/PageHeader";
 import { settingsService } from "@/services/settingsService";
+import { StorePaymentRulesCard } from "@/components/admin/StorePaymentRulesCard";
 
 export const Route = createFileRoute("/_authenticated/admin/configuracoes")({
   head: () => ({
@@ -119,6 +120,7 @@ function SettingsPage() {
             )}
           </CardContent>
         </Card>
+        <StorePaymentRulesCard />
       </div>
     </>
   );

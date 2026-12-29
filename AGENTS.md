@@ -23,6 +23,21 @@
 - This repository is only the AMT Fight Wear store and its admin (/admin), with no code dependency on the Dojo Manager (separate amtdojomanager project, own domain and own Mercado Pago webhook). The Supabase database is shared, so never drop or rewrite dojo_* tables or data from here; schema migrations for both products still live in supabase/migrations.
 - O admin não tem mais a área de marketing (anúncios/Meta, marketing, Instagram, prospecção): removida em 01/12/2026 a pedido do dono. As tabelas continuam no banco; não recriar telas, hooks ou integrações com a Meta sem pedido.
 - Também saíram do admin, em 08/12/2026, o Atendimento (agente de chat do site, `sales_conversations`) e o Pipeline (`/admin/crm`): conversas de Instagram e funil de prospecção ficam no AMT Social. As tabelas continuam no banco; não recriar essas telas nem o chat do site. As rotas antigas (`/admin/comercial`, `/admin/dashboard`, `/dashboard`, `/growth/crm`, `/store/chat`) só redirecionam. A Início do admin (`admin.index.tsx`) é a lista "o que fazer hoje" (`commercial.server.ts`); os números (faturamento, lucro, visitantes) ficam em Gestão da loja (`/admin/loja`).
+- Pagamento da loja (28/12/2026, decisões do dono): pedido do varejo, do atacado e cobrança de orçamento vão pela AMT
+  Pagamentos (núcleo próprio na Efí, repositório `amt-pagamentos`, sistema `fightwear`), não pelo Mercado Pago. Tudo em
+  `src/lib/store/amtpag.server.ts` (cliente assinado em `src/lib/amt-pagamentos.server.ts`, segredo `AMTPAG_SEGREDO`): o
+  pedido vira uma cobrança avulsa (`store_orders.amtpag_cobranca_id`, ref `pedido:<id>`), o cliente paga em
+  `/loja/pagar?c=` (pacote `@amtsistemas/checkout`, tema da loja) e o resultado chega assinado em
+  `/api/public/loja/amtpag`; só esse aviso (ou "Conferir pagamento", que relê no núcleo) marca pago. Formas por pedido em
+  `orderMethods`: varejo no Pix só Pix (o total já tem o desconto), cartão e boleto juntos; atacado as três. Boleto
+  mantido (vence em 3 dias). Desconto do Pix e parcelamento (faixas sem juros pelo total, juros ao mês acima delas,
+  máximo de parcelas, parcela mínima) são do admin em Configurações › Pagamentos da loja (`app_settings`
+  `store_payment_rules`), lidos só por `readStorePaymentRules`/`useStorePaymentRules`, com a conta só em `pricing.ts`
+  (`cardInstallmentOptions` é o que vai ao núcleo; `pixDiscountFor` é o mesmo no checkout e em `createStoreOrder`). Na
+  Efí o parcelamento fica "sem juros para o cliente": os juros são só os do admin. Orçamento: link com Pix e cartão
+  (`store_quote_charges`, uma linha por cobrança do núcleo), enviado pelo botão do WhatsApp; paga, `applyQuotePaid`.
+  Cancelar o pedido cancela a cobrança no núcleo (e não cancela se ela já foi paga). Pedidos e Pix de orçamento antigos
+  do Mercado Pago seguem pelo webhook do Mercado Pago abaixo até acabarem.
 - Pix de orçamento (sinal 50%, saldo ou total) é cobrado na conta Mercado Pago da loja sem tabela própria: `external_reference = quote:<id>:<sinal|saldo|total>` (`quote-pix.ts`). O webhook `/api/public/hooks/mercadopago` relê o pagamento e, aprovado, muda o orçamento para `paid_50`/`paid_100` e chama `syncQuoteEverywhere` (`quote-pix.server.ts`); "Conferir pagamento" faz o mesmo buscando no Mercado Pago. Nunca marcar pago sem o pagamento aprovado na API.
 - WhatsApp dos pedidos da loja: nenhum aviso é automático (nem ao cliente — pagamento, produção, envio, rastreio, entrega — nem ao dono). O dono avisa quando quiser; o sistema só envia quando ele aperta o botão (rastreio no pedido ou em Envios › Rastreio no WhatsApp, Pix/PDF do orçamento, NF-e, remarcação de prazo com a opção marcada). Não recriar disparo em webhook, mudança de status ou sincronização do Melhor Envio. A notificação dentro da conta do cliente (`order_notifications`) continua.
 - Prazo da produção: a previsão do editor de orçamento usa a fila aberta e as peças finalizadas nos últimos 30 dias (`production-forecast.ts`, dias úteis, sem feriados). Remarcar prazo em lote na Produção pode avisar o cliente pelo WhatsApp da loja (uma mensagem por pedido/orçamento, só quando o dono marca a opção). Faixas bordadas (nome com FAIXA + BORDADO/BORDADA, `isEmbroideredBelt`) mostram na página do produto "Tempo de produção: até 10 dias úteis".

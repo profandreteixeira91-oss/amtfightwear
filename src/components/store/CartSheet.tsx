@@ -6,8 +6,10 @@ import { ProductImage } from "@/components/store/ProductImage";
 import { useCart, formatBRL } from "@/lib/store/cart-store";
 import { maxInstallmentsFor } from "@/lib/store/pricing";
 import { formatProductName } from "@/lib/store/product-name";
+import { useStorePaymentRules } from "@/hooks/useStorePaymentRules";
 
 export function CartSheet() {
+  const rules = useStorePaymentRules();
   const isOpen = useCart((s) => s.isOpen);
   const close = useCart((s) => s.close);
   const items = useCart((s) => s.items);
@@ -99,8 +101,8 @@ export function CartSheet() {
                 <span>{formatBRL(subtotal)}</span>
               </div>
               <div className="mt-1 text-[11px] text-muted-foreground">
-                {maxInstallmentsFor(subtotal) > 1 ? (
-                  <>ou até {maxInstallmentsFor(subtotal)}x de <strong>{formatBRL(subtotal / maxInstallmentsFor(subtotal))}</strong> sem juros · </>
+                {maxInstallmentsFor(subtotal, rules) > 1 ? (
+                  <>ou até {maxInstallmentsFor(subtotal, rules)}x de <strong>{formatBRL(subtotal / maxInstallmentsFor(subtotal, rules))}</strong> sem juros · </>
                 ) : null}
                 frete no checkout
               </div>

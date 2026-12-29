@@ -634,9 +634,9 @@ function QuotesPage() {
                         variant="outline"
                         className="h-8 rounded-full"
                         onClick={() => setPixQuote(r)}
-                        aria-label={`Cobrar ${r.quote_number} por Pix`}
+                        aria-label={`Cobrar ${r.quote_number} (Pix ou cartão)`}
                       >
-                        <QrCode className="mr-1 h-3.5 w-3.5" /> {r.status === "paid_50" ? "Pix do saldo" : "Pix"}
+                        <QrCode className="mr-1 h-3.5 w-3.5" /> {r.status === "paid_50" ? "Cobrar saldo" : "Cobrar"}
                       </Button>
                     )}
                     {NFE_QUOTE_STATUS.includes(r.status) && (

@@ -3,6 +3,7 @@ import { useSuspenseQuery, queryOptions, useQueryClient } from "@tanstack/react-
 import { useServerFn } from "@tanstack/react-start";
 import { StoreShell } from "@/components/store/StoreShell";
 import { listStoreCategories, getStoreOrder, cancelStoreOrder } from "@/lib/store/store.functions";
+import { startStoreOrderPayment } from "@/lib/store/amtpag.functions";
 import { formatBRL } from "@/lib/store/cart-store";
 import { exportOrderPdf } from "@/lib/store/order-pdf";
 import {
@@ -25,8 +26,10 @@ import {
   ShoppingBag,
   Clock,
   XCircle,
+  Loader2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { brDate } from "@/lib/dates";
 import { KimonoGuideCallout, isKimonoContext } from "@/components/store/KimonoGuideLink";
@@ -35,6 +38,8 @@ export const Route = createFileRoute("/loja/pedido/$id")({
   // Pedido é dado pessoal: só o cliente dono (logado) ou o dono da loja veem.
   // O token de login vive no navegador, então a página carrega só no cliente.
   ssr: false,
+  // `pagamento=ok`: volta da página de pagamento; a tela confere o pedido até o aviso da AMT Pagamentos chegar.
+  validateSearch: z.object({ pagamento: z.string().max(10).optional() }),
   loader: async ({ context, params }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(queryOptions({ queryKey: ["store", "categories"], queryFn: () => listStoreCategories() })),
@@ -87,6 +92,22 @@ function OrderPage() {
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const cancelOrderFn = useServerFn(cancelStoreOrder);
+  const startPaymentFn = useServerFn(startStoreOrderPayment);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const { pagamento } = Route.useSearch();
+  const awaitingPayment = !!data && (data.order as { payment_status?: string | null }).payment_status !== "paid";
+  const [polls, setPolls] = useState(0);
+
+  // Voltou da página de pagamento: confere o pedido a cada 4 s (até 2 min) enquanto o aviso não chega.
+  useEffect(() => {
+    if (pagamento !== "ok" || !awaitingPayment || polls >= 30) return;
+    const t = setTimeout(() => {
+      queryClient.invalidateQueries({ queryKey: ["store", "order", id] });
+      setPolls((n) => n + 1);
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [pagamento, awaitingPayment, polls, queryClient, id]);
 
   if (!data) {
     return <StoreShell categories={categories}><div className="p-16 text-center">Pedido não encontrado.</div></StoreShell>;
@@ -98,6 +119,24 @@ function OrderPage() {
   const isCancelled = ["cancelled", "canceled", "refunded"].includes(String(o.status || "").toLowerCase());
   const canCancel = ["pending_payment", "pending", "failed"].includes(String(o.status || "").toLowerCase()) && !isCancelled;
   const addr = o.shipping_address as Record<string, any> | null | undefined;
+  // Pedidos antigos do Mercado Pago com Pix ou boleto gerado seguem mostrando o QR/boleto; o resto paga pela
+  // página da AMT Pagamentos (também para tentar de novo um pagamento que não passou).
+  const legacyPayment =
+    o.payment_provider !== "amtpag" &&
+    ((o.payment_method === "PIX" && !!o.asaas_pix_qr_code) || (o.payment_method === "BOLETO" && !!o.asaas_boleto_url));
+  const canPay = o.payment_status !== "paid" && !isCancelled && current === 0 && !legacyPayment;
+
+  async function handlePay() {
+    setPaying(true);
+    setPayError(null);
+    try {
+      const { url } = await startPaymentFn({ data: { order_id: id } });
+      window.location.assign(url);
+    } catch (err: any) {
+      setPayError(err?.message ?? "Não foi possível abrir o pagamento.");
+      setPaying(false);
+    }
+  }
 
   async function handleDownload() {
     setDownloading(true);
@@ -179,8 +218,36 @@ function OrderPage() {
           </div>
         </div>
 
-        {/* Finalização do pagamento */}
-        {o.payment_method === "PIX" && o.payment_status !== "paid" && o.asaas_pix_qr_code && (
+        {/* Finalização do pagamento (AMT Pagamentos) */}
+        {canPay && (
+          <div className="mt-6 rounded-2xl border border-primary/25 bg-card p-5 sm:p-6">
+            {pagamento === "ok" && polls < 30 ? (
+              <div className="flex items-center gap-2 text-sm">
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+                Confirmando o pagamento… a página atualiza sozinha.
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="h-4 w-4 shrink-0 text-primary" />
+                    <h2 className="text-sm font-bold uppercase tracking-wider">Pagamento pendente</h2>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    O pedido é liberado assim que o pagamento é confirmado. Pagamento seguro pela AMT Pagamentos.
+                  </p>
+                </div>
+                <Button onClick={handlePay} disabled={paying} className="gap-2">
+                  {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
+                  {paying ? "Abrindo…" : "Pagar agora"}
+                </Button>
+              </div>
+            )}
+            {payError && <p className="mt-2 text-xs text-destructive">{payError}</p>}
+          </div>
+        )}
+
+        {legacyPayment && o.payment_method === "PIX" && o.payment_status !== "paid" && o.asaas_pix_qr_code && (
           <div className="mt-6 overflow-hidden rounded-2xl border border-primary/25 bg-card">
             <div className="flex items-center gap-2 border-b bg-primary/5 px-5 py-4">
               <QrCode className="h-4 w-4 shrink-0 text-primary" />
@@ -214,7 +281,7 @@ function OrderPage() {
           </div>
         )}
 
-        {o.payment_method === "BOLETO" && o.payment_status !== "paid" && o.asaas_boleto_url && (
+        {legacyPayment && o.payment_method === "BOLETO" && o.payment_status !== "paid" && o.asaas_boleto_url && (
           <div className="mt-6 rounded-2xl border bg-card p-6">
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 shrink-0 text-primary" />

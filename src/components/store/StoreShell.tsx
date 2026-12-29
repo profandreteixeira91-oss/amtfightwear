@@ -8,7 +8,7 @@ import amtLogo from "@/assets/amt-logo.jpg";
 import { ProductImage } from "@/components/store/ProductImage";
 import { CartSheet } from "@/components/store/CartSheet";
 import { FavoriteButton } from "@/components/store/FavoriteButton";
-import { pixPriceFor, installmentLabel, maxInstallmentsFor, formatMoney, formatMoneyShort, FREE_SHIPPING_CAP, FREE_SHIPPING_THRESHOLD } from "@/lib/store/pricing";
+import { freeTiersSummary, pixDiscountLabel, pixPriceFor, installmentLabel, maxInstallmentsFor, formatMoney, formatMoneyShort, FREE_SHIPPING_CAP, FREE_SHIPPING_THRESHOLD } from "@/lib/store/pricing";
 import { formatProductName } from "@/lib/store/product-name";
 import { requiresEmbroideryName } from "@/lib/store/personalization";
 import { SearchBar } from "@/components/store/SearchBar";
@@ -16,12 +16,15 @@ import { recordStoreVisit } from "@/lib/store/visits.functions";
 import { SiteChat } from "@/components/store/SiteChat";
 import { openSiteChat, STORE_WHATSAPP_URL } from "@/components/store/site-chat-config";
 import { NotificationsBell } from "@/components/store/NotificationsBell";
+import { useStorePaymentRules } from "@/hooks/useStorePaymentRules";
 
 
 
 type StoreCategory = { id?: string; slug: string; name: string; parent_id?: string | null };
 
 export function StoreShell({ children, categories }: { children: ReactNode; categories?: Array<StoreCategory> }) {
+  const rules = useStorePaymentRules();
+  const tiers = freeTiersSummary(rules);
   const cats = categories ?? [];
   const topCategories = cats.filter((c) => !c.parent_id);
   const childrenByParent = new Map<string, StoreCategory[]>();
@@ -116,7 +119,11 @@ export function StoreShell({ children, categories }: { children: ReactNode; cate
           </Link>
           <Link to="/" hash="frete-e-pagamento" className="hidden items-center gap-1.5 hover:text-white md:inline-flex">
             <CreditCard className="h-3.5 w-3.5 text-white/60" />
-            <span>Até <strong className="font-semibold text-white">10x sem juros</strong> a partir de R$ 1.000</span>
+            {tiers.last ? (
+              <span>Até <strong className="font-semibold text-white">{tiers.last.installments}x sem juros</strong> a partir de {formatMoneyShort(tiers.last.min)}</span>
+            ) : (
+              <span>Pix, cartão e boleto</span>
+            )}
           </Link>
           <span className="hidden items-center gap-1.5 lg:inline-flex">
             <ShieldCheck className="h-3.5 w-3.5 text-white/60" /> Fabricação própria
@@ -387,8 +394,17 @@ export function StoreShell({ children, categories }: { children: ReactNode; cate
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-4">
           {[
             { icon: Truck, title: `Frete grátis acima de ${formatMoneyShort(FREE_SHIPPING_THRESHOLD)}`, desc: `No envio econômico, até ${formatMoneyShort(FREE_SHIPPING_CAP)}` },
-            { icon: CreditCard, title: "Parcele sem juros", desc: "3x a partir de R$ 200 · 10x a partir de R$ 1.000" },
-            { icon: ShieldCheck, title: "Compra segura", desc: "Mercado Pago · 5% off no Pix" },
+            {
+              icon: CreditCard,
+              title: tiers.first ? "Parcele sem juros" : "Parcele no cartão",
+              desc:
+                tiers.first && tiers.last && tiers.first !== tiers.last
+                  ? `${tiers.first.installments}x a partir de ${formatMoneyShort(tiers.first.min)} · ${tiers.last.installments}x a partir de ${formatMoneyShort(tiers.last.min)}`
+                  : tiers.first
+                    ? `${tiers.first.installments}x a partir de ${formatMoneyShort(tiers.first.min)}`
+                    : `Até ${rules.maxInstallments}x`,
+            },
+            { icon: ShieldCheck, title: "Compra segura", desc: `AMT Pagamentos · ${pixDiscountLabel(rules)} off no Pix` },
             { icon: Package, title: "Fabricação própria", desc: "Direto da fábrica AMT" },
           ].map(({ icon: Icon, title, desc }) => (
             <div key={title} className="flex items-center gap-3">
@@ -643,8 +659,9 @@ export function ProductCard({
   const price = Number(product.price);
   const compareAt = product.compare_at_price ? Number(product.compare_at_price) : null;
   const hasDiscount = compareAt && compareAt > price;
-  const pixPrice = pixPriceFor(price);
-  const installments = maxInstallmentsFor(price) > 1 ? installmentLabel(price) : null;
+  const rules = useStorePaymentRules();
+  const pixPrice = pixPriceFor(price, rules);
+  const installments = maxInstallmentsFor(price, rules) > 1 ? installmentLabel(price, rules) : null;
   const freeShipping = price >= FREE_SHIPPING_THRESHOLD;
   const displayName = formatProductName(product.name);
   const personalized = requiresEmbroideryName(product.name);

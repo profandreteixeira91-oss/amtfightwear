@@ -10,7 +10,8 @@ import { KimonoGuideCallout } from "@/components/store/KimonoGuideLink";
 import { ProductImage } from "@/components/store/ProductImage";
 import { RecentlyViewed } from "@/components/store/RecentlyViewed";
 import heroBanner from "@/assets/loja-hero-banner.jpg";
-import { FREE_SHIPPING_CAP, FREE_SHIPPING_THRESHOLD, INSTALLMENT_TIERS, PIX_DISCOUNT_RATE, formatMoney, formatMoneyShort } from "@/lib/store/pricing";
+import { FREE_SHIPPING_CAP, FREE_SHIPPING_THRESHOLD, formatMoney, formatMoneyShort, pixDiscountLabel } from "@/lib/store/pricing";
+import { useStorePaymentRules } from "@/hooks/useStorePaymentRules";
 
 const homeQuery = queryOptions({
   queryKey: ["store", "home"],
@@ -114,6 +115,8 @@ function lineKey(name: string): (typeof LINE_ORDER)[number] | null {
 
 /** Condições de frete e pagamento, lidas das mesmas constantes usadas no checkout. */
 function FreteEPagamento() {
+  const rules = useStorePaymentRules();
+  const firstTier = rules.freeTiers[0];
   const cards = [
     {
       icon: Truck,
@@ -134,16 +137,18 @@ function FreteEPagamento() {
     },
     {
       icon: CreditCard,
-      title: "Parcelamento sem juros no cartão",
+      title: rules.freeTiers.length ? "Parcelamento sem juros no cartão" : "Parcelamento no cartão",
       body: (
         <>
           <table className="w-full text-left">
             <tbody className="divide-y divide-neutral-200">
-              <tr>
-                <td className="py-1.5">Até {formatMoney(INSTALLMENT_TIERS[0].min - 0.01)}</td>
-                <td className="py-1.5 text-right font-semibold text-foreground">à vista</td>
-              </tr>
-              {INSTALLMENT_TIERS.map((t) => (
+              {firstTier && firstTier.min > 0 && (
+                <tr>
+                  <td className="py-1.5">Até {formatMoney(firstTier.min - 0.01)}</td>
+                  <td className="py-1.5 text-right font-semibold text-foreground">à vista</td>
+                </tr>
+              )}
+              {rules.freeTiers.map((t) => (
                 <tr key={t.min}>
                   <td className="py-1.5">A partir de {formatMoneyShort(t.min)}</td>
                   <td className="py-1.5 text-right font-semibold text-foreground">até {t.installments}x sem juros</td>
@@ -151,18 +156,23 @@ function FreteEPagamento() {
               ))}
             </tbody>
           </table>
-          <p className="mt-2">Vale o valor total da compra, com o frete.</p>
+          <p className="mt-2">
+            Vale o valor total da compra, com o frete.
+            {rules.monthlyInterestRate > 0 && rules.maxInstallments > (rules.freeTiers.at(-1)?.installments ?? 1)
+              ? ` Acima da faixa sem juros, até ${rules.maxInstallments}x com juros de ${String(Math.round(rules.monthlyInterestRate * 10000) / 100).replace(".", ",")}% ao mês.`
+              : ""}
+          </p>
         </>
       ),
     },
     {
       icon: QrCode,
-      title: `${Math.round(PIX_DISCOUNT_RATE * 100)}% de desconto no Pix`,
+      title: `${pixDiscountLabel(rules)} de desconto no Pix`,
       body: (
         <ul className="space-y-2">
           <li>O desconto vale sobre os produtos; o frete é cobrado sem desconto.</li>
           <li>No boleto, o pagamento é à vista, sem desconto.</li>
-          <li>Pagamentos processados pelo Mercado Pago.</li>
+          <li>Pagamentos processados pela AMT Pagamentos.</li>
         </ul>
       ),
     },

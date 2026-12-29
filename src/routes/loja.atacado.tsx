@@ -7,8 +7,9 @@ import {
   listWholesaleCatalog,
   createWholesaleOrder,
 } from "@/lib/store/store.functions";
-import { createMercadopagoPayment, getStoreMpPublicKey } from "@/lib/store/mercadopago.functions";
-import { tokenizeStoreCard } from "@/lib/store/mp-card-token";
+import { startStoreOrderPayment } from "@/lib/store/amtpag.functions";
+import { cardInstallmentOptions } from "@/lib/store/pricing";
+import { useStorePaymentRules } from "@/hooks/useStorePaymentRules";
 import { getMyCustomerProfile, saveMyCustomerProfile } from "@/lib/store/customer-profile.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { formatBRL, useCart } from "@/lib/store/cart-store";
@@ -321,12 +322,10 @@ function WholesalePage() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD" | "BOLETO">("PIX");
-  const [installments, setInstallments] = useState(1);
-  const [card, setCard] = useState({ holderName: "", number: "", expiryMonth: "", expiryYear: "", ccv: "" });
   const loadProfile = useServerFn(getMyCustomerProfile);
   const saveProfile = useServerFn(saveMyCustomerProfile);
-  const createPayment = useServerFn(createMercadopagoPayment);
-  const loadMpKey = useServerFn(getStoreMpPublicKey);
+  const startPayment = useServerFn(startStoreOrderPayment);
+  const paymentRules = useStorePaymentRules();
   const routeSearch = Route.useSearch();
   const resumeFlag = !!routeSearch.resume;
 
@@ -530,28 +529,8 @@ function WholesalePage() {
       navigate({ to: "/loja/entrar", search: { redirect: "/loja/atacado?resume=1" } });
       return;
     }
-    if (paymentMethod === "CREDIT_CARD") {
-      if (!card.holderName || !card.number || !card.expiryMonth || !card.expiryYear || !card.ccv) {
-        return toast.error("Preencha os dados do cartão");
-      }
-      if (!form.customer_document) {
-        return toast.error("Informe o CPF/CNPJ do titular para pagar com cartão de crédito");
-      }
-    }
     setLoading(true);
     try {
-      // Tokenização do cartão no navegador (SDK Mercado Pago).
-      let cardToken: Awaited<ReturnType<typeof tokenizeStoreCard>> | null = null;
-      if (paymentMethod === "CREDIT_CARD") {
-        try {
-          const { publicKey } = await loadMpKey({});
-          cardToken = await tokenizeStoreCard(publicKey, { ...card, document: form.customer_document });
-        } catch (tokErr) {
-          toast.error(tokErr instanceof Error ? tokErr.message : "Não foi possível validar o cartão");
-          setLoading(false);
-          return;
-        }
-      }
       const items = Object.entries(qty)
         .filter(([, q]) => q > 0)
         .map(([k, quantity]) => {
@@ -597,29 +576,12 @@ function WholesalePage() {
         });
       } catch { /* ignore */ }
 
-      // Cria cobrança no Mercado Pago.
+      // Cobrança na AMT Pagamentos: o cliente paga na página de pagamento (Pix, cartão ou boleto).
+      let payUrl: string | null = null;
       try {
-        await createPayment({
-          data: {
-            order_id: res.id,
-            method: paymentMethod,
-            installments: paymentMethod === "CREDIT_CARD" ? installments : undefined,
-            ...(cardToken
-              ? {
-                  card_token: cardToken.cardToken,
-                  payment_method_id: cardToken.paymentMethodId || undefined,
-                  issuer_id: cardToken.issuerId ?? undefined,
-                  card_last4: cardToken.last4,
-                  card_bin: cardToken.bin,
-                }
-              : {}),
-          },
-        });
+        payUrl = (await startPayment({ data: { order_id: res.id, method: paymentMethod } })).url;
       } catch (payErr) {
         toast.error(payErr instanceof Error ? payErr.message : "Erro no pagamento");
-        sessionStorage.removeItem(DRAFT_KEY);
-        navigate({ to: "/loja/pedido/$id", params: { id: res.id } });
-        return;
       }
 
       sessionStorage.removeItem(DRAFT_KEY);
@@ -634,7 +596,9 @@ function WholesalePage() {
         });
       }
       toast.success("Pedido de atacado criado!");
-      navigate({ to: "/loja/pedido/$id", params: { id: res.id } });
+      if (payUrl) window.location.assign(payUrl);
+      // Sem a cobrança, o pedido mostra o botão "Pagar agora" para tentar de novo.
+      else navigate({ to: "/loja/pedido/$id", params: { id: res.id } });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao criar pedido");
     } finally {
@@ -754,8 +718,8 @@ function WholesalePage() {
                 <div className="mt-3 flex items-start gap-3 rounded-md border border-primary/20 bg-primary/5 p-3">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                   <div className="text-xs leading-relaxed">
-                    <div className="font-bold text-foreground">Pagamento processado pelo Mercado Pago</div>
-                    <p className="text-muted-foreground">Ambiente 100% seguro com criptografia de ponta a ponta. A AMT Fight Wear não armazena dados de cartão.</p>
+                    <div className="font-bold text-foreground">Pagamento processado pela AMT Pagamentos</div>
+                    <p className="text-muted-foreground">Ao confirmar o pedido, você vai para a página de pagamento segura. A AMT Fight Wear não vê nem guarda dados de cartão.</p>
                   </div>
                 </div>
                 <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -775,32 +739,25 @@ function WholesalePage() {
                   <p className="mt-3 text-xs text-muted-foreground">Após confirmar, você verá o QR Code e o Copia e Cola. O pedido entra em produção assim que o pagamento é confirmado.</p>
                 )}
                 {paymentMethod === "BOLETO" && (
-                  <p className="mt-3 text-xs text-muted-foreground">O boleto é gerado com vencimento em 3 dias úteis. O pedido é liberado após a compensação bancária.</p>
+                  <p className="mt-3 text-xs text-muted-foreground">O boleto é gerado com vencimento em 3 dias. O pedido é liberado após a compensação bancária.</p>
                 )}
-                {paymentMethod === "CREDIT_CARD" && (
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <input required placeholder="Nome impresso no cartão" value={card.holderName} onChange={(e) => setCard((c) => ({ ...c, holderName: e.target.value.toUpperCase() }))} className="rounded-md border bg-background px-3 py-2 text-sm uppercase outline-none focus:border-primary sm:col-span-2" />
-                    <input required placeholder="Número do cartão" value={card.number} onChange={(e) => setCard((c) => ({ ...c, number: e.target.value }))} className="rounded-md border bg-background px-3 py-2 text-sm outline-none focus:border-primary sm:col-span-2" />
-                    <input required maxLength={2} placeholder="Mês (MM)" value={card.expiryMonth} onChange={(e) => setCard((c) => ({ ...c, expiryMonth: e.target.value.replace(/\D/g, "").slice(0, 2) }))} className="rounded-md border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
-                    <input required maxLength={4} placeholder="Ano (AAAA)" value={card.expiryYear} onChange={(e) => setCard((c) => ({ ...c, expiryYear: e.target.value.replace(/\D/g, "").slice(0, 4) }))} className="rounded-md border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
-                    <input required maxLength={4} placeholder="CVV" value={card.ccv} onChange={(e) => setCard((c) => ({ ...c, ccv: e.target.value.replace(/\D/g, "").slice(0, 4) }))} className="rounded-md border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
-                    <select
-                      value={installments}
-                      onChange={(e) => setInstallments(Number(e.target.value))}
-                      className="rounded-md border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-                    >
-                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
-                        const enabled = (n === 1) || (n <= 3 && subtotal >= 200) || (n <= 5 && subtotal >= 600) || (n <= 10 && subtotal >= 1000);
-                        if (!enabled) return null;
-                        return (
-                          <option key={n} value={n}>
-                            {n}x de {formatBRL(subtotal / n)} sem juros
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-                )}
+                {paymentMethod === "CREDIT_CARD" && (() => {
+                  // Prévia: as parcelas e o cartão são escolhidos na página de pagamento (regras do admin).
+                  const opts = cardInstallmentOptions(subtotal, paymentRules);
+                  const lastFree = [...opts].reverse().find((o) => !o.interest);
+                  const last = opts[opts.length - 1];
+                  return (
+                    <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                      <p>
+                        {lastFree && lastFree.installments > 1
+                          ? `Até ${lastFree.installments}x de ${formatBRL(lastFree.installmentValue)} sem juros`
+                          : "À vista no cartão"}
+                        {last.interest ? ` · ou até ${last.installments}x de ${formatBRL(last.installmentValue)} com juros` : ""}.
+                      </p>
+                      <p>Você escolhe as parcelas e digita o cartão na página de pagamento, depois de confirmar o pedido.</p>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="flex flex-wrap gap-2">

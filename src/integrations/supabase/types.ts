@@ -13205,6 +13205,7 @@ export type Database = {
       store_orders: {
         Row: {
           archived_at: string | null
+          amtpag_cobranca_id: string | null
           asaas_boleto_url: string | null
           asaas_customer_id: string | null
           asaas_invoice_url: string | null
@@ -13261,6 +13262,7 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
+          amtpag_cobranca_id?: string | null
           asaas_boleto_url?: string | null
           asaas_customer_id?: string | null
           asaas_invoice_url?: string | null
@@ -13317,6 +13319,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          amtpag_cobranca_id?: string | null
           asaas_boleto_url?: string | null
           asaas_customer_id?: string | null
           asaas_invoice_url?: string | null
@@ -13661,6 +13664,59 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "store_production_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_quote_charges: {
+        Row: {
+          amount: number
+          amtpag_cobranca_id: string
+          created_at: string
+          id: string
+          installments: number | null
+          kind: string
+          method: string | null
+          paid_amount: number | null
+          paid_at: string | null
+          quote_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          amtpag_cobranca_id: string
+          created_at?: string
+          id?: string
+          installments?: number | null
+          kind: string
+          method?: string | null
+          paid_amount?: number | null
+          paid_at?: string | null
+          quote_id: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          amtpag_cobranca_id?: string
+          created_at?: string
+          id?: string
+          installments?: number | null
+          kind?: string
+          method?: string | null
+          paid_amount?: number | null
+          paid_at?: string | null
+          quote_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_quote_charges_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "store_quotes"
             referencedColumns: ["id"]
           },
         ]

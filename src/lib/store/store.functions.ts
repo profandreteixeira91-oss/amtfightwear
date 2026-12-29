@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { normalizeEmbroideryName, requiresEmbroideryName } from "@/lib/store/personalization";
-import { formatMoney, freeShippingDiscountFor, PIX_DISCOUNT_RATE } from "@/lib/store/pricing";
+import { formatMoney, freeShippingDiscountFor, pixDiscountFor } from "@/lib/store/pricing";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -614,9 +614,9 @@ export const createStoreOrder = createServerFn({ method: "POST" })
     const shipping_cost = option.price;
     const shipping_method = `${option.company} ${option.name}`.trim();
     const shipping_discount = freeShippingDiscountFor(subtotal, option.price, option.cheapest_price);
-    // Varejo: 5% de desconto à vista no PIX, aplicado sobre os produtos (não sobre o frete).
-    const pix_discount =
-      data.payment_method === "PIX" ? Math.round(subtotal * PIX_DISCOUNT_RATE * 100) / 100 : 0;
+    // Varejo: desconto do Pix (regra do admin, `store_payment_rules`), aplicado sobre os produtos (não sobre o frete).
+    const { readStorePaymentRules } = await import("@/lib/store/payment-rules.functions");
+    const pix_discount = data.payment_method === "PIX" ? pixDiscountFor(subtotal, await readStorePaymentRules()) : 0;
     const total =
       Math.round((subtotal - pix_discount + shipping_cost - shipping_discount) * 100) / 100;
 
@@ -679,7 +679,7 @@ export const cancelStoreOrder = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order } = await supabaseAdmin
       .from("store_orders")
-      .select("id, status, payment_status, user_id")
+      .select("id, status, payment_status, user_id, amtpag_cobranca_id")
       .eq("id", data.id)
       .maybeSingle();
     if (!order || !(await canAccessOrder(order as { user_id: string | null }, context))) {
@@ -688,6 +688,19 @@ export const cancelStoreOrder = createServerFn({ method: "POST" })
     const allowed = ["pending_payment", "pending", "failed"];
     if (!allowed.includes(String(order.status ?? "").toLowerCase())) {
       throw new Error("Este pedido não pode mais ser cancelado.");
+    }
+    // Cobrança da AMT Pagamentos: se já foi paga, o pedido segue; em aberto, é cancelada junto.
+    const cobrancaId = (order as { amtpag_cobranca_id?: string | null }).amtpag_cobranca_id;
+    if (cobrancaId) {
+      const { closeOrderChargeForCancel } = await import("@/lib/store/amtpag.server");
+      let r: "paid" | "closed";
+      try {
+        r = await closeOrderChargeForCancel(supabaseAdmin, cobrancaId);
+      } catch (err) {
+        console.error("[loja] cancelar cobrança", (err as Error)?.message ?? err);
+        throw new Error("Não foi possível cancelar agora. Tente de novo em instantes.");
+      }
+      if (r === "paid") throw new Error("O pagamento deste pedido já foi confirmado: ele não pode mais ser cancelado.");
     }
     const { error } = await supabaseAdmin
       .from("store_orders")
