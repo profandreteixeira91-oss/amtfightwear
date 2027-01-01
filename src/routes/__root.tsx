@@ -5,6 +5,7 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -15,6 +16,11 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ScreenRouteError } from "@/components/common/route-error";
 import { openInNewVersionIfPublished } from "@/lib/app-version";
+import { CookieBanner } from "@/components/common/CookieBanner";
+import { pixelBootScript } from "@/lib/cookie-consent";
+
+// Pixel da Meta da loja: só carrega depois do "Aceitar" do banner de cookies (src/lib/cookie-consent.ts).
+const META_PIXEL_ID = "2149647638877087";
 
 function NotFoundComponent() {
   return (
@@ -80,15 +86,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "preconnect", href: "https://connect.facebook.net" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Figtree:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cinzel:wght@400;600;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Great+Vibes&family=Dancing+Script:wght@400;600;700&family=Allura&family=Pinyon+Script&family=Montserrat:wght@300;400;600;700;800&family=Poppins:wght@300;400;600;700;800&family=Bebas+Neue&family=Raleway:wght@300;400;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" },
     ],
-    scripts: [
-      {
-        children:
-          "!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','2149647638877087');fbq('track','PageView');",
-      },
-    ],
+    scripts: [{ children: pixelBootScript(META_PIXEL_ID) }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -107,12 +107,6 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <noscript
-          dangerouslySetInnerHTML={{
-            __html:
-              '<img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=2149647638877087&ev=PageView&noscript=1" alt="" />',
-          }}
-        />
         {children}
         <Scripts />
       </body>
@@ -123,6 +117,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // O banner de cookies fica na loja e nas páginas públicas; no painel (/admin) não aparece.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const showCookieBanner = !/^\/admin(\/|$)/.test(pathname);
   useEffect(() => {
     if (typeof window === "undefined") return;
     void import("@/lib/pwa/register").then((m) => m.registerPwa());
@@ -135,6 +132,7 @@ function RootComponent() {
         <AuthProvider>
           <TooltipProvider delayDuration={200}>
             <Outlet />
+            <CookieBanner showBanner={showCookieBanner} privacyHref="/privacy" />
             <Toaster richColors position="top-right" />
           </TooltipProvider>
         </AuthProvider>

@@ -70,7 +70,8 @@ export const Route = createFileRoute("/loja/atacado")({
     links: [{ rel: "canonical", href: "https://amtfightwear.com.br/loja/atacado" }],
     scripts: [
       {
-        children: `fbq('track', 'ViewContent', { content_name: 'Wholesale Catalog', content_category: 'B2B' });`,
+        // O pixel só existe depois do aceite dos cookies (src/lib/cookie-consent.ts).
+        children: `window.fbq && fbq('track', 'ViewContent', { content_name: 'Wholesale Catalog', content_category: 'B2B' });`,
       },
       {
         type: "application/ld+json",

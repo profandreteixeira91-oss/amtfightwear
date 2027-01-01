@@ -15,6 +15,7 @@ import { SearchBar } from "@/components/store/SearchBar";
 import { recordStoreVisit } from "@/lib/store/visits.functions";
 import { SiteChat } from "@/components/store/SiteChat";
 import { openSiteChat, STORE_WHATSAPP_URL } from "@/components/store/site-chat-config";
+import { openCookieSettings } from "@/lib/cookie-consent";
 import { NotificationsBell } from "@/components/store/NotificationsBell";
 import { useStorePaymentRules } from "@/hooks/useStorePaymentRules";
 
@@ -477,6 +478,7 @@ export function StoreShell({ children, categories }: { children: ReactNode; cate
             <ul className="mt-4 space-y-2.5 text-sm text-white/75">
               <li><Link to="/privacy" className="transition-colors hover:text-white">Privacidade</Link></li>
               <li><Link to="/terms" className="transition-colors hover:text-white">Termos de uso</Link></li>
+              <li><a href="#cookies" onClick={openCookieSettings} className="transition-colors hover:text-white">Preferências de cookies</a></li>
             </ul>
           </div>
         </div>

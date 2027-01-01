@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { openCookieSettings } from "@/lib/cookie-consent";
 
 export const Route = createFileRoute("/privacy")({
   component: PrivacyPage,
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/privacy")({
 });
 
 function PrivacyPage() {
-  const updated = "02 de julho de 2026";
+  const updated = "31 de dezembro de 2026";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -170,8 +171,20 @@ function PrivacyPage() {
 
           <h2 className="text-xl font-semibold">10. Cookies</h2>
           <p>
-            Utilizamos cookies estritamente necessários para autenticação e preferências de
-            interface (ex.: tema claro/escuro).
+            <strong>Essenciais</strong> (sempre ligados): cookies e armazenamento do navegador
+            para login, carrinho, segurança e preferências de interface (ex.: tema claro/escuro).
+            Para contar as visitas da loja usamos um código aleatório que vale só enquanto a aba
+            está aberta, sem identificar a pessoa e sem compartilhar com terceiros.
+          </p>
+          <p>
+            <strong>Marketing</strong> (só com o seu consentimento): o Pixel da Meta (Facebook e
+            Instagram), que mede quem chegou pelos nossos anúncios. Ele só é carregado depois que
+            você clica em "Aceitar" no aviso de cookies. Você pode recusar ou mudar a escolha quando
+            quiser em{" "}
+            <a href="#cookies" onClick={openCookieSettings} className="underline">
+              Preferências de cookies
+            </a>
+            , no rodapé da loja.
           </p>
 
           <h2 className="text-xl font-semibold">11. Menores de idade</h2>
